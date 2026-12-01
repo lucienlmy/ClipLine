@@ -3,6 +3,7 @@
  * (state.desk) so they come back after a restart:
  *   pin:hello {label, spec, top}       — this window is open
  *   pin:geom  {label, x, y, w, h, top} — moved / resized / top toggled (physical px)
+ *   pin:spec  {label, patch}           — how it is shown changed (opacity, turn…): merge into the spec
  *   pin:bye   {label}                  — closed by the user: forget it
  * Closing goes through PW.close() so the line window hears about it; when the
  * app quits the windows just go away and the pins stay saved. */
@@ -32,6 +33,9 @@ const PW = (() => {
       const s = Object.assign({}, spec); delete s.top; delete s.restored;
       try { T.event.emit("pin:hello", { label, spec: s, top }).catch(() => {}); } catch (e) {}
       setTimeout(geom, 300);
+    },
+    saveSpec(patch) {
+      try { T.event.emit("pin:spec", { label, patch }).catch(() => {}); } catch (e) {}
     },
     async setTop(on) {
       top = !!on;

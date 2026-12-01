@@ -119,7 +119,11 @@ html, body {
 .c-link.has-note .host { margin-top: 5px; }
 .c-color { height: 162px; display: flex; flex-direction: column; }
 .c-color .swatch { flex: 1; }
-.c-color .val { padding: 7px 10px; font-size: 12px; font-family: monospace; background: #fff; text-align: center; }
+.c-color .val { padding: 4px 22px; font-size: 11.5px; font-family: monospace; background: #fff; text-align: center; display: flex; flex-direction: column; gap: 1px; }
+.c-color .cv { padding: 1px 4px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-color .cv[title] { cursor: copy; }
+.c-color .cv[title]:hover { background: rgba(0,0,0,0.06); font-weight: 600; }
+.c-color .cv.hit { color: #2e8b57; font-weight: 600; }
 .c-image { height: 162px; background: #ece9e2 center/cover no-repeat; }
 .c-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .c-file { padding: 16px 13px; height: 150px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; }
@@ -607,3 +611,26 @@ html, body {
 .bk-keep-opt:hover { background: rgba(0,0,0,0.1); }
 .bk-keep-opt.on { background: var(--clay); color: #fff; }
 .bk-keep-opt.armed { background: #c0392b; color: #fff; }
+
+/* ---------- note attachments (pictures hung on a note) ---------- */
+.ed-att { display: flex; gap: 6px; padding: 4px 16px 6px; overflow-x: auto; flex-shrink: 0; }
+.ed-att[hidden] { display: none; }
+.ed-att::-webkit-scrollbar { height: 4px; }
+.ed-att::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 4px; }
+.editor-sheet.has-att #editorBody { height: 178px; }
+.ed-att .att { position: relative; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.06); cursor: zoom-in; box-shadow: 0 0 0 1px rgba(0,0,0,0.1); }
+.ed-att .att img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.ed-att .att button { position: absolute; top: 1px; right: 1px; width: 16px; height: 16px; border: none; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; font-size: 9px; line-height: 16px; padding: 0; cursor: pointer; opacity: 0; }
+.ed-att .att:hover button { opacity: 1; }
+.ed-att .att button:hover { background: #e9573f; }
+.ed-att .att.busy { opacity: 0.5; cursor: progress; }
+#attAdd { border: none; background: rgba(0,0,0,0.06); color: inherit; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+#attAdd:hover { background: rgba(0,0,0,0.12); }
+.editor-sheet.clip-mode #attAdd { display: none; }
+.note-foot .att-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 2px; margin-left: auto; }
+.note-foot .att-chip img { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; display: block; }
+.note-foot.has-att { opacity: 1; }
+.rd-att { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 4px; }
+.rd-att .att { width: 96px; height: 96px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.06); cursor: zoom-in; box-shadow: 0 0 0 1px rgba(0,0,0,0.1); }
+.rd-att .att img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rd-att .att:hover { box-shadow: 0 0 0 2px var(--clay); }

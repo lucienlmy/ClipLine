@@ -29,3 +29,5 @@ macOS，强依赖「刘海」等系统特性；ClipLine 以 Rust (Tauri) + HTML/
 本项目以 **Apache License 2.0** 发布，与上游 Clothespeg 的许可证一致且相容。
 
 - 截图上绳、标注与文字识别（v1.4）的功能取舍参考了 [截图吧 jietuba](https://github.com/1003129155/jietuba)（MIT License）的设计；ClipLine 的实现为独立编写，未复制其代码。
+- 二维码识别（v1.14）使用 [rqrr](https://github.com/WanzenBug/rqrr)（MIT 或 Apache-2.0，部分代码 ISC 许可）。
+- 「不记录的应用」、钉图的不透明度 / 旋转 / 缩略模式、截取整个桌面（v1.14）的功能取舍参考了 [SnowAir 轻雪](https://github.com/CM-idea/SnowAir)（Apache-2.0）；实现为独立编写，未复制其代码。

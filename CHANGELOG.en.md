@@ -2,6 +2,31 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.14.0 · 2026-12-01
+
+### 🔒 Copies that aren't recorded
+- **Skip what password managers copy**: KeePass, Bitwarden, 1Password and the like mark a copied password as "don't record"; ClipLine now honours that, so the password is neither hung on the line nor written to the data file. On by default (Settings → Clipboard → Copies not to record).
+- **Don't record these apps**: list app names there, one per line, and copies from those apps stay off the line. Both the process name (Task Manager → Details) and the Start-menu name work, or pick one from "Add from open windows". It doesn't rely on window titles alone, so chat apps and browsers are still recognised after switching conversations or tabs.
+- The clipboard watcher now checks the system's clipboard sequence number first and only opens the clipboard when it has changed — lighter, and it no longer keeps grabbing the clipboard.
+
+### 🖼 Pictures on notes
+- **Paste a screenshot** (or an image copied in a browser or Explorer) into the note editor and it is attached to the note; or click "🖼 Picture" at the bottom to pick files, or drop pictures on the editor. Up to 9 per note.
+- Notes on the line show a thumbnail and a count at the lower right; a click opens the reading view with the pictures below the text — click one to open it in a floating window (zoom, pin to the desktop).
+- Pictures are kept out of the text: copying, dragging out as a file, desktop pins and reminder cards stay plain text as before. Picture files no longer used by any note (deleted, or expired from the basket) are cleaned up automatically.
+
+### 📌 Pictures pinned to the desktop
+- **Ctrl+wheel** changes the opacity (20–100%) — handy for working over a reference picture.
+- **Right-click menu**: copy, save as (PNG / JPEG), rotate left / right 90°, flip horizontally / vertically, opacity, thumbnail, always on top, annotate, recognise text, close. Copy and save give the picture as turned and flipped.
+- **Double-click for a small thumbnail** that stays out of the way; double-click again to restore.
+- Opacity, rotation and flips are remembered with the window, across restarts.
+
+### ✂ Screenshots
+- **Capture the whole desktop**: a new tray menu item takes every monitor as one picture, hangs it on the line and copies it — no selecting. `D` in the screenshot overlay does the same.
+- **Read QR codes**: a new QR button on the screenshot toolbar (key `Q`) — frame a QR code and its content is hung on the line and copied; web addresses become link cards. Image cards have "Read QR code" in their right-click menu too. Offline.
+
+### 🎨 Colour cards
+- A colour card shows both `#RRGGBB` and `rgb(r, g, b)`; click a line to copy that form. Colours with transparency show `#RRGGBBAA` and `rgba()`. Clicking the swatch still copies the original text.
+
 ## v1.13.1 · 2026-11-24
 
 ### 🐞 Fixes

@@ -80,7 +80,7 @@ const I18N = {
     basketTip: "收纳袋：已完成的便签", bagCap: "已完成", basketTitle: "已完成的便签", basketEmpty: "收纳袋是空的。\n便签上点 ✕（或「整理」）后，完成的便签会放进这里，按月统计。", monthDone: "本月完成 ", statN: "{n} 张", statK: "{k} 项", putBack: "↩ 放回绳上", delOne: "删除", clearBasket: "清空收纳袋", clearAsk: "确认清空？", keepDays: "保留 {n} 天", keepForever: "永久保留", keepTip: "点击修改收纳袋的保留天数", keepPick: "保留：", keepForeverOpt: "永久", keepPurge: "清理 {n} 张？", keepSet: "已改为保留 {n} 天", keepSetForever: "已改为永久保留", keepPurged: "，清理了 {n} 张", copyNote: "复制内容", toBasket: "已放进收纳袋", toBasketN: "已把 {n} 张放进收纳袋", restored: "已放回绳上", doneOn: "{d} 完成",
     takeNote: "完成，放进收纳袋", deleteNote: "删除（不进收纳袋）", deletedNote: "已删除", noteTidyTip: "把待办全部打勾的便签放进收纳袋", confirmDone: "钉住的便签，确认放进收纳袋？",
     all: "全部", text: "文字", link: "链接", color: "颜色", image: "图片", file: "文件",
-    search: "搜索…", copied: "已复制", editText: "编辑文字", annotate: "✎ 标注", ocr: "文 识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
+    search: "搜索…", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "✎ 标注", ocr: "文 识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", qrRead: "识别二维码", qrFail: "识别二维码失败：", qrNone: "没有找到二维码", qrOne: "已识别二维码，已复制", qrMany: "识别到 {n} 个二维码，已复制第一个", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
     emptyClip: "绳上还空着 — 复制点什么试试",
     emptyNotes: "绳上还没有便签 — 点上方的 + 写一张",
     plus: "新建便签", gear: "设置", prev: "上一屏", next: "下一屏", pinOnly: "只看收藏（钉住）的卡片",
@@ -126,7 +126,7 @@ const I18N = {
     catNew: "＋ New category", catManage: "Manage categories…", catTitle: "Note categories", catNamePh: "New category name", catAdd: "Add", catDel: "Delete", catDelAsk: "Sure?", catFull: "All colours are in use — delete a category to add another", catHint: "Rename in the box; deleting a category keeps its notes (they become uncategorised)", catNotes: "{n}", catPick: "Pick a colour",
     basketTip: "Done bag: finished notes", bagCap: "DONE", basketTitle: "Finished notes", basketEmpty: "The bag is empty.\nClick ✕ on a note (or Tidy) and finished notes go in here, counted by month.", monthDone: "This month: ", statN: "{n} notes", statK: "{k} items", putBack: "↩ Put back", delOne: "Delete", clearBasket: "Empty the bag", clearAsk: "Sure?", keepDays: "Kept {n} days", keepForever: "Kept forever", keepTip: "Click to change how long the bag keeps notes", keepPick: "Keep:", keepForeverOpt: "Forever", keepPurge: "Remove {n}?", keepSet: "Now kept {n} days", keepSetForever: "Now kept forever", keepPurged: "; removed {n}", copyNote: "Copy text", toBasket: "Put in the bag", toBasketN: "Put {n} in the bag", restored: "Put back on the line", doneOn: "Done {d}",
     takeNote: "Done — into the bag", deleteNote: "Delete (skip the bag)", deletedNote: "Deleted", noteTidyTip: "Put notes whose to-dos are all ticked into the bag", confirmDone: "Pinned note — put it in the bag?",
-    search: "Search…", copied: "Copied", editText: "Edit text", annotate: "✎ Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
+    search: "Search…", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "✎ Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", qrNone: "No QR code found", qrOne: "QR code read — copied", qrMany: "{n} QR codes read — the first one copied", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
     emptyClip: "The line is empty — copy something",
     emptyNotes: "No notes yet — click + above to write one",
     plus: "New note", gear: "Settings", prev: "Previous", next: "Next", pinOnly: "Favourites (pinned) only",
@@ -1000,7 +1000,17 @@ function buildClipCard(item) {
   } else if (item.vis === "color") {
     const d = document.createElement("div"); d.className = "c-color";
     const val = (item.text || "").trim();
-    d.innerHTML = `<div class="swatch" style="background:${val}"></div><div class="val">${escapeHtml(val)}</div>`;
+    d.innerHTML = `<div class="swatch" style="background:${val}"></div>`;
+    const fm = colorForms(val), vs = document.createElement("div"); vs.className = "val";
+    (fm ? [fm.hex, fm.rgb] : [val]).forEach((txt) => {
+      const ln = document.createElement("div"); ln.className = "cv"; ln.textContent = txt;
+      if (fm) {
+        ln.title = t("copyAs").replace("{v}", txt);
+        ln.addEventListener("click", (e) => { e.stopPropagation(); invoke("copy_text", { text: txt }).then(() => { ln.classList.add("hit"); setTimeout(() => ln.classList.remove("hit"), 700); flash(card); }).catch((err) => toast(String(err))); });
+      }
+      vs.appendChild(ln);
+    });
+    d.appendChild(vs);
     body.appendChild(d);
   } else if (item.vis === "link") {
     const d = document.createElement("div"); d.className = "c-link";
@@ -1088,9 +1098,11 @@ function buildNoteCard(note) {
   const rep = { daily: t("rDaily"), weekly: t("rWeekly"), monthly: t("rMonthly") }[note.repeat] || "";
   const line1 = due ? t("arrived") : (note.remindAt ? t("next") + " " + fmtWhen(note.remindAt) : t("remind"));
   const hasRem = due || !!note.remindAt;
-  html += `</div><div class="note-foot${hasRem ? " has-rem" : ""}">
+  const att = noteAtt(note);
+  html += `</div><div class="note-foot${hasRem ? " has-rem" : ""}${att.length ? " has-att" : ""}">
       <button data-act="bell" class="bell${due ? " dot" : ""}${rep && !due ? " two" : ""}"><span class="b1">🔔 ${escapeHtml(line1)}</span>${rep && !due ? `<span class="b2">${escapeHtml(rep)}</span>` : ""}</button>
       ${due ? `<button data-act="ack">${t("gotit")}</button>` : ""}
+      ${att.length ? `<button data-act="att" class="att-chip" title="${escapeHtml(t("attChip"))}"><img src="${att[0].thumb || ""}" alt="">${att.length > 1 ? "×" + att.length : ""}</button>` : ""}
     </div>`;
   inner.innerHTML = html;
   body.appendChild(inner);
@@ -1099,6 +1111,8 @@ function buildNoteCard(note) {
   inner.querySelectorAll(".box").forEach((b) => b.addEventListener("dblclick", (e) => e.stopPropagation()));
   wireLinks(inner);
   inner.querySelector('[data-act="bell"]').addEventListener("click", (e) => { e.stopPropagation(); showReminderPanel(e, note, () => { save(); render(); }); });
+  const attBtn = inner.querySelector('[data-act="att"]');
+  if (attBtn) { attBtn.addEventListener("click", (e) => { e.stopPropagation(); clearTimeout(noteClickTimer); openReader(note); }); attBtn.addEventListener("dblclick", (e) => e.stopPropagation()); }
   const ackBtn = inner.querySelector('[data-act="ack"]');
   if (ackBtn) ackBtn.addEventListener("click", (e) => { e.stopPropagation(); note.acked = true; note.fired = false; note.remindAt = null; save(); render(); });
 
@@ -1180,6 +1194,17 @@ function fillReader(reset) {
   pg.textContent = pt ? (pd === pt ? "✓ " : "") + pd + "/" + pt : "";
   const body = $("readerBody"), keep = reset ? 0 : body.scrollTop;
   body.innerHTML = tl.index < 0 ? "" : MD.render(note.body, { from: tl.index + 1 });
+  const att = noteAtt(note);
+  if (att.length) {
+    const g = document.createElement("div"); g.className = "rd-att";
+    att.forEach((a) => {
+      const d = document.createElement("div"); d.className = "att"; d.title = t("attOpen");
+      d.innerHTML = `<img src="${a.thumb || ""}" alt="">`;
+      d.addEventListener("click", (e) => { e.stopPropagation(); openAtt(a); });
+      g.appendChild(d);
+    });
+    body.appendChild(g);
+  }
   body.scrollTop = keep;
   body.querySelectorAll(".box").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1225,6 +1250,24 @@ function addCorners(card, body, item, isNote) {
   fav.className = "corner fav"; fav.textContent = item.pinned ? "★" : "☆"; fav.title = item.pinned ? t("unpin") : t("pin");
   fav.addEventListener("click", (e) => { e.stopPropagation(); item.pinned = !item.pinned; save(); render(); toast(item.pinned ? t("favOn") : t("favOff")); });
   body.appendChild(fav);
+}
+
+/* ---------- colour card: the same colour as #RRGGBB and rgb() ---------- */
+function colorForms(val) {
+  const el = document.createElement("i"); el.style.color = ""; el.style.color = val;
+  if (!el.style.color) return null;
+  el.style.display = "none"; document.body.appendChild(el);
+  const c = getComputedStyle(el).color; el.remove();
+  const m = c.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?/i);
+  if (!m) return null;
+  const [r, g, b] = [m[1], m[2], m[3]].map((x) => Math.max(0, Math.min(255, Math.round(+x))));
+  let a = m[4] == null ? 1 : (m[4].endsWith("%") ? parseFloat(m[4]) / 100 : +m[4]);
+  const h2 = (n) => n.toString(16).padStart(2, "0").toUpperCase();
+  if (a < 1) {
+    a = Math.round(a * 100) / 100;
+    return { hex: "#" + h2(r) + h2(g) + h2(b) + h2(Math.round(a * 255)), rgb: `rgba(${r}, ${g}, ${b}, ${a})` };
+  }
+  return { hex: "#" + h2(r) + h2(g) + h2(b), rgb: `rgb(${r}, ${g}, ${b})` };
 }
 
 /* ---------- copy / remove ---------- */
@@ -1476,6 +1519,12 @@ function onPinGeom(p) {
   Object.assign(d, { x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.w), h: Math.round(p.h), top: p.top !== false });
   save();
 }
+function onPinSpec(p) {
+  const d = p && p.patch && state.desk.find((x) => x.id === p.label);
+  if (!d) return;
+  Object.assign(d.spec, p.patch);
+  save();
+}
 function onPinBye(p) {
   const n = state.desk.length;
   state.desk = state.desk.filter((x) => x.id !== (p && p.label));
@@ -1608,6 +1657,7 @@ function showCtx(e, item, isNote) {
     if (imgP) {
       add(t("annotate"), () => invoke("annotate_image", { path: imgP, w: item.w || null, h: item.h || null }).catch((e) => toast(String(e))));
       add(t("ocr"), () => runOcr(imgP));
+      add(t("qrRead"), () => invoke("qr_to_line", { path: imgP }).catch((e) => toast(t("qrFail") + e)));
       sep();
     }
     if (item.vis === "image") {
@@ -1704,6 +1754,14 @@ let pasteNotice = null;
 function hidePasteTodo() { pasteNotice = null; const b = $("pasteTodo"); if (b) b.hidden = true; }
 function onEditorPaste(e) {
   hidePasteTodo();
+  // A picture on the clipboard (a screenshot, an image copied in a browser or
+  // in Explorer) becomes an attachment — unless there is text to paste too.
+  if (editing && !editing._clip && e.clipboardData) {
+    const txt = e.clipboardData.getData("text/plain") || "";
+    const files = [...(e.clipboardData.files || [])].filter((f) => /^image\//.test(f.type));
+    if (!files.length) [...(e.clipboardData.items || [])].forEach((it) => { if (it.kind === "file" && /^image\//.test(it.type)) { const f = it.getAsFile(); if (f) files.push(f); } });
+    if (files.length && !txt.trim()) { e.preventDefault(); files.forEach((f) => attachBlob(f)); return; }
+  }
   if (!editing || editing._clip || cfg.todo_paste === false || !window.NOTICE) return;
   const text = ((e.clipboardData && e.clipboardData.getData("text/plain")) || "").replace(/\r\n?/g, "\n");
   if (!text.trim() || !NOTICE.looks(text, noticeOpts())) return;
@@ -1775,6 +1833,8 @@ function openEditorFor(note) {
   const ta = $("editorBody"); ta.value = note.body || ""; ta.placeholder = note._clip ? t("editorPhClip") : t("editorPh");
   $("bellText").textContent = note.remindAt ? fmtWhen(note.remindAt) : t("remind");
   hidePasteTodo();
+  renderEdAtt();
+  $("attAddText").textContent = t("attAdd"); $("attAdd").title = t("attAddTip");
   renderCatChip(note);
   const hint = document.querySelector(".editor-foot .hint"); if (hint) hint.textContent = t(note._clip ? "editorHint" : "editorHintNote");
   $("editor").hidden = false; refreshModal();
@@ -1800,10 +1860,77 @@ function closeEditor() {
     return;
   }
   editing.body = $("editorBody").value; editing.ts = Date.now();
-  const has = editing.body.trim().length > 0;
+  if (editing.att && !editing.att.length) delete editing.att;
+  const has = editing.body.trim().length > 0 || noteAtt(editing).length > 0;
   if (editing._new) { delete editing._new; if (has) state.notes.unshift(editing); }
   else if (!has) { state.notes = state.notes.filter((n) => n.id !== editing.id); }
   editing = null; $("editor").hidden = true; refreshModal(); save(); render();
+}
+
+/* ---------- note attachments: pictures hung on a note ----------
+ * note.att = [{path, w, h, thumb}] — files in <data>/attachments (Rust
+ * attach_save), outside the Markdown: the body stays plain text, so copy /
+ * drag-out / desktop pins / reminders are unchanged. Files nobody refers to
+ * any more are removed by attachGc (startup, then every few hours). */
+const ATT_MAX = 9;
+function noteAtt(n) { return n && Array.isArray(n.att) ? n.att : []; }
+function renderEdAtt() {
+  const box = $("edAtt"), sheet = document.querySelector(".editor-sheet");
+  const list = editing && !editing._clip ? noteAtt(editing) : [];
+  box.innerHTML = ""; box.hidden = !list.length && !attBusy;
+  sheet.classList.toggle("has-att", !box.hidden);
+  list.forEach((a, i) => {
+    const d = document.createElement("div"); d.className = "att"; d.title = t("attOpen");
+    d.innerHTML = `<img src="${a.thumb || ""}" alt="">`;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.title = t("attRemove");
+    x.addEventListener("click", (e) => { e.stopPropagation(); editing.att.splice(i, 1); renderEdAtt(); });
+    d.appendChild(x);
+    d.addEventListener("click", () => openAtt(a));
+    box.appendChild(d);
+  });
+  for (let k = 0; k < attBusy; k++) { const d = document.createElement("div"); d.className = "att busy"; box.appendChild(d); }
+}
+let attBusy = 0;
+function attRoom() {
+  if (!editing || editing._clip) return 0;
+  const room = ATT_MAX - noteAtt(editing).length - attBusy;
+  if (room <= 0) toast(t("attFull").replace("{n}", ATT_MAX));
+  return Math.max(0, room);
+}
+function attachWith(args) {
+  const note = editing;
+  attBusy++; renderEdAtt();
+  invoke("attach_save", args).then((a) => {
+    if (!Array.isArray(note.att)) note.att = [];
+    note.att.push(a);
+  }).catch((e) => toast(t("attFail") + e)).finally(() => {
+    attBusy = Math.max(0, attBusy - 1);
+    if (editing === note) renderEdAtt();
+    else { save(); render(); }
+  });
+}
+function attachBlob(file) {
+  if (!attRoom()) return;
+  const r = new FileReader();
+  r.onload = () => attachWith({ data: String(r.result), path: null });
+  r.onerror = () => toast(t("attFail"));
+  r.readAsDataURL(file);
+}
+function attachPaths(paths) {
+  paths.forEach((p) => { if (attRoom()) attachWith({ data: null, path: p }); });
+}
+const IMG_EXT = /\.(png|jpe?g|bmp|gif|webp)$/i;
+function pickAtt() {
+  if (!attRoom()) return;
+  invoke("attach_pick").then((ps) => attachPaths((ps || []).filter((p) => IMG_EXT.test(p)))).catch((e) => toast(t("attFail") + e));
+}
+function openAtt(a) { invoke("pin_image", { path: a.path, w: a.w || 640, h: a.h || 480 }).catch((e) => toast(t("attFail") + e)); }
+function attachGc() {
+  const keep = [];
+  state.notes.concat(state.done).forEach((n) => noteAtt(n).forEach((a) => a.path && keep.push(a.path)));
+  if (editing && !editing._clip) noteAtt(editing).forEach((a) => a.path && keep.push(a.path));
+  state.desk.forEach((d) => { if (d.spec && d.spec.path) keep.push(d.spec.path); });
+  invoke("attach_gc", { keep }).catch(() => {});
 }
 
 /* ---------- editor toolbar: Markdown helpers ---------- */
@@ -2481,6 +2608,7 @@ $("settings").addEventListener("click", (e) => { if (e.target.id === "settings")
 $("setClose").addEventListener("click", closeSettings);
 $("editorClose").addEventListener("click", closeEditor);
 $("editorSave").addEventListener("click", closeEditor);
+$("attAdd").addEventListener("click", (e) => { e.stopPropagation(); pickAtt(); });
 $("plus").addEventListener("click", newNote);
 $("gear").addEventListener("click", () => { invoke("rollup_now").catch(() => {}); invoke("open_settings").catch(() => {}); });
 $("bell").addEventListener("click", (e) => { e.stopPropagation(); if (editing) showReminderPanel(e, editing, () => { $("bellText").textContent = editing.remindAt ? fmtWhen(editing.remindAt) : t("remind"); }); });
@@ -2520,6 +2648,18 @@ function onOcrDone(p) {
   setDeck("clipboard"); stage.classList.remove("up"); render();
   // let the user check / correct what was recognised
   setTimeout(() => { openClipEditor(item); toast(t("ocrDone").replace("{n}", countText(text))); }, 120);
+}
+/* QR codes read from a screenshot / image card: one card each (a URL
+   becomes a link card by itself), the first one copied. */
+function onQrDone(p) {
+  if (!p || p.error) { toast(t("qrFail") + (p && p.error ? p.error : "")); return; }
+  const texts = (p.texts || []).filter((x) => x && x.trim());
+  if (!texts.length) { toast(t("qrNone")); return; }
+  const now = Date.now();
+  texts.slice().reverse().forEach((text, i) => addClip({ id: "q" + now + "-" + i + "-" + Math.floor(Math.random() * 1e6), kind: "text", text, ts: now + i }));
+  invoke("copy_text", { text: texts[0] }).catch(() => {});
+  setDeck("clipboard"); stage.classList.remove("up"); render();
+  toast(texts.length > 1 ? t("qrMany").replace("{n}", texts.length) : t("qrOne"));
 }
 /* Count the way each script is read: CJK by character (字), everything else by word (词). */
 function countText(text) {
@@ -2567,10 +2707,12 @@ async function wire() {
   });
   await listen("line:catch", () => startCatch());
   await listen("ocr:done", (ev) => onOcrDone(ev.payload));
+  await listen("qr:done", (ev) => onQrDone(ev.payload));
   await listen("remind:action", (ev) => onRemindAction(ev.payload));
   await listen("remind:toggle", (ev) => onRemindToggle(ev.payload));
   await listen("pin:hello", (ev) => onPinHello(ev.payload));
   await listen("pin:geom", (ev) => onPinGeom(ev.payload));
+  await listen("pin:spec", (ev) => onPinSpec(ev.payload));
   await listen("pin:bye", (ev) => onPinBye(ev.payload));
   await listen("pin:want", (ev) => syncPins((ev.payload || {}).label || ""));
   await listen("pin:edit", (ev) => onPinEdit(ev.payload));
@@ -2581,6 +2723,11 @@ async function wire() {
     stopCatch();
     if (selfDragging()) return; // our own card dropped back on the line
     const paths = Array.isArray(ev.payload) ? ev.payload : [];
+    // Pictures dropped while a note is open in the editor: attach them.
+    if (editing && !editing._clip && !$("editor").hidden) {
+      const imgs = paths.filter((p) => IMG_EXT.test(p));
+      if (imgs.length) { attachPaths(imgs); return; }
+    }
     if (paths.length) addDroppedFiles(paths);
   });
 }
@@ -2591,6 +2738,8 @@ async function wire() {
   window.addEventListener("unhandledrejection", (e) => { try { const r = e.reason; toast("错误: " + (r && r.toString ? r.toString() : r)); } catch (x) {} });
   try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   await load();
+  // Attachment files nobody refers to any more: a little after startup, then every 6 hours.
+  setTimeout(attachGc, 20000); setInterval(attachGc, 6 * 3600000);
   applyLang();
   applyTheme(cfg.theme);
   applyAccent(cfg.accent);

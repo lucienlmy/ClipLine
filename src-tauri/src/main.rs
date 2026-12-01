@@ -2,6 +2,7 @@
 
 mod display;
 mod native;
+mod privacy;
 mod shot;
 mod update;
 mod winx;
@@ -79,6 +80,9 @@ struct Settings {
     todo_verbs: String,     // the user's extra action words, one per line
     todo_prefixes: String,  // addressees dropped from the start of a to-do
     todo_times: String,     // "交班前 = 08:00" / "例会前 = 周日 07:30", one per line
+    // Copies not to record (src/privacy.rs)
+    clip_skip_secret: bool, // honour password managers' "don't record" mark
+    clip_ignore_apps: String, // app names, one per line
 }
 
 impl Default for Settings {
@@ -120,6 +124,8 @@ impl Default for Settings {
             todo_verbs: String::new(),
             todo_prefixes: String::new(),
             todo_times: String::new(),
+            clip_skip_secret: true,
+            clip_ignore_apps: String::new(),
         }
     }
 }
@@ -354,6 +360,8 @@ fn apply_settings_to_state(s: &Settings) {
     st.drop_to_hang = s.drop_to_hang;
     st.flip_mod = s.flip_mod.clone();
     st.line_display = s.line_display.clone();
+    drop(st);
+    privacy::set_rules(s.clip_skip_secret, &s.clip_ignore_apps);
 }
 
 // ---------------------------------------------------------------------------
@@ -627,6 +635,65 @@ async fn copy_image(path: String) {
     native::set_image_from_file(&path);
 }
 
+/// A pinned image as it is shown: turned `rot` degrees clockwise (0 / 90 /
+/// 180 / 270), then mirrored. `to_file` = ask where to save it (PNG / JPEG
+/// by the chosen extension); otherwise copy it. Returns the saved path.
+#[tauri::command]
+async fn pin_export(
+    app: AppHandle,
+    label: String,
+    path: String,
+    rot: u32,
+    flip_h: bool,
+    flip_v: bool,
+    to_file: bool,
+) -> Result<Option<String>, String> {
+    use image::imageops;
+    let img = image::open(&path).map_err(|e| format!("读取图片失败：{e}"))?.to_rgba8();
+    let img = match rot % 360 {
+        90 => imageops::rotate90(&img),
+        180 => imageops::rotate180(&img),
+        270 => imageops::rotate270(&img),
+        _ => img,
+    };
+    let img = if flip_h { imageops::flip_horizontal(&img) } else { img };
+    let img = if flip_v { imageops::flip_vertical(&img) } else { img };
+    if !to_file {
+        native::set_image_rgba(img);
+        return Ok(None);
+    }
+    use tauri_plugin_dialog::DialogExt;
+    let stem = std::path::Path::new(&path)
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| format!("ClipLine-{}", now_ms()));
+    let mut b = app
+        .dialog()
+        .file()
+        .set_file_name(format!("{stem}.png"))
+        .add_filter("PNG", &["png"])
+        .add_filter("JPEG", &["jpg", "jpeg"]);
+    if let Some(w) = app.get_webview_window(&label) {
+        b = b.set_parent(&w);
+    }
+    let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let ext = dest
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let res = if ext == "jpg" || ext == "jpeg" {
+        image::DynamicImage::ImageRgba8(img)
+            .to_rgb8()
+            .save_with_format(&dest, image::ImageFormat::Jpeg)
+    } else {
+        img.save_with_format(&dest, image::ImageFormat::Png)
+    };
+    res.map_err(|e| format!("保存失败：{e}"))?;
+    Ok(Some(dest.to_string_lossy().to_string()))
+}
+
 #[tauri::command]
 fn copy_files(paths: Vec<String>) {
     native::set_files(&paths);
@@ -859,6 +926,12 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
         app.autolaunch().disable()
     };
     Ok(settings_json(&s))
+}
+
+/// Apps with a visible window, for the "ignored apps" picker in settings.
+#[tauri::command]
+async fn list_apps() -> Vec<(String, String)> {
+    privacy::running_apps()
 }
 
 #[tauri::command]
@@ -1197,6 +1270,7 @@ async fn finish_shot(app: AppHandle, x: u32, y: u32, w: u32, h: u32, action: Str
         "pin" => pin_image(app.clone(), path, Some(w), Some(h)).await?,
         "annotate" => annotate_image(app.clone(), path, Some(w), Some(h)).await?,
         "ocr" => ocr_to_line(app.clone(), path).await?,
+        "qr" => qr_to_line(app.clone(), path).await?,
         _ => drop_line_ex(Deck::Clipboard, false, true),
     }
     Ok(())
@@ -1258,6 +1332,176 @@ async fn ocr_to_line(app: AppHandle, path: String) -> Result<(), String> {
         Ok(text) => app.emit("ocr:done", serde_json::json!({ "text": text })),
         Err(e) => app.emit("ocr:done", serde_json::json!({ "error": e })),
     };
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Note attachments: pictures hung on a note (note.att = [{path, w, h, thumb}]).
+// Their own folder, so clean-up never touches clipboard image cards.
+// ---------------------------------------------------------------------------
+
+fn attach_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let d = app.path().app_data_dir().map_err(|e| e.to_string())?.join("attachments");
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    Ok(d)
+}
+
+/// Save a picture as a note attachment: `data` = a data URL (pasted), or
+/// `path` = an image file (picked). Returns `{path, w, h, thumb}`; very large
+/// pictures are kept at most 2560 px on the long side.
+#[tauri::command]
+async fn attach_save(app: AppHandle, data: Option<String>, path: Option<String>) -> Result<serde_json::Value, String> {
+    let dir = attach_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || -> Result<serde_json::Value, String> {
+        use base64::Engine;
+        let img = if let Some(d) = data {
+            let b64 = d.split(',').nth(1).ok_or("数据无效")?;
+            let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
+            image::load_from_memory(&bytes).map_err(|e| format!("不是图片：{e}"))?
+        } else if let Some(p) = path {
+            image::open(&p).map_err(|e| format!("不是图片：{e}"))?
+        } else {
+            return Err("没有图片".into());
+        };
+        let mut img = img.to_rgba8();
+        let (w0, h0) = img.dimensions();
+        let long = w0.max(h0);
+        if long > 2560 {
+            let k = 2560.0 / long as f64;
+            img = image::imageops::resize(&img, ((w0 as f64 * k).round() as u32).max(1), ((h0 as f64 * k).round() as u32).max(1), image::imageops::FilterType::Triangle);
+        }
+        let (w, h) = img.dimensions();
+        let dest = dir.join(format!("a{}-{}.png", now_ms(), std::process::id() ^ (now_ms() as u32)));
+        img.save_with_format(&dest, image::ImageFormat::Png).map_err(|e| format!("保存失败：{e}"))?;
+        let k = (160.0 / w.max(h) as f64).min(1.0);
+        let th = image::imageops::resize(&img, ((w as f64 * k).round() as u32).max(1), ((h as f64 * k).round() as u32).max(1), image::imageops::FilterType::Triangle);
+        let mut buf = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(th).write_to(&mut buf, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+        let thumb = format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(buf.get_ref()));
+        Ok(serde_json::json!({ "path": dest.to_string_lossy(), "w": w, "h": h, "thumb": thumb }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// "Add picture…" in the note editor: pick image files.
+#[tauri::command]
+async fn attach_pick(app: AppHandle) -> Vec<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut b = app
+        .dialog()
+        .file()
+        .add_filter("图片 / Images", &["png", "jpg", "jpeg", "bmp", "gif", "webp"]);
+    if let Some(w) = app.get_webview_window("line") {
+        b = b.set_parent(&w);
+    }
+    // The editor is open, so the line is already held down (set_modal).
+    b.blocking_pick_files()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+        .collect()
+}
+
+/// Delete attachment files no note (on the line or in the basket) or desktop
+/// pin refers to any more. Files younger than ten minutes are left alone:
+/// they may belong to a note still open in the editor, or to an undo.
+#[tauri::command]
+async fn attach_gc(app: AppHandle, keep: Vec<String>) -> Result<u32, String> {
+    let dir = attach_dir(&app)?;
+    let keep: std::collections::HashSet<String> = keep
+        .iter()
+        .filter_map(|p| std::path::Path::new(p).file_name().map(|n| n.to_string_lossy().to_lowercase()))
+        .collect();
+    let mut n = 0;
+    for e in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+        let name = e.file_name().to_string_lossy().to_lowercase();
+        if keep.contains(&name) {
+            continue;
+        }
+        let young = e
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .map(|d| d.as_secs() < 600)
+            .unwrap_or(true);
+        if !young && std::fs::remove_file(e.path()).is_ok() {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// QR codes in a picture → their texts (offline, rqrr). A large picture
+/// with nothing found is tried again at half size: rqrr misses codes that
+/// are only a few pixels per module wide less often than very big ones.
+fn decode_qr(img: &image::RgbaImage) -> Vec<String> {
+    fn scan(g: &image::GrayImage) -> Vec<String> {
+        let (w, h) = g.dimensions();
+        let mut prep = rqrr::PreparedImage::prepare_from_greyscale(w as usize, h as usize, |x, y| {
+            g.get_pixel(x as u32, y as u32)[0]
+        });
+        let mut out: Vec<String> = Vec::new();
+        for grid in prep.detect_grids() {
+            if let Ok((_, text)) = grid.decode() {
+                let t = text.trim().to_string();
+                if !t.is_empty() && !out.contains(&t) {
+                    out.push(t);
+                }
+            }
+        }
+        out
+    }
+    let gray = image::DynamicImage::ImageRgba8(img.clone()).to_luma8();
+    let found = scan(&gray);
+    if !found.is_empty() || gray.width().max(gray.height()) < 1200 {
+        return found;
+    }
+    let half = image::imageops::resize(&gray, gray.width() / 2, gray.height() / 2, image::imageops::FilterType::Triangle);
+    scan(&half)
+}
+
+/// Read the QR codes in an image file; the line comes down and hangs each
+/// one as a card ("qr:done").
+#[tauri::command]
+async fn qr_to_line(app: AppHandle, path: String) -> Result<(), String> {
+    let r = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>, String> {
+        let img = image::open(&path).map_err(|e| format!("读取图片失败：{e}"))?.to_rgba8();
+        Ok(decode_qr(&img))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    drop_line_ex(Deck::Clipboard, true, true);
+    let _ = match r {
+        Ok(texts) => app.emit("qr:done", serde_json::json!({ "texts": texts })),
+        Err(e) => app.emit("qr:done", serde_json::json!({ "error": e })),
+    };
+    Ok(())
+}
+
+/// The whole desktop (every monitor) as one picture card, copied; no
+/// selection overlay. From the tray menu.
+#[tauri::command]
+async fn shot_desktop(app: AppHandle) -> Result<(), String> {
+    if !shot_windows(&app).is_empty() {
+        return Ok(());
+    }
+    SHOOTING.store(true, Ordering::Relaxed); // the line stays up meanwhile
+    rollup();
+    tokio_sleep(280).await; // the line and the tray menu out of the picture
+    let cap = tauri::async_runtime::spawn_blocking(shot::capture_virtual_screen).await;
+    SHOOTING.store(false, Ordering::Relaxed);
+    let cap = cap.map_err(|e| e.to_string())??;
+    let item = tauri::async_runtime::spawn_blocking(move || native::save_rgba_card(cap.img))
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("保存截图失败")?;
+    let path = item.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let _ = app.emit("clip:add", item);
+    std::thread::spawn(move || native::set_image_from_file(&path));
+    drop_line_ex(Deck::Clipboard, false, true);
     Ok(())
 }
 
@@ -2146,13 +2390,14 @@ fn tray_menu(app: &AppHandle, en: bool) -> tauri::Result<tauri::menu::Menu<tauri
     let item_mon = MenuItemBuilder::with_id("togglemon", l("暂停 / 恢复监控", "Pause / resume monitoring")).build(app)?;
     let item_set = MenuItemBuilder::with_id("settings", l("设置", "Settings")).build(app)?;
     let item_shot = MenuItemBuilder::with_id("shot", l("截图上绳", "Screenshot")).build(app)?;
+    let item_desk = MenuItemBuilder::with_id("shotdesk", l("截取整个桌面", "Capture the whole desktop")).build(app)?;
     let item_upd = MenuItemBuilder::with_id("update", l("检查更新", "Check for updates")).build(app)?;
     let item_restart = MenuItemBuilder::with_id("restart", l("重启", "Restart")).build(app)?;
     let item_quit = MenuItemBuilder::with_id("quit", l("退出", "Quit")).build(app)?;
     MenuBuilder::new(app)
         .items(&[&item_clip, &item_notes])
         .separator()
-        .items(&[&item_shot, &item_new, &item_mon, &item_set])
+        .items(&[&item_shot, &item_desk, &item_new, &item_mon, &item_set])
         .separator()
         .items(&[&item_upd, &item_restart, &item_quit])
         .build()
@@ -2195,6 +2440,12 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 let a = app.clone();
                 tauri::async_runtime::spawn(async move {
                     let _ = start_shot(a).await;
+                });
+            }
+            "shotdesk" => {
+                let a = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = shot_desktop(a).await;
                 });
             }
             "settings" => {
@@ -2281,6 +2532,13 @@ fn main() {
             get_reminder,
             reminder_action,
             open_data_dir,
+            list_apps,
+            pin_export,
+            qr_to_line,
+            shot_desktop,
+            attach_save,
+            attach_pick,
+            attach_gc,
             start_shot,
             get_shot_image,
             get_shot_region,

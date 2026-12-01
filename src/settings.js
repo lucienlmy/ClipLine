@@ -14,6 +14,7 @@ const I = {
     secGeneral: "常规", language: "语言", langAuto: "跟随系统", autostart: "开机自启动",
     lineDisplay: "晾衣绳出现在", ldCursor: "跟随鼠标", ldPrimary: "主显示器", ldMon: "显示器", ldMain: "（主）", ldMissing: "（未连接）", ldSub: "跟随鼠标：在哪块屏幕顶边呼出就在哪块屏幕放下；选定的显示器未连接时改用主显示器。提醒和更新卡片也弹在这块屏幕上",
     secTheme: "主题", accent: "强调色", trBlue: "深海蓝", trRed: "徕卡红", trayIcon: "托盘图标", trayIconSub: "保存后立即生效；程序文件（exe）的图标固定为陶土橙", dataDir: "数据文件夹", openDataDir: "打开数据文件夹", aTerra: "陶土橙", aMint: "薄荷绿", aSky: "晴空蓝", aNavy: "深海蓝", tSoft: "柔彩日常", tSilver: "经典银灰", tLinen: "棉麻木夹", tPorcelain: "奶白轻盈", tGraphite: "石墨金属",
+    secPriv: "不记录的复制", privSecret: "跳过密码管理器复制的内容", privSecretSub: "KeePass、Bitwarden、1Password 等复制密码时会附上「请勿记录」标记，打开后 ClipLine 照办，不挂上绳", privApps: "不记录这些应用", privAppsPh: "KeePass\n网上银行\nchrome.exe", privAppsSub: "每行一个应用名：进程名（任务管理器「详细信息」里的名字）或开始菜单里的名字都行。从这些应用复制的内容不挂上绳", privPick: "从打开的窗口中添加…", privPickNone: "（没有找到别的窗口）",
     secWatch: "监听文件夹", addFolder: "添加文件夹", watchHint: "这些文件夹新增文件会自动上绳", noFolders: "（未添加）",
     secFont: "字体", fontFamily: "字体", fontSize: "字号", fsSmall: "小", fsMedium: "中", fsLarge: "大",
     fDefault: "系统默认", fYahei: "微软雅黑", fDengxian: "等线", fSource: "思源黑体", fSimsun: "宋体", fKaiti: "楷体", fFangsong: "仿宋",
@@ -51,6 +52,7 @@ const I = {
     secGeneral: "General", language: "Language", langAuto: "Follow system", autostart: "Launch at startup",
     lineDisplay: "Line appears on", ldCursor: "Follow the mouse", ldPrimary: "Primary display", ldMon: "Display", ldMain: " (primary)", ldMissing: " (not connected)", ldSub: "Follow the mouse: it drops on whichever screen's top edge you use; a chosen display that is unplugged falls back to the primary one. Reminder and update cards appear on that screen too",
     secTheme: "Theme", accent: "Accent", trBlue: "Navy", trRed: "Leica red", trayIcon: "Tray icon", trayIconSub: "Applies on save; the exe icon itself stays terracotta", dataDir: "Data folder", openDataDir: "Open data folder", aTerra: "Terracotta", aMint: "Mint", aSky: "Sky", aNavy: "Navy", tSoft: "Soft color", tSilver: "Classic silver", tLinen: "Linen & wood", tPorcelain: "Porcelain", tGraphite: "Graphite",
+    secPriv: "Copies not to record", privSecret: "Skip what password managers copy", privSecretSub: "KeePass, Bitwarden, 1Password and the like mark a copied password as \u201cdon't record\u201d; with this on, ClipLine honours it", privApps: "Don't record these apps", privAppsPh: "KeePass\nMy Bank\nchrome.exe", privAppsSub: "One app per line: the process name (Task Manager \u2192 Details) or the name in the Start menu. Copies from these apps are not hung on the line", privPick: "Add from open windows…", privPickNone: "(no other windows found)",
     secWatch: "Watched folders", addFolder: "Add folder", watchHint: "New files in these folders hang automatically", noFolders: "(none)",
     secFont: "Font", fontFamily: "Typeface", fontSize: "Size", fsSmall: "S", fsMedium: "M", fsLarge: "L",
     fDefault: "System", fYahei: "Microsoft YaHei", fDengxian: "DengXian", fSource: "Source Han Sans", fSimsun: "SimSun", fKaiti: "KaiTi", fFangsong: "FangSong",
@@ -265,6 +267,40 @@ function pageClip(body) {
   };
   sw.appendChild(addBtn);
   body.appendChild(sw);
+  body.appendChild(sectionPrivacy());
+}
+
+// Copies not to record (src-tauri/src/privacy.rs).
+function sectionPrivacy() {
+  const sp = section(t("secPriv"));
+  sp.appendChild(row(t("privSecret"), switchEl(draft.clip_skip_secret !== false, (v) => draft.clip_skip_secret = v), t("privSecretSub")));
+  const box = vbox();
+  const ta = document.createElement("textarea"); ta.className = "set-select"; ta.rows = 3; ta.spellcheck = false;
+  ta.style.cssText = "width:220px;resize:vertical;font:inherit;font-size:13px;line-height:1.5";
+  ta.placeholder = t("privAppsPh"); ta.value = draft.clip_ignore_apps || "";
+  ta.oninput = () => { draft.clip_ignore_apps = ta.value; };
+  const pick = document.createElement("select"); pick.className = "set-select"; pick.style.width = "220px";
+  const reset = () => { pick.innerHTML = ""; const o = document.createElement("option"); o.value = ""; o.textContent = t("privPick"); pick.appendChild(o); };
+  reset();
+  let loaded = false;
+  const load = () => {
+    if (loaded) return; loaded = true;
+    invoke("list_apps").then((apps) => {
+      reset();
+      if (!apps.length) { const o = document.createElement("option"); o.disabled = true; o.textContent = t("privPickNone"); pick.appendChild(o); }
+      apps.forEach(([name, proc]) => { const o = document.createElement("option"); o.value = proc; o.textContent = name.toLowerCase() === proc.toLowerCase() ? name : `${name} (${proc})`; pick.appendChild(o); });
+    }).catch(() => { loaded = false; });
+  };
+  pick.addEventListener("mousedown", load); pick.addEventListener("focus", load);
+  pick.onchange = () => {
+    const v = pick.value; pick.value = ""; if (!v) return;
+    const have = ta.value.split(/\r?\n/).map((x) => x.trim().toLowerCase().replace(/\.exe$/, ""));
+    if (!have.includes(v.toLowerCase())) { ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, "\n") : "") + v; draft.clip_ignore_apps = ta.value; }
+    loaded = false;
+  };
+  box.appendChild(ta); box.appendChild(pick);
+  sp.appendChild(row(t("privApps"), box, t("privAppsSub")));
+  return sp;
 }
 
 function pageNotes(body) {
@@ -507,7 +543,7 @@ window.addEventListener("unhandledrejection", (e) => { const el = document.getEl
 (async function boot() {
   try { const s = await invoke("get_settings"); if (s) cfg = JSON.parse(s); } catch (e) {}
   try { monitors = (await invoke("list_monitors")) || []; } catch (e) {}
-  draft = Object.assign({ history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], drop_to_hang: true, text_drag_ext: "txt", accent: "terra", move_mod: "shift", fold_by_date: true, hotkey_shot: "Ctrl+Alt+S", tray_icon: "a", update_mode: "notify", skipped_version: "", line_display: "cursor", todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "" }, cfg);
+  draft = Object.assign({ history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], drop_to_hang: true, text_drag_ext: "txt", accent: "terra", move_mod: "shift", fold_by_date: true, hotkey_shot: "Ctrl+Alt+S", tray_icon: "a", update_mode: "notify", skipped_version: "", line_display: "cursor", todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "", clip_skip_secret: true, clip_ignore_apps: "" }, cfg);
   document.documentElement.dataset.accent = draft.accent || "terra";
   previewFont(draft.font_family);
   LANG = pickLang(draft);

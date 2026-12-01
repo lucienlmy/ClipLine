@@ -48,6 +48,7 @@
   <div id="bar">
     <button data-a="annotate"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><kbd>E</kbd></button>
     <button data-a="ocr"><svg viewBox="0 0 24 24"><path d="M4 7V5h10v2M9 5v12M7 17h4"/><path d="M15 12h5M15 16h5M15 20h5M4 20h7"/></svg><kbd>W</kbd></button>
+    <button data-a="qr"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><kbd>Q</kbd></button>
     <button data-a="pin"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg><kbd>P</kbd></button>
     <button data-a="color"><svg viewBox="0 0 24 24"><path d="M14.5 5.5l4 4"/><path d="M16.5 3.5a2.1 2.1 0 013 3l-2 2-3-3z"/><path d="M14.5 7.5L6 16l-1 3 3-1 8.5-8.5"/></svg><kbd>C</kbd></button>
     <button data-a="reselect"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="M9 12h6"/></svg><kbd>A</kbd></button>
@@ -63,11 +64,11 @@
   const bg = $("bg"), sel = $("sel"), hov = $("hov"), dims = [...document.querySelectorAll(".dim")], size = $("size"), bar = $("bar"), hint = $("hint"), tip = $("tip"), loupe = $("loupe");
 
   const L = {
-    zh: { hint: "拖动框选，或点击选中窗口 · 回车完成 · Esc 取消", hintColor: "点击取色 · Esc 返回", fail: "截图失败：", err: "失败：",
-      hang: "挂上绳（回车 / 双击选区）", annotate: "标注", ocr: "识别文字", pin: "钉在桌面", color: "取色（复制 HEX 并挂上绳）", reselect: "重新框选", cancel: "取消",
+    zh: { hint: "拖动框选，或点击选中窗口 · 回车完成 · D 截整个桌面 · Esc 取消", hintColor: "点击取色 · Esc 返回", fail: "截图失败：", err: "失败：",
+      hang: "挂上绳（回车 / 双击选区）", annotate: "标注", ocr: "识别文字", qr: "识别二维码", pin: "钉在桌面", color: "取色（复制 HEX 并挂上绳）", reselect: "重新框选", cancel: "取消",
       colorSub: "点击复制并挂上绳" },
-    en: { hint: "Drag to select, or click a window · Enter to finish · Esc to cancel", hintColor: "Click to pick · Esc to go back", fail: "Capture failed: ", err: "Failed: ",
-      hang: "Hang on the line (Enter / double-click)", annotate: "Annotate", ocr: "Recognise text", pin: "Pin to desktop", color: "Pick a colour (copies the HEX)", reselect: "Select again", cancel: "Cancel",
+    en: { hint: "Drag to select, or click a window · Enter to finish · D: whole desktop · Esc to cancel", hintColor: "Click to pick · Esc to go back", fail: "Capture failed: ", err: "Failed: ",
+      hang: "Hang on the line (Enter / double-click)", annotate: "Annotate", ocr: "Recognise text", qr: "Read QR code", pin: "Pin to desktop", color: "Pick a colour (copies the HEX)", reselect: "Select again", cancel: "Cancel",
       colorSub: "Click to copy and hang" },
   };
   // Diagnostics go to clipline-debug.log (only if that file exists next to the exe).
@@ -78,7 +79,7 @@
   let lang = "zh";
   const t = (k) => (L[lang] || L.zh)[k] || k;
   const ACCENTS = { terra: "#d97757", mint: "#58b980", sky: "#5db2fc", navy: "#193584", leica: "#d41f26" };
-  const KEYS = { annotate: "E", ocr: "W", pin: "P", color: "C", reselect: "A", cancel: "Esc", hang: "Enter" };
+  const KEYS = { annotate: "E", ocr: "W", qr: "Q", pin: "P", color: "C", reselect: "A", cancel: "Esc", hang: "Enter" };
 
   function applyLang() {
     hint.textContent = t("hint");
@@ -378,7 +379,13 @@
     if (picking) { if (e.key === "Enter") pickNow(); return; }
     if (e.key === "Enter") { act("hang"); return; }
     const k = e.key.toLowerCase();
-    const map = { e: "annotate", w: "ocr", p: "pin", c: "color", a: "reselect" };
+    if (k === "d" && !e.ctrlKey && !e.altKey && !done) {
+      // The whole desktop, every monitor: the full capture, no selection needed.
+      e.preventDefault(); done = true;
+      invoke("finish_shot", { x: 0, y: 0, w: 1000000, h: 1000000, action: "hang" }).catch((err) => { hint.textContent = t("err") + err; hint.style.display = "block"; done = false; });
+      return;
+    }
+    const map = { e: "annotate", w: "ocr", q: "qr", p: "pin", c: "color", a: "reselect" };
     if (map[k] && !e.ctrlKey && !e.altKey) { e.preventDefault(); act(map[k]); return; }
     if (rect && e.key.startsWith("Arrow")) {
       e.preventDefault();

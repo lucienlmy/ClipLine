@@ -21,6 +21,7 @@ mod imp {
     use clipboard_win::{formats, get_clipboard, raw, Clipboard};
 
     use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, VK_CONTROL, VK_MENU, VK_SHIFT,
     };
@@ -174,7 +175,12 @@ mod imp {
 
     pub fn set_image_from_file(path: &str) {
         if let Ok(dynimg) = image::open(path) {
-            let rgba = dynimg.to_rgba8();
+            set_image_rgba(dynimg.to_rgba8());
+        }
+    }
+
+    pub fn set_image_rgba(rgba: image::RgbaImage) {
+        {
             let (w, h) = (rgba.width() as usize, rgba.height() as usize);
             let raw = rgba.into_raw();
             for _ in 0..4 {
@@ -298,9 +304,38 @@ mod imp {
             let mut last_text = String::new();
             let mut last_img: u64 = 0;
             let mut last_files: u64 = 0;
+            // The clipboard is only opened when its sequence number moved, and
+            // read one tick later (apps often write a copy in several steps).
+            // The source window is taken at the first tick that sees the
+            // change — that is still the app the user copied from.
+            let mut seen_seq: u32 = unsafe { GetClipboardSequenceNumber() };
+            let mut pending: Option<(u32, Vec<crate::privacy::Ident>)> = None;
             loop {
-                std::thread::sleep(std::time::Duration::from_millis(650));
+                std::thread::sleep(std::time::Duration::from_millis(300));
                 if PAUSED.load(Relaxed) {
+                    seen_seq = unsafe { GetClipboardSequenceNumber() };
+                    pending = None;
+                    continue;
+                }
+                let seq = unsafe { GetClipboardSequenceNumber() };
+                if seq == seen_seq {
+                    continue;
+                }
+                match &pending {
+                    Some((p, _)) if *p == seq => {}
+                    _ => {
+                        pending = Some((seq, crate::privacy::source()));
+                        continue;
+                    }
+                }
+                let (_, src) = pending.take().unwrap_or_default();
+                seen_seq = seq;
+                if crate::privacy::marked_secret() {
+                    crate::winx::dlog("clipboard: skipped (marked as not to be recorded)");
+                    continue;
+                }
+                if let Some(rule) = crate::privacy::blocked_app(&src) {
+                    crate::winx::dlog(&format!("clipboard: skipped (ignored app: {rule})"));
                     continue;
                 }
 
@@ -397,6 +432,7 @@ mod imp {
     pub fn restore_foreground() {}
     pub fn set_text(_s: &str) {}
     pub fn set_image_from_file(_path: &str) {}
+    pub fn set_image_rgba(_rgba: image::RgbaImage) {}
     pub fn get_files() -> Vec<String> {
         Vec::new()
     }

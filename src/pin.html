@@ -13,7 +13,12 @@
     box-shadow: 0 16px 44px rgba(0,0,0,0.45);
     background: #fff; border: 1px solid rgba(0,0,0,0.14);
   }
-  #img { width: 100%; height: 100%; object-fit: contain; display: block; background: #f3f1ec; }
+  #frame { background: #f3f1ec; transition: opacity 0.12s; }
+  #img { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; transform: translate(-50%, -50%); }
+  #badge { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; font-size: 12px; color: #fff; background: rgba(0,0,0,0.6); padding: 4px 10px; border-radius: 8px; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+  #badge.on { opacity: 1; }
+  body.thumb .pbtn, body.thumb #hint, body.thumb #close { display: none; }
+  body.thumb { padding-top: 14px; }
   #err { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; text-align: center; font-size: 12px; color: #c0392b; word-break: break-all; }
   #pin { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 36px; height: 44px; z-index: 5; pointer-events: none;
     --pin-base: #e2604a; --pin-hi: #f6b3a6; --pin-dk: #a93b2a; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
@@ -30,10 +35,11 @@
   #frame:hover #hint { opacity: 1; }
 </style>
 </head>
-<body data-tauri-drag-region>
-  <div id="frame" data-tauri-drag-region>
-    <img id="img" alt="" draggable="false" data-tauri-drag-region />
+<body>
+  <div id="frame">
+    <img id="img" alt="" draggable="false" />
     <div id="err"></div>
+    <div id="badge"></div>
     <svg id="pin" viewBox="0 0 40 48" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="pg" x1="0" y1="0" x2="1" y2="0.8">
@@ -55,58 +61,119 @@
         <path d="M12.6,25.8 Q16.5,24.2 20.6,24.7" stroke="#fff" stroke-opacity="0.55" stroke-width="1" fill="none" stroke-linecap="round"/>
       </g>
     </svg>
-    <button id="close" title="关闭 (Esc)">✕</button>
-    <button class="pbtn" id="annBtn" title="标注这张图">✎ 标注</button>
-    <button class="pbtn" id="ocrBtn" title="识别图中文字">文 识别</button>
-    <button class="pbtn on" id="topBtn">置顶</button>
-    <div id="hint">滚轮缩放 · 可拖动</div>
+    <button id="close">✕</button>
+    <button class="pbtn" id="annBtn"></button>
+    <button class="pbtn" id="ocrBtn"></button>
+    <button class="pbtn on" id="topBtn"></button>
+    <div id="hint"></div>
   </div>
 <script src="pinwin.js"></script>
 <script>
   const T = window.__TAURI__;
-  const img = document.getElementById("img");
-  const errBox = document.getElementById("err");
+  const $ = (id) => document.getElementById(id);
+  const img = $("img"), frame = $("frame"), errBox = $("err");
+  const L = {
+    zh: { close: "关闭 (Esc)", ann: "✎ 标注", annT: "标注这张图", ocr: "文 识别", ocrT: "识别图中文字", top: "置顶",
+      topOn: "已置顶：点一下取消，可被其他窗口盖住", topOff: "没有置顶：点一下让它总在最上面",
+      hint: "滚轮缩放 · Ctrl+滚轮透明度 · 双击缩略 · 右键更多",
+      copy: "复制图片", saveAs: "另存为…", rotL: "向左转 90°", rotR: "向右转 90°", flipH: "水平翻转", flipV: "垂直翻转",
+      opacity: "不透明度", thumb: "缩略模式", topM: "窗口置顶", annM: "标注", ocrM: "识别文字", closeM: "关闭",
+      copied: "已复制", saved: "已保存", op: "不透明度 {n}%", fail: "失败：",
+      errShow: "图片无法显示：", errPath: "无法获取路径：", errNone: "未提供图片路径", errRead: "读取失败：" },
+    en: { close: "Close (Esc)", ann: "✎ Annotate", annT: "Annotate this image", ocr: "OCR", ocrT: "Recognise text in the image", top: "On top",
+      topOn: "Always on top — click to let other windows cover it", topOff: "Not on top — click to keep it above other windows",
+      hint: "Wheel: zoom · Ctrl+wheel: opacity · Double-click: thumbnail · Right-click: more",
+      copy: "Copy image", saveAs: "Save as…", rotL: "Rotate left 90°", rotR: "Rotate right 90°", flipH: "Flip horizontally", flipV: "Flip vertically",
+      opacity: "Opacity", thumb: "Thumbnail", topM: "Always on top", annM: "Annotate", ocrM: "Recognise text", closeM: "Close",
+      copied: "Copied", saved: "Saved", op: "Opacity {n}%", fail: "Failed: ",
+      errShow: "Can't show the image: ", errPath: "Can't get the path: ", errNone: "No image path", errRead: "Can't read it: " },
+  };
+  let S = L.zh;
   const showErr = (m) => { errBox.textContent = m; errBox.style.display = "flex"; };
+  function texts() {
+    $("close").title = S.close; $("annBtn").textContent = S.ann; $("annBtn").title = S.annT;
+    $("ocrBtn").textContent = S.ocr; $("ocrBtn").title = S.ocrT; $("topBtn").textContent = S.top; $("hint").textContent = S.hint;
+    drawTop();
+  }
 
   function win() { try { return T.window.getCurrentWindow(); } catch (e) { return null; } }
   let natW = 480, natH = 360, scale = 1, restored = false;
+  // Shown as: turned `rot` degrees clockwise, mirrored, at `opacity`. Kept in
+  // the pin's spec (pinwin.js → state.desk) so a restart brings them back.
+  let view = { rot: 0, flipH: false, flipV: false, opacity: 1 };
+  let thumb = null; // scale before the thumbnail, while in it
+  const turned = () => view.rot % 180 !== 0;
+  const dispW = () => turned() ? natH : natW;
+  const dispH = () => turned() ? natW : natH;
 
   function applySize() {
     try {
       const LogicalSize = T.window.LogicalSize;
-      const w = Math.max(160, Math.round(natW * scale));
-      const h = Math.max(120, Math.round(natH * scale));
+      const min = thumb ? 60 : 160, minH = thumb ? 45 : 120;
+      const w = Math.max(min, Math.round(dispW() * scale));
+      const h = Math.max(minH, Math.round(dispH() * scale));
       const wnd = win();
-      if (wnd && LogicalSize) wnd.setSize(new LogicalSize(w + 12, h + 26));
+      if (wnd && LogicalSize) wnd.setSize(new LogicalSize(w + 12, h + (thumb ? 22 : 26)));
     } catch (e) {}
+  }
+  function layout() {
+    const fw = frame.clientWidth, fh = frame.clientHeight;
+    img.style.width = (turned() ? fh : fw) + "px";
+    img.style.height = (turned() ? fw : fh) + "px";
+    img.style.transform = `translate(-50%, -50%) rotate(${view.rot}deg) scale(${view.flipH ? -1 : 1}, ${view.flipV ? -1 : 1})`;
+    frame.style.opacity = view.opacity;
+  }
+  window.addEventListener("resize", layout);
+  function keep() { PW.saveSpec({ rot: view.rot, flipH: view.flipH, flipV: view.flipV, opacity: view.opacity }); }
+
+  let badgeT = null;
+  function badge(text) {
+    const b = $("badge"); b.textContent = text; b.classList.add("on");
+    clearTimeout(badgeT); badgeT = setTimeout(() => b.classList.remove("on"), 900);
   }
 
   img.onload = () => {
     natW = img.naturalWidth || natW;
     natH = img.naturalHeight || natH;
     if (restored) { // keep the size it was left at; wheel zoom goes on from there
-      scale = Math.max(0.15, Math.min(6, (window.innerWidth - 12) / natW));
+      scale = Math.max(0.15, Math.min(6, (window.innerWidth - 12) / dispW()));
+      layout();
       return;
     }
-    scale = Math.min(1, 900 / natW, 680 / natH);
-    applySize();
+    scale = Math.min(1, 900 / dispW(), 680 / dispH());
+    applySize(); layout();
   };
-  img.onerror = () => showErr("图片无法显示：" + path);
+  img.onerror = () => showErr(S.errShow + path);
 
   let path = "";
   (async () => {
     try {
+      const cfg = JSON.parse(await T.core.invoke("get_settings") || "{}");
+      const lang = cfg.lang === "auto" || !cfg.lang ? cfg.sys_lang : cfg.lang;
+      S = L[lang === "en" ? "en" : "zh"]; texts();
+      const c = PIN_COLORS[cfg.theme] || PIN_COLORS.soft;
+      const pin = $("pin");
+      pin.style.setProperty("--pin-base", c[0]); pin.style.setProperty("--pin-hi", c[1]); pin.style.setProperty("--pin-dk", c[2]);
+    } catch (e) { texts(); }
+  })();
+  (async () => {
+    try {
       const label = win() ? win().label : "";
       path = await T.core.invoke("get_pin_path", { label });
-    } catch (e) { showErr("无法获取路径：" + e); return; }
-    if (!path) { showErr("未提供图片路径"); return; }
+    } catch (e) { showErr(S.errPath + e); return; }
+    if (!path) { showErr(S.errNone); return; }
     const spec = await PW.spec();
     restored = !!spec.restored; delete spec.restored;
-    PW.hello(spec); drawTop();
+    view = {
+      rot: [0, 90, 180, 270].includes(spec.rot) ? spec.rot : 0,
+      flipH: !!spec.flipH, flipV: !!spec.flipV,
+      opacity: typeof spec.opacity === "number" ? Math.max(0.2, Math.min(1, spec.opacity)) : 1,
+    };
+    PW.hello(spec); drawTop(); layout();
     try {
       img.src = await T.core.invoke("read_image_data", { path });
     } catch (e) {
-      showErr("读取失败：" + (e && e.toString ? e.toString() : e) + "\n" + path);
+      showErr(S.errRead + (e && e.toString ? e.toString() : e) + "\n" + path);
     }
   })();
 
@@ -117,33 +184,90 @@
     porcelain: ["#efece6", "#ffffff", "#b3aea5"],
     graphite: ["#4b5059", "#9aa0aa", "#24272d"],
   };
-  (async () => {
-    try {
-      const cfg = JSON.parse(await T.core.invoke("get_settings") || "{}");
-      const c = PIN_COLORS[cfg.theme] || PIN_COLORS.soft;
-      const pin = document.getElementById("pin");
-      pin.style.setProperty("--pin-base", c[0]); pin.style.setProperty("--pin-hi", c[1]); pin.style.setProperty("--pin-dk", c[2]);
-    } catch (e) {}
-  })();
 
-  document.getElementById("annBtn").addEventListener("click", (e) => { e.stopPropagation(); if (path) T.core.invoke("annotate_image", { path, w: null, h: null }).catch(() => {}); });
-  document.getElementById("ocrBtn").addEventListener("click", (e) => { e.stopPropagation(); if (path) T.core.invoke("ocr_to_line", { path }).catch(() => {}); });
-  const topBtn = document.getElementById("topBtn");
+  const annotate = () => { if (path) T.core.invoke("annotate_image", { path, w: null, h: null }).catch(() => {}); };
+  const ocr = () => { if (path) T.core.invoke("ocr_to_line", { path }).catch(() => {}); };
+  $("annBtn").addEventListener("click", (e) => { e.stopPropagation(); annotate(); });
+  $("ocrBtn").addEventListener("click", (e) => { e.stopPropagation(); ocr(); });
+  const topBtn = $("topBtn");
   function drawTop() {
     topBtn.classList.toggle("on", PW.top);
-    topBtn.title = PW.top ? "已置顶：点一下取消，可被其他窗口盖住" : "没有置顶：点一下让它总在最上面";
+    topBtn.title = PW.top ? S.topOn : S.topOff;
   }
-  topBtn.addEventListener("click", async (e) => { e.stopPropagation(); await PW.setTop(!PW.top); drawTop(); });
-  ["annBtn", "ocrBtn", "topBtn"].forEach((id) => document.getElementById(id).addEventListener("mousedown", (e) => e.stopPropagation()));
+  const toggleTop = async () => { await PW.setTop(!PW.top); drawTop(); };
+  topBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleTop(); });
+  ["annBtn", "ocrBtn", "topBtn", "close"].forEach((id) => $(id).addEventListener("mousedown", (e) => e.stopPropagation()));
   function closeSelf() { PW.close(); }
-  document.getElementById("close").addEventListener("click", (e) => { e.stopPropagation(); closeSelf(); });
+  $("close").addEventListener("click", (e) => { e.stopPropagation(); closeSelf(); });
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSelf(); });
+
+  // Move: press anywhere and drag (not data-tauri-drag-region — its
+  // double-click maximises the window, and double-click is the thumbnail).
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || e.detail > 1) return;
+    try { win().startDragging(); } catch (x) {}
+  });
+  document.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) toggleThumb(); });
+  function toggleThumb() {
+    if (thumb != null) { scale = thumb; thumb = null; document.body.classList.remove("thumb"); }
+    else { thumb = scale; scale = Math.min(140 / dispW(), 140 / dispH()); document.body.classList.add("thumb"); }
+    applySize();
+  }
+
   window.addEventListener("wheel", (e) => {
     e.preventDefault();
+    if (e.ctrlKey) { setOpacity(view.opacity + (e.deltaY < 0 ? 0.1 : -0.1)); return; }
+    if (thumb != null) return;
     scale *= e.deltaY < 0 ? 1.12 : 1 / 1.12;
     scale = Math.max(0.15, Math.min(6, scale));
     applySize();
   }, { passive: false });
+  function setOpacity(v) {
+    view.opacity = Math.round(Math.max(0.2, Math.min(1, v)) * 10) / 10;
+    layout(); keep(); badge(S.op.replace("{n}", Math.round(view.opacity * 100)));
+  }
+  function turn(by) {
+    view.rot = (view.rot + by + 360) % 360;
+    // Same scale: the window turns with the image, its sides swapped.
+    applySize(); layout(); keep();
+  }
+  function flip(h) { if (h) view.flipH = !view.flipH; else view.flipV = !view.flipV; layout(); keep(); }
+  function exportImg(toFile) {
+    if (!path) return;
+    T.core.invoke("pin_export", { label: PW.label, path, rot: view.rot, flipH: view.flipH, flipV: view.flipV, toFile })
+      .then((p) => { if (!toFile) badge(S.copied); else if (p) badge(S.saved); })
+      .catch((err) => badge(S.fail + err));
+  }
+
+  // Right-click: a native menu, so it is never clipped by a small pin.
+  window.addEventListener("contextmenu", async (e) => {
+    e.preventDefault();
+    const M = T.menu; if (!M) return;
+    try {
+      const item = (text, action) => M.MenuItem.new({ text, action });
+      const sep = () => M.PredefinedMenuItem.new({ item: "Separator" });
+      const ops = await Promise.all([100, 80, 60, 40].map((n) => M.CheckMenuItem.new({ text: n + "%", checked: Math.round(view.opacity * 100) === n, action: () => setOpacity(n / 100) })));
+      const menu = await M.Menu.new({ items: [
+        await item(S.copy, () => exportImg(false)),
+        await item(S.saveAs, () => exportImg(true)),
+        await sep(),
+        await item(S.rotL, () => turn(-90)),
+        await item(S.rotR, () => turn(90)),
+        await item(S.flipH, () => flip(true)),
+        await item(S.flipV, () => flip(false)),
+        await sep(),
+        await M.Submenu.new({ text: S.opacity, items: ops }),
+        await M.CheckMenuItem.new({ text: S.thumb, checked: thumb != null, action: toggleThumb }),
+        await M.CheckMenuItem.new({ text: S.topM, checked: PW.top, action: toggleTop }),
+        await sep(),
+        await item(S.annM, annotate),
+        await item(S.ocrM, ocr),
+        await sep(),
+        await item(S.closeM, closeSelf),
+      ] });
+      await menu.popup();
+    } catch (err) { console.error(err); }
+  });
 </script>
 </body>
 </html>
