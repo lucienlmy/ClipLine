@@ -66,9 +66,11 @@ function afterMove(item, paths, tries) {
 }
 const DRAG_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAA4CAYAAACohjseAAAABmJLR0QA/wD/AP+gvaeTAAADMklEQVRoge2azWsTQRjGf7NJbJN+6KEqQooIfvQg9mCt7aFi9aL2rv9B8T/opVI/QNCLnu3Nk2gRWpAKNgpeKsEPBCmkaAUteolF25pNm2TGy6aINDqbmY1p2N8lG9h53nl23uwDmYGQkJCQkJCKCD83z06Pn4ygxhQcA1oCmtNPIC3hdv/Z4SlTMW2D6ek7owquAI5pUV2E4GrvmeExIw2dm2anx086qJRwIk7yQA+7kl1EYttM6lakVFgn+2WeT5k0SpakkHKwd+ji82r1tFbDQV0GnOSBHvbsOxKYOYBIbBu79x4muf8ogKMc57KJnm67HQXYlewyqeWLnZ0btXpMdHQNtuI93VoRjTWVL9tMdGr2wvhfNLzBqA2R3MIcSzMT5Bc/INfXbEgCsMP7zIxcUOV8VErc7rp5TzsfjVdw6elDFsevkVuYs2puE1qAQSHUZGbkwhXdQUYrmFuYI/vkASISoXVgiER3H6I5YSJZEZXP4b57yfKzSSgVR+dHzqcO3rj/z3w0WsFvMxOgFK0DQ7QcPxWYOQDRnCDRc4K2gXMAjkJo5aORwbXFBQAS3X0mMr6Id/eXL7Xy0cigXM+D93RrhRPfqKWVjw0fE6HBrY6VoP+T5ewixbW8Fa1oUzPtHcnqx1uZxW/8yH7m6/s3VjUViu0dnVWNDVvUL9s7OhEI8u6yFb3meHt9tShAe0eS9iCEq6DhWzQ0uNUJ5Dfo5laRxZIVLScaIZ5orXq8dYNubpXvS1nbslWbDFvUL+UnXSgWrOjForH6alE8k/EghKug4Vs0NLjVqZscNM27StRdDto2GbaoX6rNQdO8q4SuwRWgrVRY19oj3HI5KOAVQPbLfOATso2WwRLcAviUSfP141uKhUB3kayiZbD/7PCUEFxVsiQ/Z9K8Tt0l/Xg8+NlZQPst2ntmeExIOQg8BVaDnZY9fL1FvfMqp8vfvZ3XuqbhczA0+A9W8LaXa4V0N2pp/bNsZLCcj+67lyYyvnDfznpXSquo2Q6vErcAlp9Nsvoihcy7JnJ/r+Xm+PkixcrzRwASqXeGzdd50c3wjnSM1vD3LEFcOnTj3nWdm38BEHbzQzZC4kIAAAAASUVORK5CYII=";
 
+/* Picture cards Ctrl+clicked for a collage (ids); see "collage" below. */
+const picks = new Set();
 /* Keep the line from auto-rolling-up while a menu / overlay is open. */
 function refreshModal() {
-  const open = !$("ctx").hidden || !$("preview").hidden || !$("reader").hidden || !$("editor").hidden || !$("settings").hidden || !$("stackPop").hidden || !$("basketView").hidden || !$("catPop").hidden;
+  const open = picks.size > 0 || !$("ctx").hidden || !$("preview").hidden || !$("reader").hidden || !$("editor").hidden || !$("settings").hidden || !$("stackPop").hidden || !$("basketView").hidden || !$("catPop").hidden;
   invoke("set_modal", { on: open }).catch(() => {});
 }
 
@@ -80,7 +82,7 @@ const I18N = {
     basketTip: "收纳袋：已完成的便签", bagCap: "已完成", basketTitle: "已完成的便签", basketEmpty: "收纳袋是空的。\n便签上点 ✕（或「整理」）后，完成的便签会放进这里，按月统计。", monthDone: "本月完成 ", statN: "{n} 张", statK: "{k} 项", putBack: "↩ 放回绳上", delOne: "删除", clearBasket: "清空收纳袋", clearAsk: "确认清空？", keepDays: "保留 {n} 天", keepForever: "永久保留", keepTip: "点击修改收纳袋的保留天数", keepPick: "保留：", keepForeverOpt: "永久", keepPurge: "清理 {n} 张？", keepSet: "已改为保留 {n} 天", keepSetForever: "已改为永久保留", keepPurged: "，清理了 {n} 张", copyNote: "复制内容", toBasket: "已放进收纳袋", toBasketN: "已把 {n} 张放进收纳袋", restored: "已放回绳上", doneOn: "{d} 完成",
     takeNote: "完成，放进收纳袋", deleteNote: "删除（不进收纳袋）", deletedNote: "已删除", noteTidyTip: "把待办全部打勾的便签放进收纳袋", confirmDone: "钉住的便签，确认放进收纳袋？",
     all: "全部", text: "文字", link: "链接", color: "颜色", image: "图片", file: "文件",
-    search: "搜索…", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "✎ 标注", ocr: "文 识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", qrRead: "识别二维码", qrFail: "识别二维码失败：", qrNone: "没有找到二维码", qrOne: "已识别二维码，已复制", qrMany: "识别到 {n} 个二维码，已复制第一个", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
+    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "✎ 标注", ocr: "文 识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", qrRead: "识别二维码", qrFail: "识别二维码失败：", qrNone: "没有找到二维码", qrOne: "已识别二维码，已复制", qrMany: "识别到 {n} 个二维码，已复制第一个", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
     emptyClip: "绳上还空着 — 复制点什么试试",
     emptyNotes: "绳上还没有便签 — 点上方的 + 写一张",
     plus: "新建便签", gear: "设置", prev: "上一屏", next: "下一屏", pinOnly: "只看收藏（钉住）的卡片",
@@ -126,7 +128,7 @@ const I18N = {
     catNew: "＋ New category", catManage: "Manage categories…", catTitle: "Note categories", catNamePh: "New category name", catAdd: "Add", catDel: "Delete", catDelAsk: "Sure?", catFull: "All colours are in use — delete a category to add another", catHint: "Rename in the box; deleting a category keeps its notes (they become uncategorised)", catNotes: "{n}", catPick: "Pick a colour",
     basketTip: "Done bag: finished notes", bagCap: "DONE", basketTitle: "Finished notes", basketEmpty: "The bag is empty.\nClick ✕ on a note (or Tidy) and finished notes go in here, counted by month.", monthDone: "This month: ", statN: "{n} notes", statK: "{k} items", putBack: "↩ Put back", delOne: "Delete", clearBasket: "Empty the bag", clearAsk: "Sure?", keepDays: "Kept {n} days", keepForever: "Kept forever", keepTip: "Click to change how long the bag keeps notes", keepPick: "Keep:", keepForeverOpt: "Forever", keepPurge: "Remove {n}?", keepSet: "Now kept {n} days", keepSetForever: "Now kept forever", keepPurged: "; removed {n}", copyNote: "Copy text", toBasket: "Put in the bag", toBasketN: "Put {n} in the bag", restored: "Put back on the line", doneOn: "Done {d}",
     takeNote: "Done — into the bag", deleteNote: "Delete (skip the bag)", deletedNote: "Deleted", noteTidyTip: "Put notes whose to-dos are all ticked into the bag", confirmDone: "Pinned note — put it in the bag?",
-    search: "Search…", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "✎ Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", qrNone: "No QR code found", qrOne: "QR code read — copied", qrMany: "{n} QR codes read — the first one copied", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
+    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "✎ Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", qrNone: "No QR code found", qrOne: "QR code read — copied", qrMany: "{n} QR codes read — the first one copied", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
     emptyClip: "The line is empty — copy something",
     emptyNotes: "No notes yet — click + above to write one",
     plus: "New note", gear: "Settings", prev: "Previous", next: "Next", pinOnly: "Favourites (pinned) only",
@@ -990,7 +992,7 @@ function renderFilters() {
 /* ---------- clipboard card ---------- */
 function buildClipCard(item) {
   const card = document.createElement("div");
-  card.className = "card" + (item.pinned ? " pinned" : "");
+  card.className = "card" + (item.pinned ? " pinned" : "") + (picks.has(item.id) ? " picked" : "");
   card.innerHTML = `<div class="peg"></div><div class="card-body"></div>`;
   const body = card.querySelector(".card-body");
 
@@ -1059,6 +1061,7 @@ function buildClipCard(item) {
   }
   body.addEventListener("click", (e) => {
     if (e.target.closest(".corner")) return; if (dragSuppressed()) return;
+    if ((e.ctrlKey || e.metaKey) && imagePathOf(item)) { togglePick(item, card); return; }
     if (isStack && e.target.closest(".fcount")) { openStack(item, card); return; }
     copyClip(item, card);
   });
@@ -1268,6 +1271,38 @@ function colorForms(val) {
     return { hex: "#" + h2(r) + h2(g) + h2(b) + h2(Math.round(a * 255)), rgb: `rgba(${r}, ${g}, ${b}, ${a})` };
   }
   return { hex: "#" + h2(r) + h2(g) + h2(b), rgb: `rgb(${r}, ${g}, ${b})` };
+}
+
+/* ---------- collage: Ctrl+click picture cards, then lay them out as one ----------
+ * The selection lives only while the line is down (it holds the line down);
+ * the collage window (collage.html) asks for the pictures on the line with
+ * `collage:want` and gets `collage:pool`. */
+function pickedItems() { return state.clips.filter((c) => picks.has(c.id) && imagePathOf(c)); }
+function togglePick(item, card) {
+  if (picks.has(item.id)) picks.delete(item.id); else picks.add(item.id);
+  if (card) card.classList.toggle("picked", picks.has(item.id));
+  updatePickBar(); refreshModal();
+}
+function clearPicks() {
+  if (!picks.size) return;
+  picks.clear();
+  document.querySelectorAll(".card.picked").forEach((c) => c.classList.remove("picked"));
+  updatePickBar(); refreshModal();
+}
+function updatePickBar() {
+  const b = $("collageBtn"), n = pickedItems().length;
+  b.hidden = n === 0;
+  b.title = t("collageBtnTip").replace("{n}", n);
+  b.innerHTML = `🧩 ${escapeHtml(t("collageBtn").replace("{n}", n))}<span class="x" title="${escapeHtml(t("pickClear"))}">✕</span>`;
+}
+function openCollage(items) {
+  const paths = items.map(imagePathOf).filter(Boolean);
+  clearPicks();
+  invoke("open_collage", { paths }).catch((e) => toast(String(e)));
+}
+function collagePool() {
+  return state.clips.filter((c) => imagePathOf(c)).slice(0, 60)
+    .map((c) => ({ path: imagePathOf(c), thumb: c.vis === "image" ? c.thumb || "" : "", w: c.w || 0, h: c.h || 0 }));
 }
 
 /* ---------- copy / remove ---------- */
@@ -1655,6 +1690,9 @@ function showCtx(e, item, isNote) {
   if (!isNote) {
     const imgP = imagePathOf(item);
     if (imgP) {
+      const sel = pickedItems();
+      if (sel.length > 1 && picks.has(item.id)) add(t("collageN").replace("{n}", sel.length), () => openCollage(sel));
+      else add(t("collage"), () => openCollage([item]));
       add(t("annotate"), () => invoke("annotate_image", { path: imgP, w: item.w || null, h: item.h || null }).catch((e) => toast(String(e))));
       add(t("ocr"), () => runOcr(imgP));
       add(t("qrRead"), () => invoke("qr_to_line", { path: imgP }).catch((e) => toast(t("qrFail") + e)));
@@ -2528,6 +2566,7 @@ function setDeck(deck) {
 }
 function onDrop(deck) { pathInfoCache.clear(); noteScroll.clear(); cleanup(); setDeck(deck); stage.classList.remove("up"); render(); }
 function onRollup() {
+  clearPicks();
   closeStack();
   stopCatch();
   hideCtx(); closePreview(); clearTimeout(noteClickTimer);
@@ -2554,6 +2593,7 @@ document.addEventListener("keydown", (e) => {
     if (!$("reader").hidden) { closeReader(); return; }
     if (!$("preview").hidden) { closePreview(); return; }
     if (!$("stackPop").hidden) { closeStack(); return; }
+    if (picks.size) { clearPicks(); return; }
     invoke("rollup_now").catch(() => {});
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && !$("editor").hidden) { e.preventDefault(); closeEditor(); }
@@ -2592,6 +2632,7 @@ $("spSplit").addEventListener("click", () => {
 });
 $("tidy").addEventListener("click", () => (ui.deck === "notes" ? runNoteTidy() : runTidy()));
 $("shotBtn").addEventListener("click", () => invoke("start_shot").catch((e) => toast(String(e))));
+$("collageBtn").addEventListener("click", (e) => { if (e.target.closest(".x")) { clearPicks(); return; } openCollage(pickedItems()); });
 $("foldBtn").addEventListener("click", async () => {
   cfg.fold_by_date = !foldOn(); ui.page = 0; render();
   toast(foldOn() ? t("foldOnT") : t("foldOffT"));
@@ -2716,6 +2757,7 @@ async function wire() {
   await listen("pin:bye", (ev) => onPinBye(ev.payload));
   await listen("pin:want", (ev) => syncPins((ev.payload || {}).label || ""));
   await listen("pin:edit", (ev) => onPinEdit(ev.payload));
+  await listen("collage:want", () => emit("collage:pool", collagePool()).catch(() => {}));
   await listen("files:enter", () => stage.classList.add("catch-over"));
   await listen("files:over", () => stage.classList.add("catch-over"));
   await listen("files:leave", () => stage.classList.remove("catch-over"));

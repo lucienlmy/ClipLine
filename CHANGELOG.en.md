@@ -2,6 +2,18 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.15.0 · 2026-12-02
+
+### 🧩 Collage
+- **Several pictures as one**: comparisons, pictures for a report, a batch of screenshots for a group chat — no image editor needed. Open it from a picture card's right-click menu ("Collage…"), the tray menu ("Collage"), or give "Collage" a hotkey in Settings → Invoke & hotkeys (unset by default).
+- **Select on the line**: Ctrl+click picture cards to select them (they get a ✓); "🧩 Collage N" appears in the bottom bar — click it to send them all to the collage window. Right-clicking a selected card works too. Esc clears the selection.
+- **Grid**: side by side, top and bottom, three columns, three rows, one big and two small, 2 × 2, 2 × 3, 3 × 3; aspect 1:1, 4:3, 3:4, 16:9 or 9:16. Click a picture on the left to fill the next cell, or drag it onto a cell; click a cell first, then a picture, to replace that cell.
+- **Inside a cell**: pictures fill the cell (cropped) — drag to adjust what shows, wheel to zoom; double-click to fit the whole picture instead. Drag a cell onto another to swap them; right-click or ✕ empties a cell.
+- **Long picture**: joins pictures top to bottom or left to right at their own proportions, nothing cropped — handy for chat logs and web pages; drag to reorder. Up to 30 pictures.
+- Spacing, margin, corner rounding and background (white, off-white, dark grey, black, transparent or any colour) are adjustable and remembered for next time.
+- **Output**: long edge 1080 / 2160, or "Original" (sized by the pictures' own pixels, nothing scaled down). "Hang & copy" saves it as a new picture card; or pin it to the desktop, or save it as PNG / JPEG.
+- The window lists recent pictures from the line; you can also drop pictures from Explorer onto it, paste with Ctrl+V, or click "Add pictures…". Everything stays on this computer.
+
 ## v1.14.0 · 2026-12-01
 
 ### 🔒 Copies that aren't recorded

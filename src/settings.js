@@ -7,7 +7,7 @@ const getCurrentWindow = T.window.getCurrentWindow;
 const I = {
   zh: {
     title: "设置", pgGeneral: "常规", pgInvoke: "呼出与快捷键", pgClip: "剪贴板", pgNotes: "便签", pgLook: "外观", pgAbout: "关于", pgDonate: "打赏", donateLead: "ClipLine 是免费、开源的。如果它确实替你省了事，可以扫码请我喝杯茶。", donateNote: "打赏完全自愿：不解锁任何功能（所有功能本来就都给你），也不换来「优先处理」，issue 一视同仁地看。", donateWx: "微信", donateAli: "支付宝", donateThanks: "谢谢你用它。", secDrag: "拖出卡片", secBag: "收纳袋", secHotkeys: "快捷键", hkClip: "剪贴板绳", hkNotes: "便签绳", hkShot: "截图上绳", hkShotSub: "框选区域或点选窗口后可挂上绳、标注、识别文字、钉在桌面；也能取色",
-    hkHint: "点击后按下组合键录制", restoreDefault: "恢复默认",
+    hkHint: "点击后按下组合键录制", hkCollage: "拼图", hkCollageSub: "打开拼图窗口（几张图排成一张）。默认不设；录制时按 Backspace 清除", hkNone: "未设置", restoreDefault: "恢复默认",
     secInvoke: "呼出方式", hoverOn: "顶边悬停呼出", dwell: "停顿时长", flip: "左右翻转修饰键", hangOn: "拖文件到屏幕顶部自动放绳", moveMod: "拖出卡片时「移动」用的按键", foldDate: "按日期折叠", foldDateSub: "今天的卡片散挂；更早的自动折成「三日内 / 一周内 / 更早」三叠（底部「按日期」按钮也可切换）", moveModSub: "开始拖动时按住即为移动（之后可松开）；不按为复制。默认 Shift，与 Windows 习惯一致", textExt: "文字卡片、便签拖到文件夹时保存为",
     flipNone: "关闭", mShift: "Shift", mCtrl: "Ctrl", mAlt: "Alt",
     secClean: "自动清理", retention: "剪贴板卡片保留", retentionSub: "超过天数的卡片自动取下（单位：天）；收藏的卡片不清理", days: "天", bagDays: "收纳袋便签保留", forever: "永久", bagDaysSub: "已完成的便签在收纳袋里保留多少天（单位：天）；绳上的便签不会被清理。收纳袋左下角也能直接改",
@@ -45,7 +45,7 @@ const I = {
   },
   en: {
     title: "Settings", pgGeneral: "General", pgInvoke: "Invoke & hotkeys", pgClip: "Clipboard", pgNotes: "Notes", pgLook: "Appearance", pgAbout: "About", pgDonate: "Tip jar", donateLead: "ClipLine is free and open source. If it has saved you some trouble, you can scan a code to buy me a cup of tea.", donateNote: "Entirely optional: it unlocks nothing (you already have every feature) and buys no priority — every issue is read the same way.", donateWx: "WeChat Pay", donateAli: "Alipay", donateThanks: "Thanks for using it.", secDrag: "Dragging cards out", secBag: "Done bag", secHotkeys: "Hotkeys", hkClip: "Clipboard line", hkNotes: "Notes line", hkShot: "Screenshot", hkShotSub: "Select a region or click a window, then hang, annotate, OCR or pin it — or pick a colour",
-    hkHint: "Click, then press a key combo", restoreDefault: "Restore defaults",
+    hkHint: "Click, then press a key combo", hkCollage: "Collage", hkCollageSub: "Opens the collage window (several pictures as one). Unset by default; press Backspace while recording to clear", hkNone: "Not set", restoreDefault: "Restore defaults",
     secInvoke: "Invoke", hoverOn: "Drop on top-edge hover", dwell: "Dwell", flip: "Flip modifier", hangOn: "Drag files to top edge to drop the line", moveMod: "Key for moving when dragging a card out", foldDate: "Fold by date", foldDateSub: "Today's cards hang loose; older ones fold into Last 3 days / This week / Older (also via the By date button)", moveModSub: "Hold it when the drag starts to move (you can let go afterwards); otherwise it copies. Default Shift, as in Windows", textExt: "Text cards & notes dragged to a folder become",
     flipNone: "Off", mShift: "Shift", mCtrl: "Ctrl", mAlt: "Alt",
     secClean: "Auto cleanup", retention: "Keep clipboard cards", retentionSub: "Cards older than this (days) are taken down; favourites are kept", days: "days", bagDays: "Keep notes in the done bag", forever: "Forever", bagDaysSub: "How many days finished notes stay in the done bag; notes on the line are never cleaned up. Also changeable from the bag itself",
@@ -135,6 +135,12 @@ function keyName(code) {
 document.addEventListener("keydown", (e) => {
   if (!capturing) return;
   e.preventDefault(); e.stopPropagation();
+  // The optional hotkeys can be cleared: Backspace / Delete with no modifier.
+  if ((e.code === "Backspace" || e.code === "Delete") && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && (capturing.field === "hotkey_shot" || capturing.field === "hotkey_collage")) {
+    draft[capturing.field] = "";
+    capturing.el.textContent = t("hkNone"); capturing.el.classList.remove("capturing");
+    capturing = null; return;
+  }
   const k = keyName(e.code);
   if (!k) return;
   const parts = [];
@@ -208,15 +214,16 @@ function pageInvoke(body) {
   const s1 = section(t("secHotkeys"));
   const mkHk = (field) => {
     const inp = document.createElement("div"); inp.className = "hk-input"; inp.tabIndex = 0;
-    inp.textContent = draft[field];
+    inp.textContent = draft[field] || t("hkNone");
     inp.onclick = () => { if (capturing) capturing.el.classList.remove("capturing"); capturing = { field, el: inp }; inp.classList.add("capturing"); inp.textContent = "…"; inp.focus(); };
     return inp;
   };
   s1.appendChild(row(t("hkClip"), mkHk("hotkey_clip"), t("hkHint")));
   s1.appendChild(row(t("hkNotes"), mkHk("hotkey_notes")));
   s1.appendChild(row(t("hkShot"), mkHk("hotkey_shot"), t("hkShotSub")));
+  s1.appendChild(row(t("hkCollage"), mkHk("hotkey_collage"), t("hkCollageSub")));
   const restore = document.createElement("button"); restore.className = "btn-mini"; restore.textContent = t("restoreDefault");
-  restore.onclick = () => { draft.hotkey_clip = "Ctrl+Alt+C"; draft.hotkey_notes = "Ctrl+Alt+N"; draft.hotkey_shot = "Ctrl+Alt+S"; render(); };
+  restore.onclick = () => { draft.hotkey_clip = "Ctrl+Alt+C"; draft.hotkey_notes = "Ctrl+Alt+N"; draft.hotkey_shot = "Ctrl+Alt+S"; draft.hotkey_collage = ""; render(); };
   const rr = document.createElement("div"); rr.className = "set-row"; rr.style.justifyContent = "flex-end"; rr.appendChild(restore);
   s1.appendChild(rr);
   body.appendChild(s1);
@@ -543,7 +550,7 @@ window.addEventListener("unhandledrejection", (e) => { const el = document.getEl
 (async function boot() {
   try { const s = await invoke("get_settings"); if (s) cfg = JSON.parse(s); } catch (e) {}
   try { monitors = (await invoke("list_monitors")) || []; } catch (e) {}
-  draft = Object.assign({ history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], drop_to_hang: true, text_drag_ext: "txt", accent: "terra", move_mod: "shift", fold_by_date: true, hotkey_shot: "Ctrl+Alt+S", tray_icon: "a", update_mode: "notify", skipped_version: "", line_display: "cursor", todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "", clip_skip_secret: true, clip_ignore_apps: "" }, cfg);
+  draft = Object.assign({ history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], drop_to_hang: true, text_drag_ext: "txt", accent: "terra", move_mod: "shift", fold_by_date: true, hotkey_shot: "Ctrl+Alt+S", hotkey_collage: "", tray_icon: "a", update_mode: "notify", skipped_version: "", line_display: "cursor", todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "", clip_skip_secret: true, clip_ignore_apps: "" }, cfg);
   document.documentElement.dataset.accent = draft.accent || "terra";
   previewFont(draft.font_family);
   LANG = pickLang(draft);

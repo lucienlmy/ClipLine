@@ -64,6 +64,7 @@ struct Settings {
     move_mod: String,              // shift | alt | ctrl — held when a card drag starts = move
     fold_by_date: bool,            // fold older clips into date stacks
     hotkey_shot: String,           // region screenshot ("" = off)
+    hotkey_collage: String,        // collage window ("" = off, the default)
     tray_icon: String,             // a terracotta | b deep-sea blue | c leica red | d sky | e mint
     update_mode: String,           // auto | notify | off — background check against GitHub Releases
     skipped_version: String,       // "Skip this version" — not offered again by the background check
@@ -109,6 +110,7 @@ impl Default for Settings {
             move_mod: "shift".into(),
             fold_by_date: true,
             hotkey_shot: "Ctrl+Alt+S".into(),
+            hotkey_collage: String::new(),
             tray_icon: "a".into(),
             update_mode: "notify".into(),
             skipped_version: String::new(),
@@ -174,6 +176,7 @@ static SETTINGS: Lazy<Mutex<Settings>> = Lazy::new(|| Mutex::new(Settings::defau
 static CUR_CLIP: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
 static CUR_NOTES: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
 static CUR_SHOT: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
+static CUR_COLLAGE: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
 // While a menu / editor / preview / settings overlay is open, the line must
 // not auto-roll-up even if the pointer leaves the panel to reach it.
 /// True while the line was dropped to catch a file drag (until rollup).
@@ -280,7 +283,7 @@ fn parse_shortcut(s: &str) -> Option<Shortcut> {
     ))
 }
 
-fn apply_hotkeys(app: &AppHandle, clip: &str, notes: &str, shot_key: &str) -> Result<(), String> {
+fn apply_hotkeys(app: &AppHandle, clip: &str, notes: &str, shot_key: &str, collage_key: &str) -> Result<(), String> {
     let scc = parse_shortcut(clip).ok_or_else(|| format!("无法识别快捷键：{clip}"))?;
     let scn = parse_shortcut(notes).ok_or_else(|| format!("无法识别快捷键：{notes}"))?;
     let gs = app.global_shortcut();
@@ -300,6 +303,17 @@ fn apply_hotkeys(app: &AppHandle, clip: &str, notes: &str, shot_key: &str) -> Re
                 Err(e) => winx::dlog(&format!("screenshot hotkey {shot_key} unavailable: {e}")),
             },
             None => winx::dlog(&format!("screenshot hotkey {shot_key} not recognised")),
+        }
+    }
+    // Collage hotkey: optional too, unbound by default.
+    *CUR_COLLAGE.lock().unwrap() = None;
+    if !collage_key.trim().is_empty() {
+        match parse_shortcut(collage_key) {
+            Some(sc) => match gs.register(sc.clone()) {
+                Ok(_) => *CUR_COLLAGE.lock().unwrap() = Some(sc),
+                Err(e) => winx::dlog(&format!("collage hotkey {collage_key} unavailable: {e}")),
+            },
+            None => winx::dlog(&format!("collage hotkey {collage_key} not recognised")),
         }
     }
     Ok(())
@@ -917,7 +931,7 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     *SETTINGS.lock().unwrap() = s.clone();
     apply_settings_to_state(&s);
     // Side effects are best-effort and must not fail the save.
-    let _ = apply_hotkeys(&app, &s.hotkey_clip, &s.hotkey_notes, &s.hotkey_shot);
+    let _ = apply_hotkeys(&app, &s.hotkey_clip, &s.hotkey_notes, &s.hotkey_shot, &s.hotkey_collage);
     apply_tray_icon(&app, &s.tray_icon);
     apply_tray_lang(&app, &s);
     let _ = if s.autostart {
@@ -1313,6 +1327,151 @@ async fn save_annotated(app: AppHandle, data: String) -> Result<(), String> {
     let _ = app.emit("clip:add", item);
     std::thread::spawn(move || native::set_image_from_file(&path));
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Collage (拼图): several pictures laid out as one, in its own window. The
+// page composes the picture on a canvas; Rust only opens the window, hands
+// over the first pictures, picks files and saves the result.
+// ---------------------------------------------------------------------------
+
+/// Pictures the collage window starts with (taken once by `collage_init`).
+static COLLAGE_INIT: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
+
+/// Open the collage window (one at a time). `paths` = pictures to put in;
+/// when the window is already open they are added to it (`collage:add`).
+#[tauri::command]
+async fn open_collage(app: AppHandle, paths: Option<Vec<String>>) -> Result<(), String> {
+    rollup();
+    let paths: Vec<String> = paths.unwrap_or_default().into_iter().filter(|p| !p.is_empty()).collect();
+    if let Some(w) = app.get_webview_window("collage") {
+        if !paths.is_empty() {
+            let _ = app.emit("collage:add", paths);
+        }
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    *COLLAGE_INIT.lock().unwrap() = paths;
+    let en = tray_is_en(&SETTINGS.lock().unwrap().clone());
+    tauri::WebviewWindowBuilder::new(&app, "collage", tauri::WebviewUrl::App("collage.html".into()))
+        .title(if en { "Collage — ClipLine" } else { "拼图 — ClipLine" })
+        .resizable(true)
+        .inner_size(1100.0, 720.0)
+        .min_inner_size(860.0, 540.0)
+        .center()
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn collage_init() -> Vec<String> {
+    std::mem::take(&mut *COLLAGE_INIT.lock().unwrap())
+}
+
+/// "Add pictures…" in the collage window.
+#[tauri::command]
+async fn collage_pick(app: AppHandle) -> Vec<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut b = app
+        .dialog()
+        .file()
+        .add_filter("图片 / Images", &["png", "jpg", "jpeg", "bmp", "gif", "webp"]);
+    if let Some(w) = app.get_webview_window("collage") {
+        b = b.set_parent(&w);
+    }
+    b.blocking_pick_files()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+        .collect()
+}
+
+/// A small PNG preview of a picture file (long edge `size`), for the
+/// collage window's picture list — cards from files carry no thumbnail.
+#[tauri::command]
+async fn image_thumb(path: String, size: u32) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        use base64::Engine;
+        let img = image::open(&path).map_err(|e| e.to_string())?;
+        let s = size.clamp(32, 512);
+        let th = img.thumbnail(s, s);
+        let mut buf = std::io::Cursor::new(Vec::new());
+        th.write_to(&mut buf, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(buf.into_inner());
+        Ok(format!("data:image/png;base64,{b64}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Save the finished collage (PNG data URL). `action`: `line` = hang it as
+/// a card and copy it; `pin` = the same, then pin it to the desktop;
+/// `file` = ask where to save it (PNG / JPEG). Returns the saved path.
+#[tauri::command]
+async fn save_collage(app: AppHandle, data: String, action: String) -> Result<Option<String>, String> {
+    let img = tauri::async_runtime::spawn_blocking(move || -> Result<image::RgbaImage, String> {
+        use base64::Engine;
+        let b64 = data.split(',').nth(1).ok_or("数据无效")?;
+        let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
+        Ok(image::load_from_memory(&bytes).map_err(|e| e.to_string())?.to_rgba8())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let (w, h) = img.dimensions();
+    if action == "file" {
+        use tauri_plugin_dialog::DialogExt;
+        let en = tray_is_en(&SETTINGS.lock().unwrap().clone());
+        let mut b = app
+            .dialog()
+            .file()
+            .set_file_name(format!("{}-{}.png", if en { "Collage" } else { "拼图" }, now_ms()))
+            .add_filter("PNG", &["png"])
+            .add_filter("JPEG", &["jpg", "jpeg"]);
+        if let Some(win) = app.get_webview_window("collage") {
+            b = b.set_parent(&win);
+        }
+        let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+            return Ok(None);
+        };
+        let ext = dest.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let d2 = dest.clone();
+        tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+            let res = if ext == "jpg" || ext == "jpeg" {
+                // JPEG has no transparency: lay the picture on white.
+                let mut rgb = image::RgbImage::new(w, h);
+                for (x, y, p) in img.enumerate_pixels() {
+                    let a = p[3] as u32;
+                    let mix = |c: u8| ((c as u32 * a + 255 * (255 - a)) / 255) as u8;
+                    rgb.put_pixel(x, y, image::Rgb([mix(p[0]), mix(p[1]), mix(p[2])]));
+                }
+                rgb.save_with_format(&d2, image::ImageFormat::Jpeg)
+            } else {
+                img.save_with_format(&d2, image::ImageFormat::Png)
+            };
+            res.map_err(|e| format!("保存失败：{e}"))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        return Ok(Some(dest.to_string_lossy().to_string()));
+    }
+    let item = tauri::async_runtime::spawn_blocking(move || native::save_rgba_card(img))
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("保存失败")?;
+    let path = item.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let _ = app.emit("clip:add", item);
+    {
+        let p = path.clone();
+        std::thread::spawn(move || native::set_image_from_file(&p));
+    }
+    if action == "pin" {
+        pin_image(app.clone(), path.clone(), Some(w), Some(h)).await?;
+    }
+    Ok(Some(path))
 }
 
 /// OCR an image file; returns the text.
@@ -2391,13 +2550,14 @@ fn tray_menu(app: &AppHandle, en: bool) -> tauri::Result<tauri::menu::Menu<tauri
     let item_set = MenuItemBuilder::with_id("settings", l("设置", "Settings")).build(app)?;
     let item_shot = MenuItemBuilder::with_id("shot", l("截图上绳", "Screenshot")).build(app)?;
     let item_desk = MenuItemBuilder::with_id("shotdesk", l("截取整个桌面", "Capture the whole desktop")).build(app)?;
+    let item_collage = MenuItemBuilder::with_id("collage", l("拼图", "Collage")).build(app)?;
     let item_upd = MenuItemBuilder::with_id("update", l("检查更新", "Check for updates")).build(app)?;
     let item_restart = MenuItemBuilder::with_id("restart", l("重启", "Restart")).build(app)?;
     let item_quit = MenuItemBuilder::with_id("quit", l("退出", "Quit")).build(app)?;
     MenuBuilder::new(app)
         .items(&[&item_clip, &item_notes])
         .separator()
-        .items(&[&item_shot, &item_desk, &item_new, &item_mon, &item_set])
+        .items(&[&item_shot, &item_desk, &item_collage, &item_new, &item_mon, &item_set])
         .separator()
         .items(&[&item_upd, &item_restart, &item_quit])
         .build()
@@ -2446,6 +2606,12 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 let a = app.clone();
                 tauri::async_runtime::spawn(async move {
                     let _ = shot_desktop(a).await;
+                });
+            }
+            "collage" => {
+                let a = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = open_collage(a, None).await;
                 });
             }
             "settings" => {
@@ -2510,7 +2676,13 @@ fn main() {
                         let is_clip = CUR_CLIP.lock().unwrap().as_ref() == Some(shortcut);
                         let is_notes = CUR_NOTES.lock().unwrap().as_ref() == Some(shortcut);
                         let is_shot = CUR_SHOT.lock().unwrap().as_ref() == Some(shortcut);
-                        if is_shot {
+                        let is_collage = CUR_COLLAGE.lock().unwrap().as_ref() == Some(shortcut);
+                        if is_collage {
+                            let a = _app.clone();
+                            tauri::async_runtime::spawn(async move {
+                                let _ = open_collage(a, None).await;
+                            });
+                        } else if is_shot {
                             let a = _app.clone();
                             tauri::async_runtime::spawn(async move {
                                 let _ = start_shot(a).await;
@@ -2551,6 +2723,11 @@ fn main() {
             finish_shot,
             annotate_image,
             save_annotated,
+            open_collage,
+            collage_init,
+            collage_pick,
+            save_collage,
+            image_thumb,
             ocr_image,
             ocr_to_line,
             path_info,
@@ -2619,10 +2796,10 @@ fn main() {
             setup_geometry(&handle);
             build_tray(&handle)?;
 
-            if apply_hotkeys(&handle, &settings.hotkey_clip, &settings.hotkey_notes, &settings.hotkey_shot).is_err() {
+            if apply_hotkeys(&handle, &settings.hotkey_clip, &settings.hotkey_notes, &settings.hotkey_shot, &settings.hotkey_collage).is_err() {
                 // Fall back to defaults if the saved hotkeys fail to register.
                 let d = Settings::default();
-                let _ = apply_hotkeys(&handle, &d.hotkey_clip, &d.hotkey_notes, &d.hotkey_shot);
+                let _ = apply_hotkeys(&handle, &d.hotkey_clip, &d.hotkey_notes, &d.hotkey_shot, &settings.hotkey_collage);
             }
 
             native::start_clipboard_watch(handle.clone());
