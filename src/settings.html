@@ -25,6 +25,17 @@
   #sfoot .set-err { flex: 1; margin: 0; font-size: 12px; color: #c0392b; }
   #sfoot button { border: none; border-radius: 999px; padding: 8px 18px; font-size: 13px; cursor: pointer; background: rgba(0,0,0,0.06); }
   #sfoot button.primary { background: var(--clay); color: #fff; }
+  /* top-edge trigger span */
+  .hz { padding-bottom: 6px; }
+  .hz-bar { position: relative; height: 28px; margin: 14px 9px 0; border-radius: 6px; background: rgba(0,0,0,0.055); border-top: 3px solid rgba(0,0,0,0.18); }
+  .hz-span { position: absolute; top: 0; bottom: 0; display: flex; overflow: hidden; border-radius: 0 0 5px 5px; }
+  .hz-span span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; white-space: nowrap; overflow: hidden; }
+  .hz-a { background: rgba(var(--clay-rgb),0.85); color: #fff; }
+  .hz-b { background: rgba(var(--clay-rgb),0.28); color: var(--ink); }
+  .hz-h { position: absolute; top: -9px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; border: 2px solid var(--clay); box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: ew-resize; touch-action: none; }
+  .hz-h.on, .hz-h:hover { transform: scale(1.15); }
+  .hz-btns { position: absolute; right: 6px; top: 4px; font-style: normal; font-size: 10px; letter-spacing: 1px; color: rgba(0,0,0,0.3); pointer-events: none; }
+  .hz-scale { margin: 4px 9px 0; font-size: 11px; color: var(--ink-soft); text-align: right; }
   /* update history panel */
   #history { position: fixed; inset: 0; background: #fffdf9; display: flex; flex-direction: column; z-index: 50; }
   #history[hidden] { display: none; }

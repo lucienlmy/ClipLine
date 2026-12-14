@@ -2,6 +2,18 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.16.0 · 2026-12-14
+
+### 🎯 Where the top edge summons the line
+- **The corners no longer trigger it by default**: with a browser maximised, its close button and tabs sit right against the top of the screen, and a brief pause on ✕ used to bring the line down. Now about 8% at each end is left out, so closing windows or opening a top-left menu doesn't set it off.
+- Change it in Settings → Invoke & hotkeys → "Trigger span": Whole edge / Skip corners / Middle only, or drag the dots at either end of the bar (at least 10% wide). The bar shows which part drops the clipboard line and which the notes line — split at the middle of the span.
+- Dragging files to the top edge for the line to catch them uses the same span. Hotkeys and the tray are unaffected.
+
+### 📐 Editors aren't squeezed into the rope's height any more
+- While the note editor, reading view, done bag, category manager, text preview, a file stack, a right-click menu or the reminder time picker is open, the line window stretches down to the bottom of the screen (the taskbar stays clickable) and the screen dims slightly; it shrinks back when you close it.
+- The editor is wider (about 560 px) and its text area grows with the screen (about 60% of its height); the reading view and done bag show more at once, and long right-click menus no longer scroll.
+- Need to look something up in another app mid-edit? Switch with the taskbar or Alt+Tab: the line window shrinks back to its usual height out of the way, with the editor left as it was; click the editor when you come back and it stretches again.
+
 ## v1.15.0 · 2026-12-02
 
 ### 🧩 Collage

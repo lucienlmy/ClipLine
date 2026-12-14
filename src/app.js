@@ -68,10 +68,42 @@ const DRAG_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAA4CAYAAAC
 
 /* Picture cards Ctrl+clicked for a collage (ids); see "collage" below. */
 const picks = new Set();
+/* Overlays that get the whole screen height (see refreshModal). */
+function sheetOpen() {
+  return !$("ctx").hidden || !$("preview").hidden || !$("reader").hidden || !$("editor").hidden || !$("stackPop").hidden || !$("basketView").hidden || !$("catPop").hidden;
+}
+/* While an overlay is open the line window is stretched down to the bottom
+   of the work area (Rust set_tall), so editors and menus aren't squeezed into
+   the rope's height. `away`: the user switched to another app (taskbar,
+   Alt+Tab) with an overlay still open — give the screen back until they
+   return to the line. */
+let tallOn = false, away = false;
 /* Keep the line from auto-rolling-up while a menu / overlay is open. */
 function refreshModal() {
-  const open = picks.size > 0 || !$("ctx").hidden || !$("preview").hidden || !$("reader").hidden || !$("editor").hidden || !$("settings").hidden || !$("stackPop").hidden || !$("basketView").hidden || !$("catPop").hidden;
+  const open = picks.size > 0 || sheetOpen() || !$("settings").hidden;
   invoke("set_modal", { on: open }).catch(() => {});
+  if (!sheetOpen()) away = false;
+  const tall = sheetOpen() && !away && !stage.classList.contains("up");
+  if (tall !== tallOn) {
+    tallOn = tall;
+    document.documentElement.classList.toggle("tall", tall);
+    invoke("set_tall", { on: tall }).catch(() => {});
+  }
+}
+window.addEventListener("blur", () => { if (sheetOpen() && !away) { away = true; refreshModal(); } });
+window.addEventListener("focus", () => { if (away) { away = false; refreshModal(); } });
+/* Where a context menu wanted to be, before it was clamped to the window:
+   once the window has grown it moves back there (see the resize handler). */
+function ctxY(want, h, pad) {
+  const ctx = $("ctx");
+  ctx.dataset.wy = want; ctx.dataset.pad = pad;
+  return Math.max(pad, Math.min(want, window.innerHeight - h - pad));
+}
+function reclampCtx() {
+  const ctx = $("ctx");
+  if (ctx.hidden || ctx.dataset.wy === undefined) return;
+  const pad = +ctx.dataset.pad || 0;
+  ctx.style.top = Math.max(pad, Math.min(+ctx.dataset.wy, window.innerHeight - ctx.offsetHeight - pad)) + "px";
 }
 
 /* ---------- i18n ---------- */
@@ -113,7 +145,7 @@ const I18N = {
     secHelp: "使用说明", secAbout: "关于",
     cancel: "取消", close: "关闭", saved: "已保存",
     helpBody: [
-      ["呼出", "鼠标顶到屏幕最上沿：左半出剪贴板绳、右半出便签绳；按住翻转键左右对调。或用快捷键。"],
+      ["呼出", "鼠标顶到屏幕最上沿：左半出剪贴板绳、右半出便签绳（两端角落默认不触发，可在设置里调）；按住翻转键左右对调。或用快捷键。"],
       ["收起", "鼠标移开、点绳外空白、再按一次快捷键，或 Esc。"],
       ["单击卡片", "复制到剪贴板。"],
       ["双击卡片", "粘贴回你刚才的应用（文字自动 Ctrl+V；图片为复制）。"],
@@ -159,7 +191,7 @@ const I18N = {
     secHelp: "How to use", secAbout: "About",
     cancel: "Cancel", close: "Close", saved: "Saved",
     helpBody: [
-      ["Invoke", "Move the pointer to the very top: left half = clipboard, right half = notes; hold the flip key to swap. Or use hotkeys."],
+      ["Invoke", "Move the pointer to the very top: left half = clipboard, right half = notes (the corners are left out by default; adjustable in settings); hold the flip key to swap. Or use hotkeys."],
       ["Roll up", "Move away, click off the line, press the hotkey again, or Esc."],
       ["Click card", "Copies to the clipboard."],
       ["Double-click", "Pastes into your previous app (text auto Ctrl+V; image = copy)."],
@@ -512,7 +544,7 @@ function buildGroupCard(g) {
     if (!g.fav) { add(t("takeAll"), () => removeItems(g.items.slice(), t("tookN"))); ctx.lastChild.style.color = "#c0392b"; }
     ctx.hidden = false; refreshModal();
     ctx.style.left = Math.min(e.clientX, window.innerWidth - 170) + "px";
-    ctx.style.top = Math.min(e.clientY, window.innerHeight - (ctx.offsetHeight || 80)) + "px";
+    ctx.style.top = ctxY(e.clientY, ctx.offsetHeight || 80, 0) + "px";
   });
   return card;
 }
@@ -688,7 +720,7 @@ function showCatMenu(anchor, note) {
   ctx.hidden = false; refreshModal();
   const r = anchor.getBoundingClientRect(), h = ctx.offsetHeight;
   ctx.style.left = Math.min(r.left, window.innerWidth - 180) + "px";
-  ctx.style.top = Math.max(4, Math.min(r.bottom + 4, window.innerHeight - h - 4)) + "px";
+  ctx.style.top = ctxY(r.bottom + 4, h, 4) + "px";
 }
 
 /* ---------- manage categories: rename, delete, add ---------- */
@@ -1649,7 +1681,7 @@ function confirmRemove(e, item, isNote) {
   ctx.appendChild(b);
   ctx.hidden = false; refreshModal();
   ctx.style.left = Math.min(e.clientX, window.innerWidth - 150) + "px";
-  ctx.style.top = Math.min(e.clientY, window.innerHeight - 60) + "px";
+  ctx.style.top = ctxY(e.clientY, ctx.offsetHeight || 60, 0) + "px";
 }
 // "取下（删除原文件）": confirm, move the original files to the Recycle Bin,
 // then take the card down.
@@ -1672,7 +1704,7 @@ function confirmTrash(e, item) {
   ctx.hidden = false; refreshModal();
   const h = ctx.offsetHeight || 80;
   ctx.style.left = Math.min(e.clientX, window.innerWidth - 250) + "px";
-  ctx.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - h - 8)) + "px";
+  ctx.style.top = ctxY(e.clientY, h, 8) + "px";
 }
 function removeItem(item, isNote) {
   if (isNote) { toBasket([item]); return; }
@@ -1740,7 +1772,7 @@ function showCtx(e, item, isNote) {
   ctx.hidden = false; refreshModal();
   const w = 170, h = ctx.offsetHeight || 160;
   ctx.style.left = Math.min(e.clientX, window.innerWidth - w) + "px";
-  ctx.style.top = Math.min(e.clientY, window.innerHeight - h) + "px";
+  ctx.style.top = ctxY(e.clientY, h, 0) + "px";
 }
 function hideCtx() { const c = $("ctx"); c.hidden = true; c.classList.remove("remind", "tp"); c.onkeydown = null; refreshModal(); }
 function normUrl(u) { u = (u || "").trim(); return /^https?:\/\//i.test(u) ? u : "http://" + u; }
@@ -2195,7 +2227,7 @@ function showReminderPanel(e, note, after) {
   ctx.hidden = false; refreshModal();
   const h = ctx.offsetHeight || 300;
   ctx.style.left = Math.min(e.clientX, window.innerWidth - 240) + "px";
-  ctx.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - h - 8)) + "px";
+  ctx.style.top = ctxY(e.clientY, h, 8) + "px";
 }
 
 /* Custom reminder time: a small month calendar plus hour : minute fields.
@@ -2295,7 +2327,7 @@ function openTimePicker(e, note, commit, back) {
   const w = ctx.offsetWidth || 320, h = ctx.offsetHeight || 260;
   const r = ctx.getBoundingClientRect();
   ctx.style.left = Math.max(8, Math.min(r.left || e.clientX, window.innerWidth - w - 8)) + "px";
-  ctx.style.top = Math.max(8, Math.min(r.top || e.clientY, window.innerHeight - h - 8)) + "px";
+  ctx.style.top = ctxY(r.top || e.clientY, h, 8) + "px";
   setTimeout(() => fh.inp.focus(), 0);
 }
 
@@ -2564,7 +2596,11 @@ function setDeck(deck) {
   stage.classList.toggle("deck-notes", deck === "notes");
   stage.classList.toggle("deck-clipboard", deck === "clipboard");
 }
-function onDrop(deck) { pathInfoCache.clear(); noteScroll.clear(); cleanup(); setDeck(deck); stage.classList.remove("up"); render(); }
+function onDrop(deck) {
+  pathInfoCache.clear(); noteScroll.clear(); cleanup(); setDeck(deck); stage.classList.remove("up"); render();
+  // Rust put the normal height back when it dropped the line; stretch again if an overlay is still open.
+  tallOn = false; document.documentElement.classList.remove("tall"); refreshModal();
+}
 function onRollup() {
   clearPicks();
   closeStack();
@@ -2601,6 +2637,9 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   if (!$("ctx").hidden && !pointerInCtx && !e.target.closest("#ctx")) hideCtx();
   if (pointerInsideLine) return;
+  // Below the rope in a stretched window (a menu was open): that click only
+  // closed the menu; it isn't a click on the line's empty space.
+  if (pointerBelowLine) return;
   if (e.target.closest(".card") || e.target.closest("#pill") || e.target.closest("#plus") ||
       e.target.closest("#editor") || e.target.closest("#preview") || e.target.closest("#reader") || e.target.closest("#ctx") || e.target.closest("#settings") || e.target.closest("#basket") || e.target.closest("#basketView") || e.target.closest("#catPop")) return;
   if (!stage.classList.contains("up")) invoke("rollup_now").catch(() => {});
@@ -2610,8 +2649,10 @@ document.addEventListener("click", (e) => {
 // instead of inspecting the click target, which may already be detached.
 let pointerInsideLine = false;
 let pointerInCtx = false;
+let pointerBelowLine = false;
 document.addEventListener("pointerdown", (e) => {
   pointerInCtx = !!e.target.closest("#ctx");
+  pointerBelowLine = tallOn && e.clientY > $("panel").getBoundingClientRect().bottom;
   if (stage.classList.contains("up")) { pointerInsideLine = false; return; }
   // Only real UI counts as "inside": a click on empty rope / panel space closes the line.
   pointerInsideLine = !!(e.target.closest(".card") || e.target.closest("#pill") || e.target.closest("#plus") || e.target.closest(".knot") ||
@@ -2672,7 +2713,6 @@ window.addEventListener("wheel", (e) => {
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX > 0 : e.deltaY > 0) ui.page++; else ui.page--;
   render();
 }, { passive: true });
-window.addEventListener("resize", () => { if (!stage.classList.contains("up")) render(); });
 
 /* ---------- OCR: recognise text in an image, hang it as an editable text card ---------- */
 function runOcr(path) {
@@ -2732,10 +2772,18 @@ async function wire() {
   await listen("line:drop", (ev) => onDrop(ev.payload.deck));
   // The line can move to another monitor (different width / scale) right
   // before it drops: lay the rope out again once the new size lands.
-  let resizeRaf = 0;
+  // Only a new width needs a new layout: the height also changes whenever
+  // the window is stretched for an overlay (set_tall), and the rope must not
+  // be redrawn under an open editor for that.
+  let resizeRaf = 0, laidW = window.innerWidth;
   window.addEventListener("resize", () => {
     cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => { if (!stage.classList.contains("up")) render(); });
+    resizeRaf = requestAnimationFrame(() => {
+      reclampCtx();
+      if (window.innerWidth === laidW) return;
+      laidW = window.innerWidth;
+      if (!stage.classList.contains("up")) render();
+    });
   });
   await listen("line:rollup", () => onRollup());
   await listen("ui:newnote", () => { setDeck("notes"); stage.classList.remove("up"); render(); newNote(); });

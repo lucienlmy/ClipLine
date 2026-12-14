@@ -48,6 +48,8 @@ struct Settings {
     hotkey_notes: String,
     hover_enabled: bool,
     dwell_ms: u64,
+    hover_from: u32,  // top-edge trigger span, % of the screen width from the left…
+    hover_to: u32,    // …to here (default 8–92: keeps clear of title-bar buttons in the corners)
     flip_mod: String, // none | shift | ctrl | alt
     retention_days: u32,
     history_days: u32, // finished notes kept in the basket; 0 = forever
@@ -93,6 +95,8 @@ impl Default for Settings {
             hotkey_notes: "Ctrl+Alt+N".into(),
             hover_enabled: true,
             dwell_ms: 250,
+            hover_from: 8,
+            hover_to: 92,
             flip_mod: "shift".into(),
             retention_days: 30,
             history_days: 30,
@@ -143,6 +147,8 @@ struct LineState {
     notes_h: i32,
     hover_enabled: bool,
     dwell_ms: u64,
+    hover_from: u32,
+    hover_to: u32,
     flip_mod: String,
     drop_to_hang: bool,
     line_display: String,
@@ -162,6 +168,8 @@ impl Default for LineState {
             notes_h: 392,
             hover_enabled: true,
             dwell_ms: 250,
+            hover_from: 8,
+            hover_to: 92,
             flip_mod: "shift".into(),
             drop_to_hang: true,
             line_display: "cursor".into(),
@@ -182,6 +190,9 @@ static CUR_COLLAGE: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None
 /// True while the line was dropped to catch a file drag (until rollup).
 static CATCHING: AtomicBool = AtomicBool::new(false);
 static MODAL: AtomicBool = AtomicBool::new(false);
+/// The line window is stretched to the bottom of the work area while an
+/// editor / reading view / menu is open (`set_tall`).
+static TALL: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Clone)]
 struct DropMsg {
@@ -367,10 +378,33 @@ fn save_settings(app: &AppHandle, s: &Settings) -> Result<(), String> {
     Ok(())
 }
 
+/// The trigger span, sanitised: within 0–100 and at least 10 % wide
+/// (a hand-edited settings.json can hold anything).
+fn hover_span(from: u32, to: u32) -> (u32, u32) {
+    let from = from.min(90);
+    let to = to.min(100);
+    if to < from + 10 {
+        (8, 92)
+    } else {
+        (from, to)
+    }
+}
+
+/// Physical x range `[a, b)` of the top edge that summons the line on a
+/// monitor at `left` with `width`, and the split between the two decks.
+fn hover_range(left: i32, width: i32, from: u32, to: u32) -> (i32, i32, i32) {
+    let a = left + (width as i64 * from as i64 / 100) as i32;
+    let b = left + (width as i64 * to as i64 / 100) as i32;
+    (a, b, a + (b - a) / 2)
+}
+
 fn apply_settings_to_state(s: &Settings) {
     let mut st = STATE.lock().unwrap();
     st.hover_enabled = s.hover_enabled;
     st.dwell_ms = s.dwell_ms;
+    let (from, to) = hover_span(s.hover_from, s.hover_to);
+    st.hover_from = from;
+    st.hover_to = to;
     st.drop_to_hang = s.drop_to_hang;
     st.flip_mod = s.flip_mod.clone();
     st.line_display = s.line_display.clone();
@@ -488,6 +522,8 @@ fn drop_line_ex(deck: Deck, sticky: bool, focus: bool) {
         st.deck = deck;
         st.sticky = sticky;
     }
+    // place_window below puts the normal height back.
+    TALL.store(false, Ordering::Relaxed);
     with_window(move |w| {
         if let Some((x, y, pw, ph)) = rect {
             place_window(&w, x, y, pw, ph);
@@ -1021,6 +1057,38 @@ fn rollup_done() {
 #[tauri::command]
 fn set_modal(on: bool) {
     MODAL.store(on, Ordering::Relaxed);
+}
+
+/// Stretch the line window down to the bottom of its monitor's work area
+/// (the taskbar stays reachable) while an overlay is open, so the editor,
+/// reading view, done bag, menus… are not squeezed into the rope's height;
+/// `false` puts the normal height back. The top-left corner never moves.
+#[tauri::command]
+async fn set_tall(on: bool) {
+    let (dropped, mon, width, notes_h, top) = {
+        let st = STATE.lock().unwrap();
+        (st.dropped, st.mon.clone(), st.width, st.notes_h, st.top)
+    };
+    if on && !dropped {
+        return;
+    }
+    if TALL.swap(on, Ordering::Relaxed) == on {
+        return;
+    }
+    let h = if on {
+        match display::by_name(&mon) {
+            Some(m) => (m.wy + m.wh - top).max(notes_h),
+            None => {
+                TALL.store(false, Ordering::Relaxed);
+                return;
+            }
+        }
+    } else {
+        notes_h
+    };
+    with_window(move |w| {
+        let _ = w.set_size(PhysicalSize::new(width.max(1) as u32, h.max(1) as u32));
+    });
 }
 
 /// Once the user interacts with the line (clicks a card, a pill, a filter),
@@ -2358,7 +2426,7 @@ fn start_cursor_thread() {
                 std::thread::sleep(std::time::Duration::from_millis(400));
                 continue;
             };
-            let (dropped, sticky, deck, top, left, width, clip_h, notes_h, hover, dwell, flip, hang) = {
+            let (dropped, sticky, deck, top, left, width, clip_h, notes_h, hover, dwell, flip, hang, span) = {
                 let st = STATE.lock().unwrap();
                 (
                     st.dropped,
@@ -2373,6 +2441,7 @@ fn start_cursor_thread() {
                     st.dwell_ms,
                     st.flip_mod.clone(),
                     st.drop_to_hang,
+                    (st.hover_from, st.hover_to),
                 )
             };
             // While up, the top edge to watch is the target monitor's (in
@@ -2399,9 +2468,12 @@ fn start_cursor_thread() {
                     continue;
                 }
             }
+            // The part of the top edge that summons the line (both by hover
+            // and by a file drag); the corners are usually left out.
+            let (ha, hb, hmid) = hover_range(left, width, span.0, span.1);
             // A drag (left button held, started well below the top edge and
             // travelled) that reaches the top band: drop the line to catch it.
-            if !dropped && hang && x >= left && x < left + width && y <= top + 2 {
+            if !dropped && hang && x >= ha && x < hb && y <= top + 2 {
                 if let Some((dx, dy, age)) = winx::left_drag_info() {
                     let travelled = (dx - x).abs() + (dy - y).abs();
                     // Only drags that began in Explorer / on the desktop.
@@ -2435,7 +2507,7 @@ fn start_cursor_thread() {
             catch_since = None;
             // Diagnostics: the pointer is pressed against the top edge but no
             // catch happened — say why (at most once a second).
-            if !dropped && hang && x >= left && x < left + width && y <= top + 2
+            if !dropped && hang && x >= ha && x < hb && y <= top + 2
                 && last_miss.map(|t| t.elapsed().as_millis() > 1000).unwrap_or(true)
             {
                 last_miss = Some(std::time::Instant::now());
@@ -2448,8 +2520,8 @@ fn start_cursor_thread() {
                 }
             }
             if !dropped {
-                if hover && y <= top + 1 && x >= left && x < left + width {
-                    let left_half = x < left + width / 2;
+                if hover && y <= top + 1 && x >= ha && x < hb {
+                    let left_half = x < hmid;
                     let target = if left_half ^ flip_active(&flip) {
                         Deck::Clipboard
                     } else {
@@ -2753,6 +2825,7 @@ fn main() {
             read_image_data,
             rollup_done,
             set_modal,
+            set_tall,
             set_sticky,
             pin_image,
             get_pin_path,

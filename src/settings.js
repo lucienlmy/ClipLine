@@ -8,7 +8,7 @@ const I = {
   zh: {
     title: "设置", pgGeneral: "常规", pgInvoke: "呼出与快捷键", pgClip: "剪贴板", pgNotes: "便签", pgLook: "外观", pgAbout: "关于", pgDonate: "打赏", donateLead: "ClipLine 是免费、开源的。如果它确实替你省了事，可以扫码请我喝杯茶。", donateNote: "打赏完全自愿：不解锁任何功能（所有功能本来就都给你），也不换来「优先处理」，issue 一视同仁地看。", donateWx: "微信", donateAli: "支付宝", donateThanks: "谢谢你用它。", secDrag: "拖出卡片", secBag: "收纳袋", secHotkeys: "快捷键", hkClip: "剪贴板绳", hkNotes: "便签绳", hkShot: "截图上绳", hkShotSub: "框选区域或点选窗口后可挂上绳、标注、识别文字、钉在桌面；也能取色",
     hkHint: "点击后按下组合键录制", hkCollage: "拼图", hkCollageSub: "打开拼图窗口（几张图排成一张）。默认不设；录制时按 Backspace 清除", hkNone: "未设置", restoreDefault: "恢复默认",
-    secInvoke: "呼出方式", hoverOn: "顶边悬停呼出", dwell: "停顿时长", flip: "左右翻转修饰键", hangOn: "拖文件到屏幕顶部自动放绳", moveMod: "拖出卡片时「移动」用的按键", foldDate: "按日期折叠", foldDateSub: "今天的卡片散挂；更早的自动折成「三日内 / 一周内 / 更早」三叠（底部「按日期」按钮也可切换）", moveModSub: "开始拖动时按住即为移动（之后可松开）；不按为复制。默认 Shift，与 Windows 习惯一致", textExt: "文字卡片、便签拖到文件夹时保存为",
+    secInvoke: "呼出方式", hoverOn: "顶边悬停呼出", dwell: "停顿时长", flip: "左右翻转修饰键", hangOn: "拖文件到屏幕顶部自动放绳", hzRange: "触发范围", hzSub: "鼠标顶到顶边的这一段才呼出（拖文件到顶部也一样）。两端留空，关浏览器、点左上角菜单时就不会误呼出；左段出剪贴板绳，右段出便签绳。拖动两端的圆点可自己调", hzFull: "整条", hzCorners: "避开两角", hzMiddle: "只用中间", hzClip: "剪贴板", hzNotes: "便签", moveMod: "拖出卡片时「移动」用的按键", foldDate: "按日期折叠", foldDateSub: "今天的卡片散挂；更早的自动折成「三日内 / 一周内 / 更早」三叠（底部「按日期」按钮也可切换）", moveModSub: "开始拖动时按住即为移动（之后可松开）；不按为复制。默认 Shift，与 Windows 习惯一致", textExt: "文字卡片、便签拖到文件夹时保存为",
     flipNone: "关闭", mShift: "Shift", mCtrl: "Ctrl", mAlt: "Alt",
     secClean: "自动清理", retention: "剪贴板卡片保留", retentionSub: "超过天数的卡片自动取下（单位：天）；收藏的卡片不清理", days: "天", bagDays: "收纳袋便签保留", forever: "永久", bagDaysSub: "已完成的便签在收纳袋里保留多少天（单位：天）；绳上的便签不会被清理。收纳袋左下角也能直接改",
     secGeneral: "常规", language: "语言", langAuto: "跟随系统", autostart: "开机自启动",
@@ -34,7 +34,7 @@ const I = {
     version: "当前版本", checkUpdate: "检查更新", updMode: "软件更新", updAuto: "自动下载", updNotify: "有新版时提醒", updOff: "不检查", updSkipped: "已跳过 {v}", updSkippedSub: "在更新卡片上点了「跳过此版本」，这个版本不会再提醒；更新的版本出来照样会提醒", updUnskip: "恢复提醒",
     updModeSub: "从 GitHub 发布页检查新版本。「自动下载」会在后台下好，提示一次后重启即可完成，不重启的话下次退出时自动安装；「有新版时提醒」只弹卡片，可以「立即更新」「以后再说」或「跳过此版本」；「不检查」则不联网检查，仍可在「关于」页手动检查",
     help: [
-      ["呼出", "鼠标顶到屏幕最上沿：左半剪贴板绳、右半便签绳；按住翻转键左右对调。或用快捷键。"],
+      ["呼出", "鼠标顶到屏幕最上沿：左半剪贴板绳、右半便签绳（两端角落默认不触发）；按住翻转键左右对调。或用快捷键。"],
       ["剪贴板卡", "单击复制（卡上浮现「已复制」）；文字卡双击放大编辑，图片双击复制，文件双击打开；右键看更多操作。"],
       ["便签", "点绳上方 + 新建；单击便签打开阅读视图，双击编辑；内容显示不全时，鼠标停在便签上用滚轮滚动。"],
       ["收藏", "悬停卡片点右下角 ☆：收藏的卡固定在左端，不参与自动清理。"],
@@ -46,7 +46,7 @@ const I = {
   en: {
     title: "Settings", pgGeneral: "General", pgInvoke: "Invoke & hotkeys", pgClip: "Clipboard", pgNotes: "Notes", pgLook: "Appearance", pgAbout: "About", pgDonate: "Tip jar", donateLead: "ClipLine is free and open source. If it has saved you some trouble, you can scan a code to buy me a cup of tea.", donateNote: "Entirely optional: it unlocks nothing (you already have every feature) and buys no priority — every issue is read the same way.", donateWx: "WeChat Pay", donateAli: "Alipay", donateThanks: "Thanks for using it.", secDrag: "Dragging cards out", secBag: "Done bag", secHotkeys: "Hotkeys", hkClip: "Clipboard line", hkNotes: "Notes line", hkShot: "Screenshot", hkShotSub: "Select a region or click a window, then hang, annotate, OCR or pin it — or pick a colour",
     hkHint: "Click, then press a key combo", hkCollage: "Collage", hkCollageSub: "Opens the collage window (several pictures as one). Unset by default; press Backspace while recording to clear", hkNone: "Not set", restoreDefault: "Restore defaults",
-    secInvoke: "Invoke", hoverOn: "Drop on top-edge hover", dwell: "Dwell", flip: "Flip modifier", hangOn: "Drag files to top edge to drop the line", moveMod: "Key for moving when dragging a card out", foldDate: "Fold by date", foldDateSub: "Today's cards hang loose; older ones fold into Last 3 days / This week / Older (also via the By date button)", moveModSub: "Hold it when the drag starts to move (you can let go afterwards); otherwise it copies. Default Shift, as in Windows", textExt: "Text cards & notes dragged to a folder become",
+    secInvoke: "Invoke", hoverOn: "Drop on top-edge hover", dwell: "Dwell", flip: "Flip modifier", hangOn: "Drag files to top edge to drop the line", hzRange: "Trigger span", hzSub: "Only this part of the top edge summons the line (dragging files up too). Leaving the ends out keeps closing a browser or opening a top-left menu from setting it off; the left part drops the clipboard line, the right part the notes line. Drag the dots to adjust", hzFull: "Whole edge", hzCorners: "Skip corners", hzMiddle: "Middle only", hzClip: "Clipboard", hzNotes: "Notes", moveMod: "Key for moving when dragging a card out", foldDate: "Fold by date", foldDateSub: "Today's cards hang loose; older ones fold into Last 3 days / This week / Older (also via the By date button)", moveModSub: "Hold it when the drag starts to move (you can let go afterwards); otherwise it copies. Default Shift, as in Windows", textExt: "Text cards & notes dragged to a folder become",
     flipNone: "Off", mShift: "Shift", mCtrl: "Ctrl", mAlt: "Alt",
     secClean: "Auto cleanup", retention: "Keep clipboard cards", retentionSub: "Cards older than this (days) are taken down; favourites are kept", days: "days", bagDays: "Keep notes in the done bag", forever: "Forever", bagDaysSub: "How many days finished notes stay in the done bag; notes on the line are never cleaned up. Also changeable from the bag itself",
     secGeneral: "General", language: "Language", langAuto: "Follow system", autostart: "Launch at startup",
@@ -72,7 +72,7 @@ const I = {
     version: "Version", checkUpdate: "Check for updates", updMode: "Software updates", updAuto: "Download automatically", updNotify: "Notify me", updOff: "Don't check", updSkipped: "Skipped {v}", updSkippedSub: "You chose “Skip this version” on the update card, so this one won't be offered again; newer versions still will", updUnskip: "Offer it again",
     updModeSub: "Checks the GitHub releases page. Download automatically fetches it in the background and installs on restart (or when you quit); Notify me only shows a card — update now, later, or skip that version; Don't check never goes online for it (you can still check by hand under About)",
     help: [
-      ["Invoke", "Top edge: left = clipboard, right = notes; hold the flip key to swap. Or hotkeys."],
+      ["Invoke", "Top edge: left = clipboard, right = notes (corners left out by default); hold the flip key to swap. Or hotkeys."],
       ["Clips", "Click copies; double-click edits text, copies an image or opens a file; right-click for more."],
       ["Notes", "+ above the line adds one; click a note to read it in full, double-click to edit; when it doesn't fit, scroll it with the wheel."],
       ["Favourites", "Hover a card and click ☆: favourites stay at the left end and are kept from auto-cleanup."],
@@ -231,9 +231,58 @@ function pageInvoke(body) {
   const s2 = section(t("secInvoke"));
   s2.appendChild(row(t("hoverOn"), switchEl(draft.hover_enabled, (v) => draft.hover_enabled = v)));
   s2.appendChild(row(t("dwell"), seg(draft.dwell_ms, [[150, "0.15s"], [250, "0.25s"], [400, "0.4s"]], (v) => draft.dwell_ms = parseInt(v, 10))));
+  s2.appendChild(hoverSpan());
   s2.appendChild(row(t("flip"), seg(draft.flip_mod, [["none", t("flipNone")], ["shift", t("mShift")], ["ctrl", t("mCtrl")], ["alt", t("mAlt")]], (v) => draft.flip_mod = v)));
   s2.appendChild(row(t("hangOn"), switchEl(draft.drop_to_hang, (v) => draft.drop_to_hang = v)));
   body.appendChild(s2);
+}
+
+/* Which part of the top edge summons the line: presets + a bar with two
+   draggable ends (percent of the screen width). */
+function hoverSpan() {
+  const PRESETS = [[0, 100, "hzFull"], [8, 92, "hzCorners"], [25, 75, "hzMiddle"]];
+  if (draft.hover_from == null) draft.hover_from = 8;
+  if (draft.hover_to == null) draft.hover_to = 92;
+  const wrap = document.createElement("div"); wrap.className = "hz";
+  const presets = document.createElement("div"); presets.className = "seg";
+  const head = row(t("hzRange"), presets, t("hzSub"));
+  const bar = document.createElement("div"); bar.className = "hz-bar";
+  bar.innerHTML = `<div class="hz-span"><span class="hz-a"></span><span class="hz-b"></span></div><i class="hz-h" data-end="from"></i><i class="hz-h" data-end="to"></i><em class="hz-btns">—&nbsp;☐&nbsp;✕</em>`;
+  const span = bar.querySelector(".hz-span");
+  bar.querySelector(".hz-a").textContent = t("hzClip");
+  bar.querySelector(".hz-b").textContent = t("hzNotes");
+  const scale = document.createElement("div"); scale.className = "hz-scale";
+  const sync = () => {
+    const a = draft.hover_from, b = draft.hover_to;
+    span.style.left = a + "%"; span.style.width = (b - a) + "%";
+    bar.querySelector('[data-end="from"]').style.left = a + "%";
+    bar.querySelector('[data-end="to"]').style.left = b + "%";
+    scale.textContent = `${a}% – ${b}%`;
+    presets.querySelectorAll("button").forEach((x, i) => x.classList.toggle("on", PRESETS[i][0] === a && PRESETS[i][1] === b));
+  };
+  PRESETS.forEach(([a, b, key]) => {
+    const btn = document.createElement("button"); btn.textContent = t(key);
+    btn.onclick = () => { draft.hover_from = a; draft.hover_to = b; sync(); };
+    presets.appendChild(btn);
+  });
+  bar.querySelectorAll(".hz-h").forEach((h) => {
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add("on");
+      const move = (ev) => {
+        const r = bar.getBoundingClientRect();
+        let v = Math.round(((ev.clientX - r.left) / r.width) * 100);
+        // at least 10 % wide; the left end stays within 0–90, the right within 10–100
+        if (h.dataset.end === "from") draft.hover_from = Math.max(0, Math.min(v, draft.hover_to - 10));
+        else draft.hover_to = Math.min(100, Math.max(v, draft.hover_from + 10));
+        sync();
+      };
+      const up = () => { h.classList.remove("on"); h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+    });
+  });
+  wrap.appendChild(head); wrap.appendChild(bar); wrap.appendChild(scale);
+  sync();
+  return wrap;
 }
 
 function pageClip(body) {
