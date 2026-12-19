@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<title>ClipLine 二维码</title>
+<style>
+  :root { --accent: #d97757; --bg: #f6f5f2; --ink: #2b2a27; --soft: #8a867f; --box: #ffffff; --line: rgba(0,0,0,0.08);
+    --btn: #ffffff; --btn-h: #f0eeea; --btn-line: rgba(0,0,0,0.12); }
+  html.dark { --bg: #2b2b2e; --ink: #ecebe8; --soft: #a19e98; --box: #1f1f22; --line: rgba(255,255,255,0.08);
+    --btn: #3a3a3e; --btn-h: #46464b; --btn-line: rgba(255,255,255,0.12); }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; }
+  #card { position: absolute; inset: 8px; border-radius: 12px; background: var(--bg);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28), 0 0 0 1px var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  #head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 16px; flex: none; cursor: default; }
+  #title { font-size: 15px; font-weight: 650; margin-right: auto; white-space: nowrap; }
+  #title small { font-weight: 400; color: var(--soft); font-size: 12px; margin-left: 4px; }
+  button { border: 1px solid var(--btn-line); background: var(--btn); color: inherit; border-radius: 7px; padding: 5px 12px;
+    font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { background: var(--btn-h); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.07); background: var(--accent); }
+  button.mini { padding: 2px 9px; font-size: 12px; border-radius: 6px; }
+  #x { border: none; background: transparent; width: 28px; height: 28px; padding: 0; font-size: 15px; color: var(--soft); border-radius: 6px; margin-left: 2px; }
+  #x:hover { background: var(--btn-h); color: var(--ink); }
+  #list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 14px; }
+  #list::-webkit-scrollbar { width: 6px; } #list::-webkit-scrollbar-thumb { background: rgba(127,127,127,0.35); border-radius: 9px; }
+  .item + .item { margin-top: 10px; }
+  .txt { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 14px; line-height: 1.5;
+    word-break: break-all; white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
+  .acts { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+  .msg { color: var(--soft); font-size: 13.5px; padding: 2px 0 4px; }
+</style>
+</head>
+<body>
+  <div id="card">
+    <div id="head">
+      <div id="title"></div>
+      <span id="btns" style="display:flex;gap:8px"></span>
+      <button id="x">✕</button>
+    </div>
+    <div id="list"></div>
+  </div>
+<script>
+  const T = window.__TAURI__;
+  const invoke = T.core.invoke;
+  const win = T.window.getCurrentWindow();
+  const $ = (id) => document.getElementById(id);
+  const L = {
+    zh: { title: "二维码", n: "{n} 个", copyAll: "复制全部", copy: "复制", open: "打开链接", search: "用它搜索", copied: "已复制 ✓",
+      none: "没有找到二维码", fail: "识别失败：", noLink: "内容里没有网址", close: "关闭（Esc）" },
+    en: { title: "QR code", n: "{n} codes", copyAll: "Copy all", copy: "Copy", open: "Open link", search: "Search it", copied: "Copied ✓",
+      none: "No QR code found", fail: "Couldn't read it: ", noLink: "No web address in it", close: "Close (Esc)" },
+  };
+  let lang = "zh", cfg = {};
+  const t = (k) => (L[lang] || L.zh)[k] || k;
+  const ACCENTS = { terra: "#d97757", mint: "#58b980", sky: "#5db2fc", navy: "#193584", leica: "#d41f26" };
+  // keep in step with the search engine choice in settings.js
+  const ENGINES = { baidu: "https://www.baidu.com/s?wd={q}", bing: "https://www.bing.com/search?q={q}", google: "https://www.google.com/search?q={q}" };
+
+  /* Only web addresses are opened: a QR code can carry any URI scheme
+     (ms-settings:, file:, …), and opening those blindly from a picture is
+     not something a single click should do. */
+  function linkOf(text) {
+    const s = text.trim();
+    if (/^https?:\/\/\S+$/i.test(s)) return s;
+    if (/^www\.[^\s.]+\.\S+$/i.test(s)) return "https://" + s;
+    const m = s.match(/https?:\/\/[^\s<>"'，。；、）)]+/i);
+    return m ? m[0] : "";
+  }
+  function searchUrl(text) {
+    let tpl = cfg.search_engine === "custom" ? (cfg.search_url || "").trim() : ENGINES[cfg.search_engine];
+    if (!tpl || !/^https?:\/\//i.test(tpl) || !tpl.includes("{q}")) tpl = ENGINES.baidu;
+    return tpl.split("{q}").join(encodeURIComponent(text.trim().slice(0, 500)));
+  }
+  const close = () => { try { win.close(); } catch (e) {} };
+  const go = (url) => { invoke("open_url", { url }).catch(() => {}); setTimeout(close, 80); };
+  function copy(text, btn) {
+    invoke("copy_text", { text }).catch(() => {});
+    const old = btn.textContent; btn.textContent = t("copied"); btn.disabled = true;
+    setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1100);
+  }
+  function mk(label, cls, fn, title) {
+    const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; if (title) b.title = title;
+    b.onclick = (e) => { e.stopPropagation(); fn(b); }; return b;
+  }
+  /* Open / Search for one text; `big` = the header's full-size buttons. */
+  function acts(text, big) {
+    const link = linkOf(text), c = big ? "" : "mini";
+    const open = mk(t("open"), (c + " primary").trim(), () => go(link), link || t("noLink"));
+    open.disabled = !link;
+    return [open, mk(t("search"), c, () => go(searchUrl(text)))];
+  }
+
+  let texts = [];
+  function render(d) {
+    texts = (d.texts || []).filter((x) => x && x.trim());
+    const btns = $("btns"), list = $("list");
+    btns.innerHTML = ""; list.innerHTML = "";
+    $("title").innerHTML = "";
+    $("title").textContent = t("title");
+    if (!texts.length) {
+      const m = document.createElement("div"); m.className = "msg";
+      m.textContent = d.error ? t("fail") + d.error : t("none");
+      list.appendChild(m);
+    } else {
+      btns.appendChild(mk(t("copyAll"), "", (b) => copy(texts.join("\n"), b)));
+      if (texts.length === 1) acts(texts[0], true).forEach((b) => btns.appendChild(b));
+      else { const s = document.createElement("small"); s.textContent = t("n").replace("{n}", texts.length); $("title").appendChild(s); }
+      texts.forEach((text) => {
+        const it = document.createElement("div"); it.className = "item";
+        const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = text; it.appendChild(tx);
+        if (texts.length > 1) {
+          const r = document.createElement("div"); r.className = "acts";
+          r.appendChild(mk(t("copy"), "mini", (b) => copy(text, b)));
+          acts(text, false).forEach((b) => r.appendChild(b));
+          it.appendChild(r);
+        }
+        list.appendChild(it);
+      });
+    }
+    $("x").title = t("close");
+    // natural height: down to the last item (offsetTop is from the card, as
+    // #list is not positioned) + the list's bottom padding + the 8px margins
+    requestAnimationFrame(() => {
+      const last = list.lastElementChild;
+      list.scrollTop = 0;
+      const bottom = last ? last.offsetTop + last.offsetHeight : $("head").offsetHeight;
+      const hh = bottom + 14 + 16 + 2;
+      invoke("qr_fit", { h: hh }).catch(() => {});
+      shownAt = Date.now();
+    });
+  }
+  const load = () => invoke("qr_get").then(render).catch(() => {});
+
+  $("x").onclick = close;
+  // drag the window by its header
+  $("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button")) { try { win.startDragging(); } catch (x) {} } });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close();
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && !String(window.getSelection() || "") && texts.length) {
+      e.preventDefault(); invoke("copy_text", { text: texts.join("\n") }).catch(() => {});
+    } else if (e.key === "Enter" && texts.length === 1 && linkOf(texts[0])) go(linkOf(texts[0]));
+  });
+  /* A passing result: clicking elsewhere puts it away (it is always on top
+     and would otherwise sit over the browser it just opened). Ignored just
+     after showing, while focus is still settling from the screenshot. */
+  let shownAt = Date.now(), focused = false;
+  window.addEventListener("focus", () => { focused = true; });
+  window.addEventListener("blur", () => { if (focused && Date.now() - shownAt > 500) close(); });
+
+  try { T.event.listen("qr:data", load); } catch (e) {}
+  invoke("get_settings").then((raw) => {
+    cfg = JSON.parse(raw || "{}");
+    lang = (cfg.lang === "auto" ? cfg.sys_lang : cfg.lang) === "en" ? "en" : "zh";
+    document.documentElement.lang = lang;
+    document.documentElement.classList.toggle("dark", cfg.theme === "graphite");
+    document.documentElement.style.setProperty("--accent", ACCENTS[cfg.accent] || ACCENTS.terra);
+  }).catch(() => {}).finally(load);
+</script>
+</body>
+</html>

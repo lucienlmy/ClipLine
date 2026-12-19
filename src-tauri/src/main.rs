@@ -86,6 +86,9 @@ struct Settings {
     // Copies not to record (src/privacy.rs)
     clip_skip_secret: bool, // honour password managers' "don't record" mark
     clip_ignore_apps: String, // app names, one per line
+    // "Search it" (QR window)
+    search_engine: String, // baidu | bing | google | custom
+    search_url: String,    // custom: a web address with {q} where the words go
 }
 
 impl Default for Settings {
@@ -132,6 +135,8 @@ impl Default for Settings {
             todo_times: String::new(),
             clip_skip_secret: true,
             clip_ignore_apps: String::new(),
+            search_engine: "baidu".into(),
+            search_url: String::new(),
         }
     }
 }
@@ -957,6 +962,7 @@ fn list_monitors() -> Vec<display::Mon> {
 #[tauri::command]
 fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     let mut s: Settings = serde_json::from_str(&data).map_err(|e| e.to_string())?;
+    s.search_url = s.search_url.trim().to_string(); // checked in settings.js; qr.html falls back to Baidu
     // Only the update card sets this; a settings window opened earlier must
     // not overwrite it with a stale copy.
     s.skipped_version = SETTINGS.lock().unwrap().skipped_version.clone();
@@ -1337,6 +1343,8 @@ async fn finish_shot(app: AppHandle, x: u32, y: u32, w: u32, h: u32, action: Str
     let w = w.max(1).min(iw - x);
     let h = h.max(1).min(ih - y);
     let crop = image::imageops::crop_imm(&cap.img, x, y, w, h).to_image();
+    // the selection on the desktop (physical pixels) — the QR window hangs beside it
+    let anchor = [cap.x + x as i32, cap.y + y as i32, w as i32, h as i32];
     drop(cap);
     let item = tauri::async_runtime::spawn_blocking(move || native::save_rgba_card(crop))
         .await
@@ -1352,7 +1360,7 @@ async fn finish_shot(app: AppHandle, x: u32, y: u32, w: u32, h: u32, action: Str
         "pin" => pin_image(app.clone(), path, Some(w), Some(h)).await?,
         "annotate" => annotate_image(app.clone(), path, Some(w), Some(h)).await?,
         "ocr" => ocr_to_line(app.clone(), path).await?,
-        "qr" => qr_to_line(app.clone(), path).await?,
+        "qr" => qr_to_line(app.clone(), path, Some(anchor)).await?,
         _ => drop_line_ex(Deck::Clipboard, false, true),
     }
     Ok(())
@@ -1690,21 +1698,97 @@ fn decode_qr(img: &image::RgbaImage) -> Vec<String> {
     scan(&half)
 }
 
-/// Read the QR codes in an image file; the line comes down and hangs each
-/// one as a card ("qr:done").
+/// Read the QR codes in an image file. The result opens in the QR window
+/// (beside `anchor` — the screenshot selection, physical pixels — or the
+/// cursor); each code is also hung on the line as a card ("qr:done"),
+/// without copying: copying is the window's "Copy all".
 #[tauri::command]
-async fn qr_to_line(app: AppHandle, path: String) -> Result<(), String> {
+async fn qr_to_line(app: AppHandle, path: String, anchor: Option<[i32; 4]>) -> Result<(), String> {
     let r = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>, String> {
         let img = image::open(&path).map_err(|e| format!("读取图片失败：{e}"))?.to_rgba8();
         Ok(decode_qr(&img))
     })
     .await
     .map_err(|e| e.to_string())?;
-    drop_line_ex(Deck::Clipboard, true, true);
-    let _ = match r {
-        Ok(texts) => app.emit("qr:done", serde_json::json!({ "texts": texts })),
-        Err(e) => app.emit("qr:done", serde_json::json!({ "error": e })),
+    let (texts, error) = match r {
+        Ok(t) => (t, String::new()),
+        Err(e) => (Vec::new(), e),
     };
+    if !texts.is_empty() {
+        let _ = app.emit("qr:done", serde_json::json!({ "texts": texts }));
+    }
+    open_qr_window(&app, texts, error, anchor).await
+}
+
+/// What the QR window shows, and the rectangle it hangs beside.
+struct QrView {
+    texts: Vec<String>,
+    error: String,
+    anchor: [i32; 4],
+}
+static QR_VIEW: Lazy<Mutex<Option<QrView>>> = Lazy::new(|| Mutex::new(None));
+const QR_W: f64 = 460.0;
+
+async fn open_qr_window(app: &AppHandle, texts: Vec<String>, error: String, anchor: Option<[i32; 4]>) -> Result<(), String> {
+    let anchor = anchor
+        .or_else(|| native::cursor_pos().map(|(x, y)| [x, y, 0, 0]))
+        .unwrap_or([0, 0, 0, 0]);
+    *QR_VIEW.lock().unwrap() = Some(QrView { texts, error, anchor });
+    if app.get_webview_window("qr").is_some() {
+        // already open: the page fetches the new result and calls qr_fit
+        let _ = app.emit_to("qr", "qr:data", ());
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(app, "qr", tauri::WebviewUrl::App("qr.html".into()))
+        .title("ClipLine")
+        .decorations(false)
+        .transparent(true)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .shadow(false)
+        .visible(false)
+        .inner_size(QR_W, 200.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn qr_get() -> serde_json::Value {
+    match QR_VIEW.lock().unwrap().as_ref() {
+        Some(v) => serde_json::json!({ "texts": v.texts, "error": v.error }),
+        None => serde_json::json!({ "texts": [], "error": "" }),
+    }
+}
+
+/// The page has laid itself out at `h` logical pixels: size the window,
+/// hang it centred under the anchor (above it when there is no room below,
+/// over it when neither fits), keep it inside that monitor's work area,
+/// then show it.
+#[tauri::command]
+async fn qr_fit(app: AppHandle, h: f64) -> Result<(), String> {
+    let win = app.get_webview_window("qr").ok_or("no window")?;
+    let a = QR_VIEW.lock().unwrap().as_ref().map(|v| v.anchor).unwrap_or([0, 0, 0, 0]);
+    let (cx, cy) = (a[0] + a[2] / 2, a[1] + a[3] / 2);
+    if let Some(m) = display::at(cx, cy) {
+        let sf = m.scale;
+        let pw = (QR_W * sf) as i32;
+        let ph = ((h.clamp(80.0, 2000.0) * sf) as i32).min(m.wh * 3 / 4);
+        let gap = (6.0 * sf) as i32;
+        let x = (cx - pw / 2).clamp(m.wx, (m.wx + m.ww - pw).max(m.wx));
+        let (wy0, wy1) = (m.wy, m.wy + m.wh);
+        let y = if a[1] + a[3] + gap + ph <= wy1 {
+            (a[1] + a[3] + gap).max(wy0)
+        } else if a[1] - gap - ph >= wy0 {
+            (a[1] - gap - ph).min(wy1 - ph)
+        } else {
+            (cy - ph / 2).clamp(wy0, (wy1 - ph).max(wy0))
+        };
+        place_window(&win, x, y, pw.max(1) as u32, ph.max(1) as u32);
+    }
+    let _ = win.show();
+    let _ = win.set_focus();
     Ok(())
 }
 
@@ -2734,6 +2818,17 @@ fn main() {
                 winx::dlog(&format!("[rust] window {} drag event: {:?}", w.label(), d));
             }
         })
+        // One ClipLine at a time: a second launch (double-clicking the exe
+        // while it already runs, installed + portable side by side) quits
+        // and the running one drops the line instead. Two would watch the
+        // clipboard twice, fight over the hotkeys and overwrite data.json.
+        // Registered first so the second process exits before setting up
+        // anything. `--after-update` starts are safe: update::on_startup
+        // has already waited for the old process to exit.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            drop_line(Deck::Clipboard, false);
+            let _ = app.emit("app:again", ());
+        }))
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -2779,6 +2874,8 @@ fn main() {
             list_apps,
             pin_export,
             qr_to_line,
+            qr_get,
+            qr_fit,
             shot_desktop,
             attach_save,
             attach_pick,

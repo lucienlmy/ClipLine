@@ -2,6 +2,20 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.17.0 · 2026-12-20
+
+### 🔳 QR code results in a small window
+- Press `Q` while taking a screenshot, or right-click a picture card → "Read QR code": the result now pops up in a small window below the selection (next to the pointer when read from a card), titled "QR code", with Copy all / Open link / Search it and the full text, which you can select part of.
+- "Open link" (or Enter) is available when the text contains a web address and greyed out otherwise. Only http / https addresses are opened; other schemes a QR code may carry are not opened with one click.
+- "Search it" searches the text in your browser. Pick the engine in Settings → Clipboard → "Search": Baidu (default), Bing, Google, or a custom address with `{q}` for the words.
+- Several codes in one picture are listed one by one, each with its own Copy / Open link / Search it. When no code is found, the window says so.
+- The codes are still hung on the line as cards (a URL becomes a link card) so you can find them later, but **nothing is copied automatically** any more — use "Copy all" or `Ctrl+C`.
+- The window closes itself after opening a link or a search; clicking elsewhere, `Esc` or ✕ also closes it. Drag the header to move it.
+
+### 🔒 Only one ClipLine at a time
+- Opening ClipLine again while it was running used to start a second copy: both watched the clipboard, fought over the hotkeys, showed two tray icons and overwrote each other's saved data. Now the second launch doesn't start; the running one drops the clipboard line and says "ClipLine is already running". The same goes for the installed and portable versions side by side.
+- Updates are unaffected: the new version waits for the old one to exit first.
+
 ## v1.16.0 · 2026-12-14
 
 ### 🎯 Where the top edge summons the line
