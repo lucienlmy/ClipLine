@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod display;
+mod edge;
 mod native;
 mod privacy;
 mod shot;
@@ -50,6 +51,9 @@ struct Settings {
     dwell_ms: u64,
     hover_from: u32,  // top-edge trigger span, % of the screen width from the left…
     hover_to: u32,    // …to here (default 8–92: keeps clear of title-bar buttons in the corners)
+    hover_mode: String,          // dwell (press against the top edge and wait) | slide (slide along it)
+    slide_pct: u32,              // slide mode: distance along the edge, % of the screen width
+    hover_skip_fullscreen: bool, // no hover trigger while a full-screen window (video, game, slides) is in front
     flip_mod: String, // none | shift | ctrl | alt
     retention_days: u32,
     history_days: u32, // finished notes kept in the basket; 0 = forever
@@ -100,6 +104,9 @@ impl Default for Settings {
             dwell_ms: 250,
             hover_from: 8,
             hover_to: 92,
+            hover_mode: "dwell".into(),
+            slide_pct: 20,
+            hover_skip_fullscreen: true,
             flip_mod: "shift".into(),
             retention_days: 30,
             history_days: 30,
@@ -154,6 +161,9 @@ struct LineState {
     dwell_ms: u64,
     hover_from: u32,
     hover_to: u32,
+    slide: bool,
+    slide_pct: u32,
+    skip_fullscreen: bool,
     flip_mod: String,
     drop_to_hang: bool,
     line_display: String,
@@ -175,6 +185,9 @@ impl Default for LineState {
             dwell_ms: 250,
             hover_from: 8,
             hover_to: 92,
+            slide: false,
+            slide_pct: 20,
+            skip_fullscreen: true,
             flip_mod: "shift".into(),
             drop_to_hang: true,
             line_display: "cursor".into(),
@@ -395,6 +408,23 @@ fn hover_span(from: u32, to: u32) -> (u32, u32) {
     }
 }
 
+/// The accent colours as 0xRRGGBB (same table as `ACCENTS` in shot.html
+/// and `data-accent` in styles.css).
+fn accent_rgb(id: &str) -> u32 {
+    match id {
+        "mint" => 0x58b980,
+        "sky" => 0x5db2fc,
+        "navy" => 0x193584,
+        "leica" => 0xd41f26,
+        _ => 0xd97757,
+    }
+}
+
+/// Slide distance, sanitised to 10–50 % of the screen width.
+fn slide_pct(v: u32) -> u32 {
+    v.clamp(10, 50)
+}
+
 /// Physical x range `[a, b)` of the top edge that summons the line on a
 /// monitor at `left` with `width`, and the split between the two decks.
 fn hover_range(left: i32, width: i32, from: u32, to: u32) -> (i32, i32, i32) {
@@ -410,6 +440,10 @@ fn apply_settings_to_state(s: &Settings) {
     let (from, to) = hover_span(s.hover_from, s.hover_to);
     st.hover_from = from;
     st.hover_to = to;
+    st.slide = s.hover_mode == "slide";
+    st.slide_pct = slide_pct(s.slide_pct);
+    st.skip_fullscreen = s.hover_skip_fullscreen;
+    edge::set_color(accent_rgb(&s.accent));
     st.drop_to_hang = s.drop_to_hang;
     st.flip_mod = s.flip_mod.clone();
     st.line_display = s.line_display.clone();
@@ -2492,6 +2526,10 @@ fn flip_active(flip_mod: &str) -> bool {
 fn start_cursor_thread() {
     std::thread::spawn(|| {
         let mut cand: Option<(Deck, std::time::Instant)> = None;
+        // Slide mode: (started in the left part, x where it started, the
+        // monitor's left edge — a slide that crosses onto another monitor
+        // is dropped).
+        let mut slide: Option<(bool, i32, i32)> = None;
         let mut catch_since: Option<std::time::Instant> = None;
         let mut origin: Option<(i32, i32, bool)> = None;
         let mut released_at: Option<std::time::Instant> = None;
@@ -2503,6 +2541,8 @@ fn start_cursor_thread() {
             std::thread::sleep(std::time::Duration::from_millis(40));
             if SHOOTING.load(Ordering::Relaxed) {
                 cand = None;
+                slide = None;
+                edge::hide();
                 catch_since = None;
                 continue;
             }
@@ -2510,7 +2550,7 @@ fn start_cursor_thread() {
                 std::thread::sleep(std::time::Duration::from_millis(400));
                 continue;
             };
-            let (dropped, sticky, deck, top, left, width, clip_h, notes_h, hover, dwell, flip, hang, span) = {
+            let (dropped, sticky, deck, top, left, width, clip_h, notes_h, hover, dwell, flip, hang, span, slide_on, slide_pct, skip_fs) = {
                 let st = STATE.lock().unwrap();
                 (
                     st.dropped,
@@ -2526,17 +2566,20 @@ fn start_cursor_thread() {
                     st.flip_mod.clone(),
                     st.drop_to_hang,
                     (st.hover_from, st.hover_to),
+                    st.slide,
+                    st.slide_pct,
+                    st.skip_fullscreen,
                 )
             };
             // While up, the top edge to watch is the target monitor's (in
             // "follow the mouse" mode: the monitor the pointer is on). While
             // down, the line's own geometry applies.
-            let (top, left, width) = if dropped {
-                (top, left, width)
+            let (top, left, width, height, scale) = if dropped {
+                (top, left, width, 0, 1.0)
             } else {
                 match target_monitor(Some((x, y))) {
-                    Some(m) => (m.y, m.x, m.w),
-                    None => (top, left, width),
+                    Some(m) => (m.y, m.x, m.w, m.h, m.scale),
+                    None => (top, left, width, 0, 1.0),
                 }
             };
             // The line's monitor was unplugged while it was down: roll up
@@ -2603,8 +2646,53 @@ fn start_cursor_thread() {
                     )),
                 }
             }
-            if !dropped {
-                if hover && y <= top + 1 && x >= ha && x < hb {
+            if !dropped && hover && slide_on {
+                cand = None;
+                // Slide mode: touch the top edge inside the span, then slide
+                // along it (either way) far enough. Leaving the edge cancels.
+                let slack = ((3.0 * scale).round() as i32).max(3);
+                slide = match slide {
+                    Some((_, _, l)) if l != left => None,
+                    Some(_) if y > top + slack => None,
+                    Some((left_half, x0, l)) => {
+                        let need = (width as i64 * slide_pct as i64 / 100) as i32;
+                        if (x - x0).abs() >= need.max(1) {
+                            let target = if left_half ^ flip_active(&flip) {
+                                Deck::Clipboard
+                            } else {
+                                Deck::Notes
+                            };
+                            drop_line(target, false);
+                            None
+                        } else {
+                            Some((left_half, x0, l))
+                        }
+                    }
+                    None if y <= top + 1
+                        && x >= ha
+                        && x < hb
+                        && !(skip_fs && edge::foreground_fullscreen(left, top, width, height)) =>
+                    {
+                        Some((x < hmid, x, left))
+                    }
+                    None => None,
+                };
+                // The hint line, once the slide is clearly under way (a
+                // plain touch of the edge shows nothing).
+                match slide {
+                    Some((_, x0, _)) if (x - x0).abs() as i64 * 100 >= width as i64 * 3 => {
+                        let need = (width as i64 * slide_pct as i64 / 100) as i32;
+                        let target = if x >= x0 { x0 + need } else { x0 - need };
+                        edge::show(edge::Hint { x0, x, target, top, scale });
+                    }
+                    _ => edge::hide(),
+                }
+            } else if !dropped {
+                slide = None;
+                edge::hide();
+                if hover && y <= top + 1 && x >= ha && x < hb
+                    && !(skip_fs && edge::foreground_fullscreen(left, top, width, height))
+                {
                     let left_half = x < hmid;
                     let target = if left_half ^ flip_active(&flip) {
                         Deck::Clipboard
@@ -2625,6 +2713,8 @@ fn start_cursor_thread() {
                 }
             } else {
                 cand = None;
+                slide = None;
+                edge::hide();
                 // Caught a drag: stay down while it is in the air. Once the
                 // button is released without a drop landing on us (a drop
                 // clears CATCHING), go back up shortly after.
@@ -2703,6 +2793,10 @@ fn tray_menu(app: &AppHandle, en: bool) -> tauri::Result<tauri::menu::Menu<tauri
     let item_notes = MenuItemBuilder::with_id("notes", l("便签绳", "Notes")).build(app)?;
     let item_new = MenuItemBuilder::with_id("newnote", l("新建便签", "New note")).build(app)?;
     let item_mon = MenuItemBuilder::with_id("togglemon", l("暂停 / 恢复监控", "Pause / resume monitoring")).build(app)?;
+    let hover_paused = !SETTINGS.lock().unwrap().hover_enabled;
+    let item_hover = tauri::menu::CheckMenuItemBuilder::with_id("togglehover", l("暂停顶边呼出", "Pause top-edge summon"))
+        .checked(hover_paused)
+        .build(app)?;
     let item_set = MenuItemBuilder::with_id("settings", l("设置", "Settings")).build(app)?;
     let item_shot = MenuItemBuilder::with_id("shot", l("截图上绳", "Screenshot")).build(app)?;
     let item_desk = MenuItemBuilder::with_id("shotdesk", l("截取整个桌面", "Capture the whole desktop")).build(app)?;
@@ -2713,7 +2807,7 @@ fn tray_menu(app: &AppHandle, en: bool) -> tauri::Result<tauri::menu::Menu<tauri
     MenuBuilder::new(app)
         .items(&[&item_clip, &item_notes])
         .separator()
-        .items(&[&item_shot, &item_desk, &item_collage, &item_new, &item_mon, &item_set])
+        .items(&[&item_shot, &item_desk, &item_collage, &item_new, &item_mon, &item_hover, &item_set])
         .separator()
         .items(&[&item_upd, &item_restart, &item_quit])
         .build()
@@ -2751,6 +2845,19 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "togglemon" => {
                 let active = !native::toggle_paused();
                 let _ = app.emit("ui:monitor", active);
+            }
+            // Same switch as "Drop on top-edge hover" in settings; hotkeys
+            // and the tray still work.
+            "togglehover" => {
+                let s = {
+                    let mut s = SETTINGS.lock().unwrap();
+                    s.hover_enabled = !s.hover_enabled;
+                    s.clone()
+                };
+                let _ = save_settings(app, &s);
+                apply_settings_to_state(&s);
+                apply_tray_lang(app, &s);
+                let _ = app.emit("settings:hover", s.hover_enabled);
             }
             "shot" => {
                 let a = app.clone();

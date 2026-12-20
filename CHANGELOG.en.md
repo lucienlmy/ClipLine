@@ -2,6 +2,21 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.18.0 · 2026-12-20
+
+### 🎐 Top edge: new "Slide" trigger
+- With a maximised browser the tabs and the close button sit right on the top edge, so a short pause on the way to closing a tab used to drop the line. In Settings → Invoke → "Trigger" you can now choose **Slide**: after touching the top edge, **slide along it** for a stretch (either way) to drop the line. Merely touching or resting on the edge does nothing.
+- Where the slide starts picks the line: the left part drops the clipboard line, the right part the notes line (the flip key still swaps them). The start has to be inside the trigger span; the slide itself may run into the corners.
+- Slide distance: 10 / 20 / 30 / 40 / 50 % of the screen width, 20 % by default. It is measured from the start, so sliding back takes it back; leaving the edge mid-slide cancels — touch the edge again to start over.
+- While sliding, a thin line in the accent colour runs along the very top of the screen from the start to the pointer, with a tick ahead: the line drops when you reach the tick. A plain touch of the edge shows nothing, and the line never gets in the way of the tabs underneath.
+- The default is still "Dwell", so nothing changes unless you switch.
+
+### 🖥️ Not over full screen
+- While a full-screen video, game or slide show is in front, touching the top edge no longer drops the line. A maximised window is not full screen and still triggers. Turn it off in Settings → Invoke → "Not over full screen" (on by default).
+
+### ⏸️ "Pause top-edge summon" in the tray
+- The tray menu has a new "Pause top-edge summon": checked, hovering the top edge does nothing until you click it again. It is the same switch as "Drop on top-edge hover" in settings. Hotkeys and the tray still work, and so does catching files dragged to the top.
+
 ## v1.17.0 · 2026-12-20
 
 ### 🔳 QR code results in a small window
