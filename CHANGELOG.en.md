@@ -2,6 +2,23 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.19.0 · 2026-12-21
+
+### 🎨 Icons in the right-click menus
+- Every line in the menus of clipboard cards, notes and date stacks now starts with a small line icon. It turns to your accent colour under the pointer; deletes are red.
+- A divider before "Favourite" and "Pin to desktop" makes long menus easier to scan. The order is unchanged.
+- A menu opened near the right edge of the screen is placed by its real width, so labels are no longer cut off.
+
+### 💾 Save as
+- A new "**Save as…**" sits above "Save to Desktop". It opens the system dialog, where you choose the folder, name and format.
+- **Pictures**: PNG / JPEG / BMP.
+- **Text, links, colours**: text file (.txt) / Markdown (.md) / all files. With "All files" you can type any extension, e.g. save a piece of code as `.py` or `.js`.
+- **Notes** have it too: Markdown keeps the original; the text file drops marks such as `**` and `#` and writes to-dos as ☐ / ☑; the web page (.html) keeps the layout and colour and carries the attached pictures inside — double-click to view, or open it in Word, or print it.
+- Suggested name: a note's title, a link's remark or site, otherwise the first line. Whether .txt or .md comes first follows "Text cards & notes dragged to a folder become" in settings.
+
+### 🔧 Other
+- Pinned pictures and collages saved as JPEG have better quality; transparent parts of a pinned picture now come out white instead of black.
+
 ## v1.18.0 · 2026-12-20
 
 ### 🎐 Top edge: new "Slide" trigger

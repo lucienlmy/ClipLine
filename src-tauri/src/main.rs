@@ -768,19 +768,159 @@ async fn pin_export(
     let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
-    let ext = dest
-        .extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
-    let res = if ext == "jpg" || ext == "jpeg" {
-        image::DynamicImage::ImageRgba8(img)
-            .to_rgb8()
-            .save_with_format(&dest, image::ImageFormat::Jpeg)
-    } else {
-        img.save_with_format(&dest, image::ImageFormat::Png)
-    };
-    res.map_err(|e| format!("保存失败：{e}"))?;
+    write_image(img, &dest)?;
     Ok(Some(dest.to_string_lossy().to_string()))
+}
+
+fn ext_of(p: &std::path::Path) -> String {
+    p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
+}
+
+/// Write a picture in the format of its extension: JPEG and BMP on white
+/// (neither shows transparency reliably), everything else as PNG.
+fn write_image(img: image::RgbaImage, dest: &std::path::Path) -> Result<(), String> {
+    let flat = |img: &image::RgbaImage| {
+        let mut rgb = image::RgbImage::new(img.width(), img.height());
+        for (x, y, p) in img.enumerate_pixels() {
+            let a = p[3] as u32;
+            let mix = |c: u8| ((c as u32 * a + 255 * (255 - a)) / 255) as u8;
+            rgb.put_pixel(x, y, image::Rgb([mix(p[0]), mix(p[1]), mix(p[2])]));
+        }
+        rgb
+    };
+    let res = match ext_of(dest).as_str() {
+        "jpg" | "jpeg" => std::fs::File::create(dest).map_err(image::ImageError::IoError).and_then(|f| {
+            let mut w = std::io::BufWriter::new(f);
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut w, 92).encode_image(&flat(&img))?;
+            std::io::Write::flush(&mut w).map_err(image::ImageError::IoError)
+        }),
+        "bmp" => flat(&img).save_with_format(dest, image::ImageFormat::Bmp),
+        _ => img.save_with_format(dest, image::ImageFormat::Png),
+    };
+    res.map_err(|e| format!("保存失败：{e}"))
+}
+
+/// "Save as…" on a picture card: PNG / JPEG / BMP by the chosen extension.
+/// None = cancelled.
+#[tauri::command]
+async fn save_image_as(app: AppHandle, path: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let src = std::path::PathBuf::from(&path);
+    if !src.is_file() {
+        return Err("图片文件已不在".into());
+    }
+    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| format!("ClipLine-{}", now_ms()));
+    let mut b = app
+        .dialog()
+        .file()
+        .set_file_name(format!("{stem}.png"))
+        .add_filter("PNG", &["png"])
+        .add_filter("JPEG", &["jpg", "jpeg"])
+        .add_filter("BMP", &["bmp"]);
+    if let Some(w) = app.get_webview_window("line") {
+        b = b.set_parent(&w);
+    }
+    let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    // Over the card's own file: nothing to do (copying would empty it).
+    let same = matches!((src.canonicalize(), dest.canonicalize()), (Ok(a), Ok(b)) if a == b);
+    if !same {
+        if ext_of(&dest) == ext_of(&src) {
+            std::fs::copy(&src, &dest).map_err(|e| format!("保存失败：{e}"))?;
+        } else {
+            let img = image::open(&src).map_err(|e| format!("读取图片失败：{e}"))?.to_rgba8();
+            write_image(img, &dest)?;
+        }
+    }
+    Ok(Some(dest.to_string_lossy().to_string()))
+}
+
+/// One format offered by `save_text_as`, with the text to write for it.
+#[derive(serde::Deserialize)]
+struct TextKind {
+    ext: String,
+    label: String,
+    text: String,
+}
+
+/// "Save as…" on a text card or a note. The first of `kinds` is the default;
+/// `all` labels an extra "all files" entry, where any extension can be typed
+/// (code: .py, .js…) and `raw` is written. `images` go into the web page in
+/// place of src="clipline-att:N" (MD.page). None = cancelled.
+#[tauri::command]
+async fn save_text_as(
+    app: AppHandle,
+    name: String,
+    raw: String,
+    kinds: Vec<TextKind>,
+    all: String,
+    images: Vec<String>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let first = kinds.first().ok_or("没有可用的格式")?;
+    let mut b = app.dialog().file().set_file_name(format!("{}.{}", drag_file_stem(&name), first.ext));
+    for k in &kinds {
+        b = b.add_filter(&k.label, &[k.ext.as_str()]);
+    }
+    b = b.add_filter(&all, &["*"]);
+    if let Some(w) = app.get_webview_window("line") {
+        b = b.set_parent(&w);
+    }
+    let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let ext = match ext_of(&dest).as_str() {
+        "htm" => "html".to_string(),
+        "markdown" => "md".to_string(),
+        e => e.to_string(),
+    };
+    let mut text = kinds.into_iter().find(|k| k.ext == ext).map(|k| k.text).unwrap_or(raw);
+    if ext == "html" {
+        text = embed_images(text, &images);
+    }
+    std::fs::write(&dest, text_bytes(&text, &ext)).map_err(|e| format!("保存失败：{e}"))?;
+    Ok(Some(dest.to_string_lossy().to_string()))
+}
+
+/// Pictures as data URLs; one whose file is gone is left out of the page.
+fn embed_images(mut html: String, images: &[String]) -> String {
+    use base64::Engine;
+    for (i, p) in images.iter().enumerate() {
+        let tag = format!("<img src=\"clipline-att:{i}\" alt=\"\">");
+        let with = match std::fs::read(p) {
+            Ok(b) => {
+                let mime = match ext_of(std::path::Path::new(p)).as_str() {
+                    "jpg" | "jpeg" => "image/jpeg",
+                    "bmp" => "image/bmp",
+                    "gif" => "image/gif",
+                    "webp" => "image/webp",
+                    _ => "image/png",
+                };
+                format!("<img src=\"data:{mime};base64,{}\" alt=\"\">", base64::engine::general_purpose::STANDARD.encode(b))
+            }
+            Err(_) => String::new(),
+        };
+        html = html.replacen(&tag, &with, 1);
+    }
+    html
+}
+
+/// UTF-8. Windows line ends for documents and Windows scripts, plain \n for
+/// the rest (a .sh with \r\n doesn't run). A BOM only where old Notepad,
+/// Excel or PowerShell 5 would otherwise guess the wrong encoding.
+fn text_bytes(text: &str, ext: &str) -> Vec<u8> {
+    let lf = text.replace("\r\n", "\n");
+    let body = match ext {
+        "txt" | "md" | "csv" | "bat" | "cmd" | "ps1" | "ini" | "" => lf.replace('\n', "\r\n"),
+        _ => lf,
+    };
+    let mut out = Vec::with_capacity(body.len() + 3);
+    if matches!(ext, "txt" | "csv" | "ps1") {
+        out.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
+    }
+    out.extend_from_slice(body.as_bytes());
+    out
 }
 
 #[tauri::command]
@@ -1547,25 +1687,10 @@ async fn save_collage(app: AppHandle, data: String, action: String) -> Result<Op
         let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
             return Ok(None);
         };
-        let ext = dest.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
         let d2 = dest.clone();
-        tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-            let res = if ext == "jpg" || ext == "jpeg" {
-                // JPEG has no transparency: lay the picture on white.
-                let mut rgb = image::RgbImage::new(w, h);
-                for (x, y, p) in img.enumerate_pixels() {
-                    let a = p[3] as u32;
-                    let mix = |c: u8| ((c as u32 * a + 255 * (255 - a)) / 255) as u8;
-                    rgb.put_pixel(x, y, image::Rgb([mix(p[0]), mix(p[1]), mix(p[2])]));
-                }
-                rgb.save_with_format(&d2, image::ImageFormat::Jpeg)
-            } else {
-                img.save_with_format(&d2, image::ImageFormat::Png)
-            };
-            res.map_err(|e| format!("保存失败：{e}"))
-        })
-        .await
-        .map_err(|e| e.to_string())??;
+        tauri::async_runtime::spawn_blocking(move || write_image(img, &d2))
+            .await
+            .map_err(|e| e.to_string())??;
         return Ok(Some(dest.to_string_lossy().to_string()));
     }
     let item = tauri::async_runtime::spawn_blocking(move || native::save_rgba_card(img))
@@ -3020,6 +3145,8 @@ fn main() {
             open_path,
             reveal_path,
             save_to_desktop,
+            save_image_as,
+            save_text_as,
             get_settings,
             update_settings,
             save_state,

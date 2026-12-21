@@ -78,9 +78,10 @@ function sheetOpen() {
    Alt+Tab) with an overlay still open — give the screen back until they
    return to the line. */
 let tallOn = false, away = false;
+let dialogOpen = false; // a "Save as" dialog is up: the line stays where it is
 /* Keep the line from auto-rolling-up while a menu / overlay is open. */
 function refreshModal() {
-  const open = picks.size > 0 || sheetOpen() || !$("settings").hidden;
+  const open = dialogOpen || picks.size > 0 || sheetOpen() || !$("settings").hidden;
   invoke("set_modal", { on: open }).catch(() => {});
   if (!sheetOpen()) away = false;
   const tall = sheetOpen() && !away && !stage.classList.contains("up");
@@ -114,14 +115,14 @@ const I18N = {
     basketTip: "收纳袋：已完成的便签", bagCap: "已完成", basketTitle: "已完成的便签", basketEmpty: "收纳袋是空的。\n便签上点 ✕（或「整理」）后，完成的便签会放进这里，按月统计。", monthDone: "本月完成 ", statN: "{n} 张", statK: "{k} 项", putBack: "↩ 放回绳上", delOne: "删除", clearBasket: "清空收纳袋", clearAsk: "确认清空？", keepDays: "保留 {n} 天", keepForever: "永久保留", keepTip: "点击修改收纳袋的保留天数", keepPick: "保留：", keepForeverOpt: "永久", keepPurge: "清理 {n} 张？", keepSet: "已改为保留 {n} 天", keepSetForever: "已改为永久保留", keepPurged: "，清理了 {n} 张", copyNote: "复制内容", toBasket: "已放进收纳袋", toBasketN: "已把 {n} 张放进收纳袋", restored: "已放回绳上", doneOn: "{d} 完成",
     takeNote: "完成，放进收纳袋", deleteNote: "删除（不进收纳袋）", deletedNote: "已删除", noteTidyTip: "把待办全部打勾的便签放进收纳袋", confirmDone: "钉住的便签，确认放进收纳袋？",
     all: "全部", text: "文字", link: "链接", color: "颜色", image: "图片", file: "文件",
-    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "✎ 标注", ocr: "文 识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
+    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
     emptyClip: "绳上还空着 — 复制点什么试试",
     emptyNotes: "绳上还没有便签 — 点上方的 + 写一张",
     plus: "新建便签", gear: "设置", prev: "上一屏", next: "下一屏", pinOnly: "只看收藏（钉住）的卡片",
     take: "取下", preview: "预览", edit: "编辑", confirmTake: "确认取下钉住的卡？", dragSort: "按住夹子左右拖动排序", dragSortPull: "按住夹子：左右拖动排序，往下拉钉到桌面", dragPull: "按住夹子往下拉，钉到桌面", pullPin: "松手钉到桌面", deskPin: "钉到桌面", deskOn: "已钉在桌面", deskShow: "显示桌面上的这张", deskNo: "文件卡不能钉到桌面", deskFail: "钉到桌面失败: ", takeDelete: "取下（删除原文件）", confirmTrash: "将 {n} 个原文件移到回收站，并从绳上取下？", toTrash: "移到回收站", trashed: "已移到回收站", trashFail: "删除失败: ",
     copy: "复制", copyImg: "复制图片", copyPath: "复制文件地址",
     pin: "收藏（钉住）", unpin: "取消收藏", favOn: "已收藏，不会被自动清理", favOff: "已取消收藏", noFav: "还没有收藏：鼠标移到卡片上，点右下角 ☆", reveal: "在资源管理器中显示", openIt: "打开",
-    openLink: "在浏览器打开", saveDesktop: "保存到桌面", toNote: "转为便签", toTodo: "生成待办", todoChip: "待办", todoChipTip: "像是一条通知 · 点一下生成待办便签", todoMade: "认出 {n} 项待办", todoAt: "，{when} 提醒", todoNoDue: "，没找到还没过的截止时间", todoNone: "没认出要做的事，已按原文打开", pasteTodo: "这段像是通知：{n} 项待办", pasteTodoGo: "转成待办",
+    openLink: "在浏览器打开", saveAs: "另存为…", saveAsFail: "另存为失败：", savedAs: "已保存：{n}", ftText: "文本文件", ftNote: "文本文件（去掉 Markdown 符号）", ftMd: "Markdown", ftHtml: "网页（含附图）", ftAll: "所有文件", saveDesktop: "保存到桌面", toNote: "转为便签", toTodo: "生成待办", todoChip: "待办", todoChipTip: "像是一条通知 · 点一下生成待办便签", todoMade: "认出 {n} 项待办", todoAt: "，{when} 提醒", todoNoDue: "，没找到还没过的截止时间", todoNone: "没认出要做的事，已按原文打开", pasteTodo: "这段像是通知：{n} 项待办", pasteTodoGo: "转成待办",
     editorPh: "写点什么…\n第一行是标题，支持 Markdown（**粗体**、# 标题、- 列表）\n点上方 ☑ 或输入 - [ ] 加待办，卡片上点方框打勾",
     nextPage: "下一屏", shotLabel: "截图", blankNote: "（空白便签）", todoProg: "待办完成进度",
     moreLines: "还有 {n} 行", moreTip: "滚轮查看其余内容 · 单击打开阅读视图", readEdit: "✎ 编辑", readEditTip: "编辑这张便签（也可以双击便签）", readHint: "Esc 或点空白处关闭 · 双击便签直接编辑",
@@ -149,7 +150,7 @@ const I18N = {
       ["收起", "鼠标移开、点绳外空白、再按一次快捷键，或 Esc。"],
       ["单击卡片", "复制到剪贴板。"],
       ["双击卡片", "粘贴回你刚才的应用（文字自动 Ctrl+V；图片为复制）。"],
-      ["右键卡片", "复制、盯住、在资源管理器显示、保存到桌面、打开、转为便签等。"],
+      ["右键卡片", "复制、盯住、在资源管理器显示、另存为、保存到桌面、打开、转为便签等。"],
       ["便签", "点绳中上方 + 新建；第一行为标题；支持 Markdown；☑ 按钮或 - [ ] 加待办，卡上点方框打勾；页脚 🔔 设提醒。"],
       ["截图", "按 PrintScreen 或 Win+Shift+S 截图会进剪贴板，自动挂上绳。"],
     ],
@@ -160,14 +161,14 @@ const I18N = {
     catNew: "＋ New category", catManage: "Manage categories…", catTitle: "Note categories", catNamePh: "New category name", catAdd: "Add", catDel: "Delete", catDelAsk: "Sure?", catFull: "All colours are in use — delete a category to add another", catHint: "Rename in the box; deleting a category keeps its notes (they become uncategorised)", catNotes: "{n}", catPick: "Pick a colour",
     basketTip: "Done bag: finished notes", bagCap: "DONE", basketTitle: "Finished notes", basketEmpty: "The bag is empty.\nClick ✕ on a note (or Tidy) and finished notes go in here, counted by month.", monthDone: "This month: ", statN: "{n} notes", statK: "{k} items", putBack: "↩ Put back", delOne: "Delete", clearBasket: "Empty the bag", clearAsk: "Sure?", keepDays: "Kept {n} days", keepForever: "Kept forever", keepTip: "Click to change how long the bag keeps notes", keepPick: "Keep:", keepForeverOpt: "Forever", keepPurge: "Remove {n}?", keepSet: "Now kept {n} days", keepSetForever: "Now kept forever", keepPurged: "; removed {n}", copyNote: "Copy text", toBasket: "Put in the bag", toBasketN: "Put {n} in the bag", restored: "Put back on the line", doneOn: "Done {d}",
     takeNote: "Done — into the bag", deleteNote: "Delete (skip the bag)", deletedNote: "Deleted", noteTidyTip: "Put notes whose to-dos are all ticked into the bag", confirmDone: "Pinned note — put it in the bag?",
-    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "✎ Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
+    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
     emptyClip: "The line is empty — copy something",
     emptyNotes: "No notes yet — click + above to write one",
     plus: "New note", gear: "Settings", prev: "Previous", next: "Next", pinOnly: "Favourites (pinned) only",
     take: "Remove", preview: "Preview", edit: "Edit", confirmTake: "Remove pinned card?", dragSort: "Hold the clip and slide to reorder", dragSortPull: "Hold the clip: slide to reorder, pull down to pin it to the desktop", dragPull: "Hold the clip and pull down to pin it to the desktop", pullPin: "Let go to pin to the desktop", deskPin: "Pin to desktop", deskOn: "Pinned to the desktop", deskShow: "Show it on the desktop", deskNo: "File cards can't be pinned to the desktop", deskFail: "Couldn't pin: ", takeDelete: "Remove & delete original", confirmTrash: "Move {n} original file(s) to the Recycle Bin and take the card down?", toTrash: "Move to Recycle Bin", trashed: "Moved to Recycle Bin", trashFail: "Delete failed: ",
     copy: "Copy", copyImg: "Copy image", copyPath: "Copy file path",
     pin: "Favourite (pin)", unpin: "Remove favourite", favOn: "Favourited — kept from auto-cleanup", favOff: "Removed from favourites", noFav: "No favourites yet: hover a card and click ☆ at the bottom right", reveal: "Show in Explorer", openIt: "Open",
-    openLink: "Open in browser", saveDesktop: "Save to Desktop", toNote: "Turn into note", toTodo: "Make to-dos", todoChip: "To-do", todoChipTip: "Looks like a notice · click to make a to-do note", todoMade: "Found {n} to-do(s)", todoAt: ", reminder {when}", todoNoDue: ", no upcoming deadline found", todoNone: "No to-dos recognised — opened as is", pasteTodo: "Looks like a notice: {n} to-do(s)", pasteTodoGo: "Make to-dos",
+    openLink: "Open in browser", saveAs: "Save as…", saveAsFail: "Couldn't save: ", savedAs: "Saved: {n}", ftText: "Text file", ftNote: "Text file (without Markdown marks)", ftMd: "Markdown", ftHtml: "Web page (with pictures)", ftAll: "All files", saveDesktop: "Save to Desktop", toNote: "Turn into note", toTodo: "Make to-dos", todoChip: "To-do", todoChipTip: "Looks like a notice · click to make a to-do note", todoMade: "Found {n} to-do(s)", todoAt: ", reminder {when}", todoNoDue: ", no upcoming deadline found", todoNone: "No to-dos recognised — opened as is", pasteTodo: "Looks like a notice: {n} to-do(s)", pasteTodoGo: "Make to-dos",
     editorPh: "Write something…\nFirst line is the title; Markdown works (**bold**, # heading, - list)\nClick ☑ above or type - [ ] for a to-do, then tick it on the card",
     nextPage: "Next", shotLabel: "Snip", blankNote: "(Blank note)", todoProg: "To-dos done",
     moreLines: "{n} more lines", moreTip: "Scroll for the rest · click to open the reading view", readEdit: "✎ Edit", readEditTip: "Edit this note (or double-click the note)", readHint: "Esc or click outside to close · double-click a note to edit it",
@@ -195,7 +196,7 @@ const I18N = {
       ["Roll up", "Move away, click off the line, press the hotkey again, or Esc."],
       ["Click card", "Copies to the clipboard."],
       ["Double-click", "Pastes into your previous app (text auto Ctrl+V; image = copy)."],
-      ["Right-click", "Copy, pin, show in Explorer, save to Desktop, open, turn into note…"],
+      ["Right-click", "Copy, pin, show in Explorer, save as, save to Desktop, open, turn into note…"],
       ["Notes", "Click + to add; first line is the title; Markdown works; ☑ or - [ ] adds a to-do you tick on the card; 🔔 sets a reminder."],
       ["Screenshots", "PrintScreen or Win+Shift+S goes to the clipboard and hangs automatically."],
     ],
@@ -539,11 +540,10 @@ function buildGroupCard(g) {
   card.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     const ctx = $("ctx"); ctx.innerHTML = ""; ctx.classList.remove("remind", "tp"); ctx.onkeydown = null;
-    const add = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { hideCtx(); fn(); }; ctx.appendChild(b); };
-    add(t("groupOpen"), () => openGroup(g, card));
-    if (!g.fav) { add(t("takeAll"), () => removeItems(g.items.slice(), t("tookN"))); ctx.lastChild.style.color = "#c0392b"; }
+    ctx.appendChild(menuItem("layers", t("groupOpen"), () => openGroup(g, card)));
+    if (!g.fav) ctx.appendChild(menuItem("take", t("takeAll"), () => removeItems(g.items.slice(), t("tookN")), true));
     ctx.hidden = false; refreshModal();
-    ctx.style.left = Math.min(e.clientX, window.innerWidth - 170) + "px";
+    ctx.style.left = ctxX(e.clientX) + "px";
     ctx.style.top = ctxY(e.clientY, ctx.offsetHeight || 80, 0) + "px";
   });
   return card;
@@ -1675,12 +1675,9 @@ function flash(card) {
 }
 function confirmRemove(e, item, isNote) {
   const ctx = $("ctx"); ctx.innerHTML = ""; ctx.classList.remove("remind", "tp"); ctx.onkeydown = null;
-  const b = document.createElement("button");
-  b.textContent = t("confirmTake"); b.style.color = "#c0392b";
-  b.onclick = () => { hideCtx(); removeItem(item, isNote); };
-  ctx.appendChild(b);
+  ctx.appendChild(menuItem(isNote ? "bag" : "take", t("confirmTake"), () => removeItem(item, isNote), true));
   ctx.hidden = false; refreshModal();
-  ctx.style.left = Math.min(e.clientX, window.innerWidth - 150) + "px";
+  ctx.style.left = ctxX(e.clientX) + "px";
   ctx.style.top = ctxY(e.clientY, ctx.offsetHeight || 60, 0) + "px";
 }
 // "取下（删除原文件）": confirm, move the original files to the Recycle Bin,
@@ -1692,15 +1689,11 @@ function confirmTrash(e, item) {
   tip.textContent = t("confirmTrash").replace("{n}", n);
   tip.style.cssText = "padding:8px 12px 4px;font-size:12px;color:#6b6862;max-width:240px;";
   ctx.appendChild(tip);
-  const b = document.createElement("button");
-  b.textContent = t("toTrash"); b.style.color = "#c0392b";
-  b.onclick = () => {
-    hideCtx();
+  ctx.appendChild(menuItem("trash", t("toTrash"), () => {
     invoke("trash_files", { paths: item.files || [] })
       .then(() => { state.clips = state.clips.filter((c) => c.id !== item.id); save(); render(); toast(t("trashed")); })
       .catch((err) => toast(t("trashFail") + err));
-  };
-  ctx.appendChild(b);
+  }, true));
   ctx.hidden = false; refreshModal();
   const h = ctx.offsetHeight || 80;
   ctx.style.left = Math.min(e.clientX, window.innerWidth - 250) + "px";
@@ -1713,70 +1706,112 @@ function removeItem(item, isNote) {
 }
 
 /* ---------- context menu ---------- */
+/* One menu line: icon (icons.js) + label. Clicking closes the menu first. */
+function menuItem(icon, label, fn, danger) {
+  const b = document.createElement("button"); b.className = danger ? "mi danger" : "mi";
+  b.innerHTML = ICONS.icon(icon);
+  const s = document.createElement("span"); s.textContent = label; b.appendChild(s);
+  b.onclick = () => { hideCtx(); fn(); };
+  return b;
+}
+/* Left edge for a menu opened at x, kept inside the window (call once shown). */
+function ctxX(x) { return Math.max(4, Math.min(x, window.innerWidth - ($("ctx").offsetWidth || 180) - 4)); }
 function showCtx(e, item, isNote) {
   e.preventDefault();
   const ctx = $("ctx"); ctx.innerHTML = ""; ctx.classList.remove("remind", "tp"); ctx.onkeydown = null;
-  const add = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { hideCtx(); fn(); }; ctx.appendChild(b); };
+  const add = (icon, label, fn, danger) => ctx.appendChild(menuItem(icon, label, fn, danger));
   const sep = () => { const s = document.createElement("div"); s.className = "sep"; ctx.appendChild(s); };
 
   if (!isNote) {
     const imgP = imagePathOf(item);
     if (imgP) {
       const sel = pickedItems();
-      if (sel.length > 1 && picks.has(item.id)) add(t("collageN").replace("{n}", sel.length), () => openCollage(sel));
-      else add(t("collage"), () => openCollage([item]));
-      add(t("annotate"), () => invoke("annotate_image", { path: imgP, w: item.w || null, h: item.h || null }).catch((e) => toast(String(e))));
-      add(t("ocr"), () => runOcr(imgP));
-      add(t("qrRead"), () => invoke("qr_to_line", { path: imgP }).catch((e) => toast(t("qrFail") + e)));
+      if (sel.length > 1 && picks.has(item.id)) add("collage", t("collageN").replace("{n}", sel.length), () => openCollage(sel));
+      else add("collage", t("collage"), () => openCollage([item]));
+      add("annotate", t("annotate"), () => invoke("annotate_image", { path: imgP, w: item.w || null, h: item.h || null }).catch((e) => toast(String(e))));
+      add("ocr", t("ocr"), () => runOcr(imgP));
+      add("qr", t("qrRead"), () => invoke("qr_to_line", { path: imgP }).catch((e) => toast(t("qrFail") + e)));
       sep();
     }
     if (item.vis === "image") {
-      add(t("copyImg"), () => invoke("copy_image", { path: item.path }).catch(()=>{}));
-      add(t("openIt"), () => invoke("open_path", { path: item.path }).catch(()=>{}));
-      add(t("reveal"), () => invoke("reveal_path", { path: item.path }).catch(()=>{}));
-      add(t("copyPath"), () => { invoke("copy_text", { text: item.path || "" }).catch(()=>{}); toast(t("copied")); });
-      add(t("saveDesktop"), () => saveDesktop(item));
+      add("copy", t("copyImg"), () => invoke("copy_image", { path: item.path }).catch(()=>{}));
+      add("open", t("openIt"), () => invoke("open_path", { path: item.path }).catch(()=>{}));
+      add("folder", t("reveal"), () => invoke("reveal_path", { path: item.path }).catch(()=>{}));
+      add("path", t("copyPath"), () => { invoke("copy_text", { text: item.path || "" }).catch(()=>{}); toast(t("copied")); });
+      add("saveAs", t("saveAs"), () => saveAs(item, false));
+      add("desktop", t("saveDesktop"), () => saveDesktop(item));
     } else if (item.vis === "file") {
       const f0 = (item.files || [])[0] || "";
-      add(t("copy"), () => invoke("copy_files", { paths: item.files || [] }).catch(()=>{}));
-      add(t("openIt"), () => { if (f0) invoke("open_path", { path: f0 }).catch(()=>{}); });
-      add(t("reveal"), () => { if (f0) invoke("reveal_path", { path: f0 }).catch(()=>{}); });
-      add(t("copyPath"), () => { invoke("copy_text", { text: (item.files || []).join("\n") }).catch(()=>{}); toast(t("copied")); });
+      add("copy", t("copy"), () => invoke("copy_files", { paths: item.files || [] }).catch(()=>{}));
+      add("open", t("openIt"), () => { if (f0) invoke("open_path", { path: f0 }).catch(()=>{}); });
+      add("folder", t("reveal"), () => { if (f0) invoke("reveal_path", { path: f0 }).catch(()=>{}); });
+      add("path", t("copyPath"), () => { invoke("copy_text", { text: (item.files || []).join("\n") }).catch(()=>{}); toast(t("copied")); });
     } else {
-      add(t("copy"), () => invoke("copy_text", { text: item.text || "" }).catch(()=>{}));
-      add(t("pasteBack"), () => invoke("paste_text", { text: item.text || "" }).catch(()=>{}));
-      add(t("editText"), () => openClipEditor(item));
+      add("copy", t("copy"), () => invoke("copy_text", { text: item.text || "" }).catch(()=>{}));
+      add("paste", t("pasteBack"), () => invoke("paste_text", { text: item.text || "" }).catch(()=>{}));
+      add("edit", t("editText"), () => openClipEditor(item));
       if (item.vis === "link") {
-        add(t("openLink"), () => invoke("open_url", { url: normUrl(item.text) }).catch(()=>{}));
-        add(item.note ? t("editNote") : t("addNote"), () => openClipEditor(item, true));
+        add("globe", t("openLink"), () => invoke("open_url", { url: normUrl(item.text) }).catch(()=>{}));
+        add("remark", item.note ? t("editNote") : t("addNote"), () => openClipEditor(item, true));
       }
-      add(t("toNote"), () => convertToNote(item));
-      if (item.vis === "text" || item.vis === "code") add(t("toTodo"), () => noticeToNote(item));
-      add(t("saveDesktop"), () => saveDesktop(item));
+      add("note", t("toNote"), () => convertToNote(item));
+      if (item.vis === "text" || item.vis === "code") add("todo", t("toTodo"), () => noticeToNote(item));
+      add("saveAs", t("saveAs"), () => saveAs(item, false));
+      add("desktop", t("saveDesktop"), () => saveDesktop(item));
     }
   }
   if (isNote) {
-    add(t("copyNote"), () => { invoke("copy_text", { text: item.body || "" }).then(() => toast(t("copied"))).catch((err) => toast(String(err))); });
-    add(t("pasteBack"), () => invoke("paste_text", { text: item.body || "" }).catch(()=>{}));
+    add("copy", t("copyNote"), () => { invoke("copy_text", { text: item.body || "" }).then(() => toast(t("copied"))).catch((err) => toast(String(err))); });
+    add("paste", t("pasteBack"), () => invoke("paste_text", { text: item.body || "" }).catch(()=>{}));
+    add("saveAs", t("saveAs"), () => saveAs(item, true));
   }
-  add(item.pinned ? t("unpin") : t("pin"), () => { item.pinned = !item.pinned; save(); render(); });
-  if (canDesk(item, isNote)) add(isNote && onDesk(item.id) ? t("deskShow") : t("deskPin"), () => pinToDesk(item, isNote, false));
   sep();
-  add(isNote ? t("takeNote") : t("take"), () => removeItem(item, isNote));
-  if (isNote) { add(t("deleteNote"), () => deleteNotes([item])); ctx.lastChild.style.color = "#c0392b"; }
-  if (!isNote && item.vis === "file" && (item.files || []).length) {
-    add(t("takeDelete"), () => confirmTrash(e, item));
-    ctx.lastChild.style.color = "#c0392b";
-  }
+  add(item.pinned ? "starOff" : "star", item.pinned ? t("unpin") : t("pin"), () => { item.pinned = !item.pinned; save(); render(); });
+  if (canDesk(item, isNote)) add("pin", isNote && onDesk(item.id) ? t("deskShow") : t("deskPin"), () => pinToDesk(item, isNote, false));
+  sep();
+  add(isNote ? "bag" : "take", isNote ? t("takeNote") : t("take"), () => removeItem(item, isNote));
+  if (isNote) add("trash", t("deleteNote"), () => deleteNotes([item]), true);
+  if (!isNote && item.vis === "file" && (item.files || []).length) add("trash", t("takeDelete"), () => confirmTrash(e, item), true);
 
   ctx.hidden = false; refreshModal();
-  const w = 170, h = ctx.offsetHeight || 160;
-  ctx.style.left = Math.min(e.clientX, window.innerWidth - w) + "px";
+  const h = ctx.offsetHeight || 160;
+  ctx.style.left = ctxX(e.clientX) + "px";
   ctx.style.top = ctxY(e.clientY, h, 0) + "px";
 }
 function hideCtx() { const c = $("ctx"); c.hidden = true; c.classList.remove("remind", "tp"); c.onkeydown = null; refreshModal(); }
 function normUrl(u) { u = (u || "").trim(); return /^https?:\/\//i.test(u) ? u : "http://" + u; }
 
+/* "Save as…": the system dialog picks folder, name and format. Rust writes
+ * the version that belongs to the chosen extension; any other extension gets
+ * the original text (`raw`). Pictures: save_image_as re-encodes. */
+async function saveAs(item, isNote) {
+  if (dialogOpen) return;
+  dialogOpen = true; refreshModal();
+  let done, hold = 0; // keep the line down long enough to read the message
+  try {
+    if (!isNote && item.vis === "image") done = await invoke("save_image_as", { path: item.path || "" });
+    else {
+      const raw = (isNote ? item.body : item.text) || "";
+      const kinds = [
+        { ext: "txt", label: t(isNote ? "ftNote" : "ftText"), text: isNote ? MD.text(raw) : raw },
+        { ext: "md", label: t("ftMd"), text: raw },
+      ];
+      if (cfg.text_drag_ext === "md") kinds.reverse();
+      let images = [];
+      if (isNote) {
+        images = noteAtt(item).map((a) => a.path);
+        kinds.push({ ext: "html", label: t("ftHtml"), text: MD.page(raw, { lang: LANG, bg: tintOf(item.tint).bg, imgs: images.length }) });
+      }
+      // The file name: a note's title; a link's remark or its site; else the first line.
+      let name = raw;
+      if (isNote) name = MD.plain(MD.titleOf(raw).text);
+      else if (item.vis === "link") name = (item.note || "").trim() || raw.trim().replace(/^https?:\/\//i, "").split(/[/?#]/)[0];
+      done = await invoke("save_text_as", { name, raw, kinds, all: t("ftAll"), images });
+    }
+    if (done) { toast(t("savedAs").replace("{n}", String(done).split(/[\\/]/).pop())); hold = 1500; }
+  } catch (err) { toast(t("saveAsFail") + err); hold = 1800; }
+  setTimeout(() => { dialogOpen = false; refreshModal(); }, hold);
+}
 function saveDesktop(item) {
   const kind = item.vis === "image" ? "image" : "text";
   invoke("save_to_desktop", { kind, text: item.text || "", path: item.path || "" })

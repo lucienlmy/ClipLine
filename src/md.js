@@ -118,6 +118,59 @@
       .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1$2");
   }
 
+  /* Markdown -> a readable text file ("Save as… .txt"): marks go, structure
+   * stays — to-dos become ☐ / ☑, links keep their address, code is untouched. */
+  function text(src) {
+    const out = [];
+    let fence = false;
+    String(src || "").replace(/\r/g, "").split("\n").forEach((l) => {
+      if (/^\s*```/.test(l)) { fence = !fence; return; }
+      if (fence) { out.push(l); return; }
+      const tk = task(l);
+      if (tk) { out.push(" ".repeat(tk.indent) + (tk.done ? "☑ " : "☐ ") + bare(tk.text)); return; }
+      out.push(bare(l.replace(/^\s*#{1,6}\s+/, "").replace(/^(\s*)>\s?/, "$1").replace(/^(\s*)[*+]\s+/, "$1- ")));
+    });
+    return out.join("\n");
+  }
+  function bare(s) {
+    const keep = [];
+    const hold = (x) => "\u0001" + (keep.push(x) - 1) + "\u0002";
+    s = s.replace(/`([^`]+)`/g, (_, c) => hold(c));
+    s = s.replace(/\[([^\]\n]+)\]\(\s*([^)\s]+)\s*\)/g, (_, txt, url) => (txt === url ? "" : txt + " ") + hold(txt === url ? url : "(" + url + ")"));
+    s = s.replace(/\b(?:https?:\/\/|www\.)[^\s<>"'，。；、）)]+/gi, (u) => hold(u));
+    s = s.replace(/\*\*(?=\S)(.+?)\*\*/g, "$1").replace(/(^|[^\w])__(?=\S)(.+?)__(?=[^\w]|$)/g, "$1$2").replace(/~~(?=\S)(.+?)~~/g, "$1");
+    s = s.replace(/(^|[^*\w])\*(?=[^\s*])(.+?)\*(?!\*)/g, "$1$2").replace(/(^|[^\w])_(?=[^\s_])(.+?)_(?=[^\w]|$)/g, "$1$2");
+    return s.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[+i]);
+  }
+
+  /* A note as one self-contained web page ("Save as… .html"). `imgs` = how
+   * many pictures hang on it: Rust puts the files in place of
+   * src="clipline-att:N" (note text is escaped, so it can't contain that). */
+  const PAGE_CSS = "body{margin:0;background:#f3f1ec;color:#2b2a27;font:15px/1.75 'Segoe UI','Microsoft YaHei',system-ui,sans-serif}"
+    + "main{max-width:760px;margin:32px auto;padding:30px 38px;background:var(--bg,#fff);border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.08);word-break:break-word}"
+    + "h1{font-size:1.5em;line-height:1.4;margin:0 0 .6em}.md-h{font-weight:650;margin:.7em 0 .2em}.md-h1{font-size:1.25em}.md-h2{font-size:1.12em}"
+    + ".md-li{display:flex;gap:8px;align-items:flex-start}.md-dot,.md-num{flex:none;opacity:.7;min-width:10px}.md-tx{min-width:0}"
+    + ".box{flex:none;box-sizing:border-box;width:16px;height:16px;margin-top:5px;border:1.5px solid currentColor;border-radius:4px;opacity:.7;font-size:11px;line-height:13px;text-align:center}"
+    + ".done .md-tx{opacity:.5;text-decoration:line-through}.md-quote{border-left:3px solid rgba(0,0,0,.18);padding-left:10px;opacity:.85}"
+    + ".md-hr{border-top:1px solid rgba(0,0,0,.15);margin:12px 0}.md-gap{height:10px}.md-pre{margin:6px 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.06);font:13px/1.55 Consolas,monospace;white-space:pre-wrap}"
+    + "code{font:.92em Consolas,monospace;background:rgba(0,0,0,.07);padding:0 4px;border-radius:4px}a{color:#a9512f}img{display:block;max-width:100%;margin:14px 0 0;border-radius:8px}"
+    + "@media print{body{background:#fff}main{margin:0;padding:0;max-width:none;background:none;box-shadow:none}}";
+  function page(src, opts) {
+    opts = opts || {};
+    const tl = titleOf(src), head = tl.index >= 0 && !task(String(src).split("\n")[tl.index]);
+    const body = render(src, { from: head ? tl.index + 1 : 0 })
+      .replace(/<a class="md-a" data-href="([^"]*)"(?: title="[^"]*")?>/g, (_, u) => {
+        const href = /^www\./i.test(u) ? "http://" + u : u;
+        return /^(https?:|mailto:)/i.test(href) ? `<a href="${href}">` : "<a>";
+      })
+      .replace(/ data-idx="\d+"/g, "");
+    let imgs = "";
+    for (let i = 0; i < (opts.imgs || 0); i++) imgs += `<img src="clipline-att:${i}" alt="">\n`;
+    return `<!DOCTYPE html>\n<html lang="${opts.lang === "en" ? "en" : "zh-CN"}">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n`
+      + `<title>${esc(plain(tl.text) || "ClipLine")}</title>\n<style>${PAGE_CSS}</style>\n</head>\n<body>\n<main style="--bg:${esc(opts.bg || "#fff")}">\n`
+      + (head ? `<h1>${inline(tl.text).replace(/<\/?a\b[^>]*>/g, "")}</h1>\n` : "") + body.replace(/<\/div>(?=<div class="md-)/g, "</div>\n") + "\n" + imgs + "</main>\n</body>\n</html>\n";
+  }
+
   /* CHANGELOG.md → [{ version: "1.7.0", date: "2026-11-04", body: "…" }], in
    * file order (newest first). Each release starts with "## v1.7.0 · date";
    * anything before the first one is the file's own preamble. */
@@ -132,5 +185,5 @@
     return out.map((r) => ({ version: r.version, date: r.date, body: r.lines.join("\n").trim() }));
   }
 
-  g.MD = { esc, inline, render, titleOf, plainLine, task, progress, toggle, plain, releases };
+  g.MD = { esc, inline, render, titleOf, plainLine, task, progress, toggle, plain, text, page, releases };
 })(window);

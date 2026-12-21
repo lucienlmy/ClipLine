@@ -299,7 +299,14 @@ html, body {
 #ctx[hidden] { display: none; }
 #ctx button { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 7px 12px; font-size: calc(13px * var(--fs, 1)); white-space: nowrap; border-radius: 6px; cursor: pointer; color: var(--ink); }
 #ctx button:hover { background: rgba(0,0,0,0.07); }
-#ctx .sep { height: 1px; background: rgba(0,0,0,0.08); margin: 4px 6px; }
+#ctx .sep { height: 1px; background: rgba(0,0,0,0.08); margin: 4px 8px; }
+/* lines with an icon (menuItem) */
+#ctx button.mi { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 10px; line-height: 1.45; }
+#ctx .mi-ico { flex: none; width: calc(16px * var(--fs, 1)); height: calc(16px * var(--fs, 1)); color: var(--ink-soft); }
+#ctx button.mi:hover { background: rgba(0,0,0,0.055); }
+#ctx button.mi:hover .mi-ico { color: var(--clay-deep, var(--clay)); }
+#ctx button.mi.danger, #ctx button.mi.danger .mi-ico { color: #c0392b; }
+#ctx button.mi.danger:hover { background: rgba(192,57,43,0.08); }
 
 .empty { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); color: var(--ink-soft); font-size: 13px; }
 
