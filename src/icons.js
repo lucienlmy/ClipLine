@@ -34,6 +34,20 @@
     trash: '<path d="M2.7 4.2h10.6M6 4V2.9a.9.9 0 0 1 .9-.9h2.2a.9.9 0 0 1 .9.9V4M4 4.4l.6 8.4A1.3 1.3 0 0 0 5.9 14h4.2a1.3 1.3 0 0 0 1.3-1.2L12 4.4M6.7 7v4M9.3 7v4"/>',
     // stacks, categories
     layers: '<path d="M8 2.2 14 5.3 8 8.4 2 5.3Z"/><path d="M2.3 8.2 8 11.1l5.7-2.9M2.3 11 8 13.9 13.7 11"/>',
+    // tray menu (also rendered to bitmaps by tools/make_menu_icons.py)
+    clipboard: '<rect x="3" y="3.2" width="10" height="10.8" rx="1.4"/><rect x="5.5" y="1.8" width="5" height="2.6" rx="0.9"/><path d="M5.6 8h4.8M5.6 10.6h3.2"/>',
+    shot: '<path d="M2 5V3.2A1.2 1.2 0 0 1 3.2 2H5M11 2h1.8A1.2 1.2 0 0 1 14 3.2V5M14 11v1.8a1.2 1.2 0 0 1-1.2 1.2H11M5 14H3.2A1.2 1.2 0 0 1 2 12.8V11"/><path d="M8 5.4v5.2M5.4 8h5.2"/>',
+    monitor: '<rect x="2" y="2.6" width="12" height="8.6" rx="1.3"/><path d="M8 11.2v2.6M5.3 13.9h5.4"/>',
+    notePlus: '<path d="M13.5 8.2V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v8.6a1.2 1.2 0 0 0 1.2 1.2h4.6"/><path d="M5.2 5.5h5.6M5.2 8h2.8M12 10v4.2M9.9 12.1h4.2"/>',
+    pause: '<circle cx="8" cy="8" r="6"/><path d="M6.6 5.8v4.4M9.4 5.8v4.4"/>',
+    play: '<circle cx="8" cy="8" r="6"/><path d="M6.8 5.6v4.8L10.6 8Z"/>',
+    edge: '<path d="M2 2.6h12M8 5.2v7.6M5.3 10.1 8 12.8l2.7-2.7"/>',
+    edgeOff: '<path d="M2 2.6h12M8 5.2v2.3M8 10.5v2.3M5.3 10.1 8 12.8l2.7-2.7M3.5 13.5l9-9"/>',
+    gear: '<path d="M6.33 3.55L6.63 1.85L9.37 1.85L9.67 3.55A4.75 4.75 0 0 1 11.01 4.33L12.64 3.74L14.01 6.12L12.69 7.23A4.75 4.75 0 0 1 12.69 8.77L14.01 9.88L12.64 12.26L11.01 11.67A4.75 4.75 0 0 1 9.67 12.45L9.37 14.15L6.63 14.15L6.33 12.45A4.75 4.75 0 0 1 4.99 11.67L3.36 12.26L1.99 9.88L3.31 8.77A4.75 4.75 0 0 1 3.31 7.23L1.99 6.12L3.36 3.74L4.99 4.33A4.75 4.75 0 0 1 6.33 3.55Z"/><circle cx="8" cy="8" r="1.9"/>',
+    download: '<path d="M8 2v7.6M5 6.8 8 9.8l3-3"/><path d="M2.5 10.6v1.7a1.4 1.4 0 0 0 1.4 1.4h8.2a1.4 1.4 0 0 0 1.4-1.4v-1.7"/>',
+    restart: '<path d="M13.2 8A5.2 5.2 0 1 1 11.4 4.1"/><path d="M12.1 1.7v2.9H9.2"/>',
+    power: '<path d="M8 2v5.4"/><path d="M4.6 4.3a5.2 5.2 0 1 0 6.8 0"/>',
+    database: '<ellipse cx="8" cy="3.8" rx="5.3" ry="1.9"/><path d="M2.7 3.8v8.4c0 1 2.4 1.9 5.3 1.9s5.3-.9 5.3-1.9V3.8M2.7 8c0 1 2.4 1.9 5.3 1.9s5.3-.9 5.3-1.9"/>',
   };
   const icon = (n) => `<svg class="mi-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
   g.ICONS = { icon, names: Object.keys(P) };

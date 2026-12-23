@@ -5,6 +5,7 @@ mod edge;
 mod native;
 mod privacy;
 mod shot;
+mod theme;
 mod update;
 mod winx;
 
@@ -14,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::MenuBuilder;
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
 use tauri_plugin_autostart::ManagerExt as _;
@@ -1029,8 +1030,10 @@ fn drag_file_stem(text: &str) -> String {
 }
 
 #[tauri::command]
-fn toggle_monitor() -> bool {
-    !native::toggle_paused()
+fn toggle_monitor(app: AppHandle) -> bool {
+    let active = !native::toggle_paused();
+    refresh_tray(&app);
+    active
 }
 
 #[tauri::command]
@@ -2912,30 +2915,89 @@ fn tray_is_en(s: &Settings) -> bool {
     }
 }
 
+/// Tray-menu icons: one 16 px strip per theme from tools/make_menu_icons.py,
+/// in the order of that script's NAMES (keep the two lists in step).
+const TRAY_ICON_NAMES: [&str; 14] = [
+    "clipboard", "note", "shot", "monitor", "collage", "notePlus", "pause", "play",
+    "edge", "edgeOff", "gear", "download", "restart", "power",
+];
+
+static MENU_STRIPS: Lazy<Mutex<HashMap<bool, image::RgbaImage>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+/// The theme the tray menu was last built for (to rebuild when it changes).
+static MENU_DARK: AtomicBool = AtomicBool::new(false);
+
+fn menu_icon(dark: bool, name: &str) -> Option<tauri::image::Image<'static>> {
+    let idx = TRAY_ICON_NAMES.iter().position(|n| *n == name)? as u32;
+    let mut strips = MENU_STRIPS.lock().ok()?;
+    if !strips.contains_key(&dark) {
+        let bytes: &[u8] = if dark {
+            include_bytes!("../icons/menu/menu-dark.png")
+        } else {
+            include_bytes!("../icons/menu/menu-light.png")
+        };
+        let img = image::load_from_memory(bytes).ok()?.to_rgba8();
+        strips.insert(dark, img);
+    }
+    let strip = strips.get(&dark)?;
+    let sz = strip.height();
+    if (idx + 1) * sz > strip.width() {
+        return None;
+    }
+    let tile = image::imageops::crop_imm(strip, idx * sz, 0, sz, sz).to_image();
+    Some(tauri::image::Image::new_owned(tile.into_raw(), sz, sz))
+}
+
 fn tray_menu(app: &AppHandle, en: bool) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::IconMenuItemBuilder;
     let l = |zh: &'static str, e: &'static str| if en { e } else { zh };
-    let item_clip = MenuItemBuilder::with_id("clip", l("剪贴板绳", "Clipboard")).build(app)?;
-    let item_notes = MenuItemBuilder::with_id("notes", l("便签绳", "Notes")).build(app)?;
-    let item_new = MenuItemBuilder::with_id("newnote", l("新建便签", "New note")).build(app)?;
-    let item_mon = MenuItemBuilder::with_id("togglemon", l("暂停 / 恢复监控", "Pause / resume monitoring")).build(app)?;
-    let hover_paused = !SETTINGS.lock().unwrap().hover_enabled;
-    let item_hover = tauri::menu::CheckMenuItemBuilder::with_id("togglehover", l("暂停顶边呼出", "Pause top-edge summon"))
-        .checked(hover_paused)
-        .build(app)?;
-    let item_set = MenuItemBuilder::with_id("settings", l("设置", "Settings")).build(app)?;
-    let item_shot = MenuItemBuilder::with_id("shot", l("截图上绳", "Screenshot")).build(app)?;
-    let item_desk = MenuItemBuilder::with_id("shotdesk", l("截取整个桌面", "Capture the whole desktop")).build(app)?;
-    let item_collage = MenuItemBuilder::with_id("collage", l("拼图", "Collage")).build(app)?;
-    let item_upd = MenuItemBuilder::with_id("update", l("检查更新", "Check for updates")).build(app)?;
-    let item_restart = MenuItemBuilder::with_id("restart", l("重启", "Restart")).build(app)?;
-    let item_quit = MenuItemBuilder::with_id("quit", l("退出", "Quit")).build(app)?;
+    let dark = theme::apps_dark();
+    MENU_DARK.store(dark, Ordering::Relaxed);
+    let item = |id: &str, text: &str, icon: &str| {
+        let mut b = IconMenuItemBuilder::with_id(id, text);
+        if let Some(img) = menu_icon(dark, icon) {
+            b = b.icon(img);
+        }
+        b.build(app)
+    };
+    // The two switches say what clicking them does now, with a matching
+    // icon (a native check mark would take the icon's place).
+    let mon_paused = native::paused();
+    let hover_on = SETTINGS.lock().unwrap().hover_enabled;
+    let item_clip = item("clip", l("剪贴板绳", "Clipboard"), "clipboard")?;
+    let item_notes = item("notes", l("便签绳", "Notes"), "note")?;
+    let item_shot = item("shot", l("截图上绳", "Screenshot"), "shot")?;
+    let item_desk = item("shotdesk", l("截取整个桌面", "Capture the whole desktop"), "monitor")?;
+    let item_collage = item("collage", l("拼图", "Collage"), "collage")?;
+    let item_new = item("newnote", l("新建便签", "New note"), "notePlus")?;
+    let item_mon = if mon_paused {
+        item("togglemon", l("恢复监控剪贴板", "Resume clipboard monitoring"), "play")?
+    } else {
+        item("togglemon", l("暂停监控剪贴板", "Pause clipboard monitoring"), "pause")?
+    };
+    let item_hover = if hover_on {
+        item("togglehover", l("暂停顶边呼出", "Pause top-edge summon"), "edgeOff")?
+    } else {
+        item("togglehover", l("恢复顶边呼出", "Resume top-edge summon"), "edge")?
+    };
+    let item_set = item("settings", l("设置", "Settings"), "gear")?;
+    let item_upd = item("update", l("检查更新", "Check for updates"), "download")?;
+    let item_restart = item("restart", l("重启", "Restart"), "restart")?;
+    let item_quit = item("quit", l("退出", "Quit"), "power")?;
     MenuBuilder::new(app)
         .items(&[&item_clip, &item_notes])
         .separator()
-        .items(&[&item_shot, &item_desk, &item_collage, &item_new, &item_mon, &item_hover, &item_set])
+        .items(&[&item_shot, &item_desk, &item_collage, &item_new])
+        .separator()
+        .items(&[&item_mon, &item_hover, &item_set])
         .separator()
         .items(&[&item_upd, &item_restart, &item_quit])
         .build()
+}
+
+/// Rebuild the tray menu (a switch flipped, the language or theme changed).
+fn refresh_tray(app: &AppHandle) {
+    let s = SETTINGS.lock().unwrap().clone();
+    apply_tray_lang(app, &s);
 }
 
 fn tray_tooltip(en: bool) -> &'static str {
@@ -2970,6 +3032,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "togglemon" => {
                 let active = !native::toggle_paused();
                 let _ = app.emit("ui:monitor", active);
+                refresh_tray(app);
             }
             // Same switch as "Drop on top-edge hover" in settings; hotkeys
             // and the tray still work.
@@ -3018,13 +3081,20 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "quit" => quit_app(app),
             _ => {}
         })
-        .on_tray_icon_event(|_tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                ..
-            } = event
-            {
-                toggle_deck(Deck::Clipboard);
+        .on_tray_icon_event(|tray, event| {
+            match event {
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    ..
+                } => toggle_deck(Deck::Clipboard),
+                // The system theme changed since the menu was built: redraw
+                // its icons in the matching ink before it is opened.
+                TrayIconEvent::Enter { .. } => {
+                    if theme::apps_dark() != MENU_DARK.load(Ordering::Relaxed) {
+                        refresh_tray(tray.app_handle());
+                    }
+                }
+                _ => {}
             }
         });
 
@@ -3198,6 +3268,7 @@ fn main() {
             *SETTINGS.lock().unwrap() = settings.clone();
 
             setup_geometry(&handle);
+            theme::allow_dark_menus();
             build_tray(&handle)?;
 
             if apply_hotkeys(&handle, &settings.hotkey_clip, &settings.hotkey_notes, &settings.hotkey_shot, &settings.hotkey_collage).is_err() {
