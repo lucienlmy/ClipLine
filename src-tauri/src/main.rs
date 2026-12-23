@@ -94,7 +94,15 @@ struct Settings {
     // "Search it" (QR window)
     search_engine: String, // baidu | bing | google | custom
     search_url: String,    // custom: a web address with {q} where the words go
+    // Other file managers whose file drags the top edge catches (besides
+    // Explorer); exe names, one per line (src/winx.rs `point_is_file_source_xy`)
+    drag_apps: String,
+    // Where cards, notes, pictures and the WebView cache live; empty = the
+    // default under %APPDATA% / %LOCALAPPDATA% (src/datadir.rs)
+    data_dir: String,
 }
+
+pub const DEFAULT_DRAG_APPS: &str = "arke.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
 
 impl Default for Settings {
     fn default() -> Self {
@@ -145,6 +153,8 @@ impl Default for Settings {
             clip_ignore_apps: String::new(),
             search_engine: "baidu".into(),
             search_url: String::new(),
+            drag_apps: DEFAULT_DRAG_APPS.into(),
+            data_dir: String::new(),
         }
     }
 }
@@ -450,6 +460,7 @@ fn apply_settings_to_state(s: &Settings) {
     st.line_display = s.line_display.clone();
     drop(st);
     privacy::set_rules(s.clip_skip_secret, &s.clip_ignore_apps);
+    winx::set_drag_apps(&s.drag_apps);
 }
 
 // ---------------------------------------------------------------------------
@@ -2731,11 +2742,13 @@ fn start_cursor_thread() {
             if !dropped && hang && x >= ha && x < hb && y <= top + 2 {
                 if let Some((dx, dy, age)) = winx::left_drag_info() {
                     let travelled = (dx - x).abs() + (dy - y).abs();
-                    // Only drags that began in Explorer / on the desktop.
+                    // Only drags that began in a file manager: Explorer / the
+                    // desktop, or one listed in the `drag_apps` setting (a
+                    // window dragged by its title bar must not drop the line).
                     let from_explorer = match origin {
                         Some((ox, oy, v)) if ox == dx && oy == dy => v,
                         _ => {
-                            let v = winx::point_is_explorer_xy(dx, dy);
+                            let v = winx::point_is_file_source_xy(dx, dy);
                             origin = Some((dx, dy, v));
                             v
                         }
@@ -2769,8 +2782,9 @@ fn start_cursor_thread() {
                 match winx::left_drag_info() {
                     None => winx::dlog(&format!("top edge at ({x},{y}): left button not seen as held")),
                     Some((dx, dy, age)) => winx::dlog(&format!(
-                        "top edge at ({x},{y}): no catch yet — drag from ({dx},{dy}) explorer={} age={age}ms",
-                        winx::point_is_explorer_xy(dx, dy)
+                        "top edge at ({x},{y}): no catch yet — drag from ({dx},{dy}) app={} file-manager={} age={age}ms",
+                        winx::app_at_xy(dx, dy),
+                        winx::point_is_file_source_xy(dx, dy)
                     )),
                 }
             }

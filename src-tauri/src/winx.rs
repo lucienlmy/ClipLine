@@ -74,8 +74,13 @@ mod imp {
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::UI::Shell::{
-        ILCreateFromPathW, ILFree, SHCreateShellItemArrayFromIDLists, BHID_DataObject,
+        ILCombine, ILCreateFromPathW, ILFree, SHCreateShellItemArrayFromIDLists,
+        SHGetPathFromIDListEx, BHID_DataObject, GPFIDL_DEFAULT,
     };
+    use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+    use windows::Win32::System::DataExchange::RegisterClipboardFormatW;
+    use windows::Win32::System::Memory::GlobalSize;
+    use windows::core::w;
     use windows::core::PCWSTR;
     use windows::Win32::System::SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS};
     use windows::Win32::UI::Shell::SHCreateStdEnumFmtEtc;
@@ -216,14 +221,17 @@ mod imp {
     }
 
     unsafe fn process_is_explorer(h: HWND) -> bool {
+        process_name(h).as_deref() == Some("explorer")
+    }
+
+    /// The window's process, as a lower-case exe name without ".exe".
+    unsafe fn process_name(h: HWND) -> Option<String> {
         let mut pid = 0u32;
         GetWindowThreadProcessId(h, Some(&mut pid));
         if pid == 0 {
-            return false;
+            return None;
         }
-        let Ok(ph) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-            return false;
-        };
+        let ph = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut buf = [0u16; 520];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(
@@ -235,11 +243,49 @@ mod imp {
         .is_ok();
         let _ = CloseHandle(ph);
         if !ok {
-            return false;
+            return None;
         }
-        String::from_utf16_lossy(&buf[..len as usize])
-            .to_ascii_lowercase()
-            .ends_with("\\explorer.exe")
+        let full = String::from_utf16_lossy(&buf[..len as usize]).to_ascii_lowercase();
+        let file = full.rsplit('\\').next().unwrap_or(&full).to_string();
+        Some(file.strip_suffix(".exe").map(str::to_string).unwrap_or(file))
+    }
+
+    /// Other file managers whose file drags the top edge catches too
+    /// (setting `drag_apps`, one exe name per line, ".exe" optional).
+    static DRAG_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+    pub fn set_drag_apps(text: &str) {
+        let v: Vec<String> = text
+            .lines()
+            .map(|l| l.trim().to_ascii_lowercase())
+            .map(|l| l.strip_suffix(".exe").map(str::to_string).unwrap_or(l))
+            .filter(|l| !l.is_empty())
+            .collect();
+        if let Ok(mut g) = DRAG_APPS.lock() {
+            *g = v;
+        }
+    }
+
+    /// The exe name (lower case, no ".exe") of the top-level window at a
+    /// screen point; for the diagnostics log and the catch check.
+    pub fn app_at_xy(x: i32, y: i32) -> String {
+        unsafe {
+            let h = WindowFromPoint(POINT { x, y });
+            if h.0.is_null() {
+                return String::new();
+            }
+            process_name(GetAncestor(h, GA_ROOT)).unwrap_or_default()
+        }
+    }
+
+    /// Did a drag that began at this point start in a file manager the top
+    /// edge should catch: Explorer / the desktop, or one in `drag_apps`?
+    pub fn point_is_file_source_xy(x: i32, y: i32) -> bool {
+        if point_is_explorer_xy(x, y) {
+            return true;
+        }
+        let name = app_at_xy(x, y);
+        !name.is_empty() && DRAG_APPS.lock().map(|g| g.iter().any(|a| *a == name)).unwrap_or(false)
     }
 
     /// The same shell data object Explorer itself produces for a file —
@@ -478,7 +524,9 @@ mod imp {
             tymed: TYMED_HGLOBAL.0 as u32,
         };
         let Ok(mut med) = obj.GetData(&fmt) else {
-            return Vec::new();
+            // Some file managers offer only the shell's item list (no
+            // CF_HDROP): turn those items into paths.
+            return read_idlist(obj);
         };
         let h = HDROP(med.u.hGlobal.0);
         let n = DragQueryFileW(h, 0xFFFF_FFFF, None);
@@ -490,6 +538,71 @@ mod imp {
             out.push(String::from_utf16_lossy(&buf[..got.min(len)]));
         }
         ReleaseStgMedium(&mut med);
+        out
+    }
+
+    /// Paths from "Shell IDList Array" (a CIDA: count, offsets, then the
+    /// parent folder's ID list followed by each item's, relative to it).
+    unsafe fn read_idlist(obj: &IDataObject) -> Vec<String> {
+        let cf = RegisterClipboardFormatW(w!("Shell IDList Array"));
+        if cf == 0 {
+            return Vec::new();
+        }
+        let fmt = FORMATETC {
+            cfFormat: cf as u16,
+            ptd: std::ptr::null_mut(),
+            dwAspect: DVASPECT_CONTENT.0,
+            lindex: -1,
+            tymed: TYMED_HGLOBAL.0 as u32,
+        };
+        let Ok(mut med) = obj.GetData(&fmt) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        let hg = med.u.hGlobal;
+        let base = GlobalLock(hg) as *const u8;
+        if !base.is_null() {
+            let size = GlobalSize(hg);
+            let rd = |off: usize| -> Option<u32> {
+                if off + 4 > size {
+                    None
+                } else {
+                    Some(std::ptr::read_unaligned(base.add(off) as *const u32))
+                }
+            };
+            if let Some(n) = rd(0) {
+                let n = n.min(4096) as usize;
+                let parent_off = rd(4).unwrap_or(0) as usize;
+                if parent_off > 0 && parent_off < size {
+                    let parent = base.add(parent_off) as *const ITEMIDLIST;
+                    for i in 0..n {
+                        let Some(off) = rd(8 + i * 4) else { break };
+                        let off = off as usize;
+                        if off == 0 || off >= size {
+                            continue;
+                        }
+                        let child = base.add(off) as *const ITEMIDLIST;
+                        let full = ILCombine(Some(parent), Some(child));
+                        if full.is_null() {
+                            continue;
+                        }
+                        let mut buf = [0u16; 1024];
+                        if SHGetPathFromIDListEx(full, &mut buf, GPFIDL_DEFAULT).as_bool() {
+                            let len = buf.iter().position(|&c| c == 0).unwrap_or(0);
+                            if len > 0 {
+                                out.push(String::from_utf16_lossy(&buf[..len]));
+                            }
+                        }
+                        ILFree(Some(full));
+                    }
+                }
+            }
+            let _ = GlobalUnlock(hg);
+        }
+        ReleaseStgMedium(&mut med);
+        if !out.is_empty() {
+            dlog(&format!("drop: {} path(s) from the shell item list", out.len()));
+        }
         out
     }
 
@@ -760,6 +873,13 @@ mod imp {
     }
     pub fn drag_text(_text: &str, _file: &PathBuf) -> Result<bool, String> {
         Err("text drag is only available on Windows".into())
+    }
+    pub fn set_drag_apps(_text: &str) {}
+    pub fn app_at_xy(_x: i32, _y: i32) -> String {
+        String::new()
+    }
+    pub fn point_is_file_source_xy(_x: i32, _y: i32) -> bool {
+        false
     }
     pub fn point_is_explorer_xy(_x: i32, _y: i32) -> bool {
         false
