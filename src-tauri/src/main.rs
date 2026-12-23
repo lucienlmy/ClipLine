@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod datadir;
 mod display;
 mod edge;
 mod native;
@@ -100,6 +101,9 @@ struct Settings {
     // Where cards, notes, pictures and the WebView cache live; empty = the
     // default under %APPDATA% / %LOCALAPPDATA% (src/datadir.rs)
     data_dir: String,
+    // After a move: the root the data came from, kept as a backup until the
+    // user sends it to the recycle bin (empty = nothing left behind).
+    old_data_dir: String,
 }
 
 pub const DEFAULT_DRAG_APPS: &str = "arke.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
@@ -155,6 +159,7 @@ impl Default for Settings {
             search_url: String::new(),
             drag_apps: DEFAULT_DRAG_APPS.into(),
             data_dir: String::new(),
+            old_data_dir: String::new(),
         }
     }
 }
@@ -1155,6 +1160,15 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     // not overwrite it with a stale copy.
     s.skipped_version = SETTINGS.lock().unwrap().skipped_version.clone();
     s.seen_version = SETTINGS.lock().unwrap().seen_version.clone();
+    // Changed only by moving the data (move_data_dir), never by a plain save.
+    s.data_dir = SETTINGS.lock().unwrap().data_dir.clone();
+    s.old_data_dir = SETTINGS.lock().unwrap().old_data_dir.clone();
+    commit_settings(&app, s)
+}
+
+/// Save settings and apply them (hotkeys, tray, autostart…).
+fn commit_settings(app: &AppHandle, s: Settings) -> Result<String, String> {
+    let app = app.clone();
     // Persist FIRST so a hotkey/autostart hiccup can never lose the user's
     // settings (theme, watched folders, etc.).
     save_settings(&app, &s)?;
@@ -1178,16 +1192,27 @@ async fn list_apps() -> Vec<(String, String)> {
     privacy::running_apps()
 }
 
+// data.json writes. While data is being moved or restored, writes are held
+// in memory (the newest wins) so nothing lands in the folder being copied.
+static STATE_IO: Mutex<()> = Mutex::new(());
+static STATE_FROZEN: AtomicBool = AtomicBool::new(false);
+static STATE_HELD: Mutex<Option<String>> = Mutex::new(None);
+
 #[tauri::command]
 async fn save_state(app: AppHandle, data: String) -> Result<(), String> {
-    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let _io = STATE_IO.lock().unwrap_or_else(|e| e.into_inner());
+    if STATE_FROZEN.load(Ordering::Relaxed) {
+        *STATE_HELD.lock().unwrap() = Some(data);
+        return Ok(());
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).ok();
     std::fs::write(dir.join("data.json"), data).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn load_state(app: AppHandle) -> String {
-    if let Ok(dir) = app.path().app_config_dir() {
+    if let Ok(dir) = app.path().app_data_dir() {
         if let Ok(s) = std::fs::read_to_string(dir.join("data.json")) {
             return s;
         }
@@ -3120,8 +3145,394 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// Data location, moving, backups (src/datadir.rs)
+// ---------------------------------------------------------------------------
+
+/// A data folder set in settings that could not be opened at startup.
+static DATA_MISSING: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+fn data_en() -> bool {
+    tray_is_en(&SETTINGS.lock().unwrap().clone())
+}
+
+/// A yes / no question in a native box over the settings window.
+fn ask(app: &AppHandle, text: &str, ok_zh: &str, ok_en: &str) -> bool {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    let en = data_en();
+    let mut b = app
+        .dialog()
+        .message(text)
+        .title("ClipLine")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            (if en { ok_en } else { ok_zh }).to_string(),
+            (if en { "Cancel" } else { "取消" }).to_string(),
+        ));
+    if let Some(w) = app.get_webview_window("settings") {
+        b = b.parent(&w);
+    }
+    b.blocking_show()
+}
+
+/// Have the line window write data.json now, then hold every later write in
+/// memory until `thaw_state` (or the restart).
+async fn freeze_state(app: &AppHandle) {
+    let _ = app.emit_to("line", "data:flush", ());
+    tokio_sleep(600).await;
+    let _io = STATE_IO.lock().unwrap_or_else(|e| e.into_inner());
+    STATE_FROZEN.store(true, Ordering::Relaxed);
+}
+
+/// Undo `freeze_state` after a failure: write what was held back.
+fn thaw_state(app: &AppHandle) {
+    let _io = STATE_IO.lock().unwrap_or_else(|e| e.into_inner());
+    STATE_FROZEN.store(false, Ordering::Relaxed);
+    if let (Some(data), Ok(dir)) = (STATE_HELD.lock().unwrap().take(), app.path().app_data_dir()) {
+        let _ = std::fs::write(dir.join("data.json"), data);
+    }
+}
+
+fn restart_soon(app: &AppHandle) {
+    let a = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio_sleep(400).await;
+        a.restart();
+    });
+}
+
+#[derive(Serialize)]
+struct DataInfo {
+    current: String,
+    custom: bool,
+    size: u64,
+    old: String,
+    old_size: u64,
+    missing: String,
+}
+
+#[tauri::command]
+async fn data_info(app: AppHandle) -> Result<DataInfo, String> {
+    let cur = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let s = SETTINGS.lock().unwrap().clone();
+    let old = s.old_data_dir.trim().to_string();
+    let old_size = if old.is_empty() { 0 } else { datadir::items_size(std::path::Path::new(&old)) };
+    Ok(DataInfo {
+        current: cur.to_string_lossy().to_string(),
+        custom: !s.data_dir.trim().is_empty() && DATA_MISSING.lock().unwrap().is_none(),
+        size: datadir::items_size(&cur),
+        old,
+        old_size,
+        missing: DATA_MISSING.lock().unwrap().as_ref().map(|p| p.to_string_lossy().to_string()).unwrap_or_default(),
+    })
+}
+
+/// Move the data to `<dest>\ClipLine` (or back to the default folder when
+/// `dest` is empty) and restart. The old copy stays until `trash_old_data`.
+#[tauri::command]
+async fn move_data_dir(app: AppHandle, dest: String) -> Result<bool, String> {
+    let en = data_en();
+    let cur = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let default = datadir::default_config_dir().ok_or("no %APPDATA%")?;
+    let dest = dest.trim().to_string();
+    let to_default = dest.is_empty();
+    let target = if to_default {
+        default.clone()
+    } else {
+        let d = std::path::PathBuf::from(&dest);
+        if !d.is_absolute() {
+            return Err(if en { "Pick a folder on a drive.".into() } else { "请选一个磁盘上的文件夹。".into() });
+        }
+        let named = d.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case("ClipLine")).unwrap_or(false);
+        if named { d } else { d.join("ClipLine") }
+    };
+    if datadir::within(&target, &cur) && datadir::within(&cur, &target) {
+        return Err(if en { "The data is already there.".into() } else { "数据已经在这个位置了。".into() });
+    }
+    if datadir::within(&target, &cur) || datadir::within(&cur, &target) {
+        return Err(if en {
+            "Pick a folder outside the current data folder.".into()
+        } else {
+            "请选当前数据文件夹以外的位置。".into()
+        });
+    }
+    // Someone else's data (or an older copy we did not leave behind) is not
+    // overwritten; our own backup copy may be.
+    let old_ours = SETTINGS.lock().unwrap().old_data_dir.clone();
+    let is_our_backup = !old_ours.is_empty() && datadir::within(&target, std::path::Path::new(&old_ours)) && datadir::within(std::path::Path::new(&old_ours), &target);
+    if target.join("data.json").exists() && !is_our_backup {
+        return Err(if en {
+            format!("{} already holds ClipLine data. Pick an empty folder, or restore that copy from a backup.", target.display())
+        } else {
+            format!("{} 里已经有一份 ClipLine 数据。请选一个空文件夹；要用那份数据，请用「从备份恢复」。", target.display())
+        });
+    }
+    datadir::writable(&target).map_err(|e| if en { format!("Can't write to {}: {e}", target.display()) } else { format!("无法写入 {}：{e}", target.display()) })?;
+    let size = datadir::items_size(&cur);
+    let mb = (size as f64 / 1048576.0).max(0.1);
+    let q = if en {
+        format!("Move the cards, notes and pictures ({mb:.1} MB) to\n{}\n\nClipLine restarts afterwards. The old copy stays where it was until you send it to the recycle bin in Settings.", target.display())
+    } else {
+        format!("把卡片、便签和图片（{mb:.1} MB）搬到\n{}\n\n搬完 ClipLine 会自动重启。旧位置的那份先留着，确认没问题后可以在设置里移到回收站。", target.display())
+    };
+    let a = app.clone();
+    let yes = tauri::async_runtime::spawn_blocking(move || ask(&a, &q, "搬过去", "Move")).await.unwrap_or(false);
+    if !yes {
+        return Ok(false);
+    }
+    freeze_state(&app).await;
+    let res = (|| -> Result<(), String> {
+        datadir::copy_items(&cur, &target)?;
+        let data = STATE_HELD.lock().unwrap().take().or_else(|| std::fs::read_to_string(cur.join("data.json")).ok());
+        if let Some(d) = data {
+            std::fs::write(target.join("data.json"), datadir::rewrite_paths(&d, &cur, &target)).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    })();
+    if let Err(e) = res {
+        thaw_state(&app);
+        winx::dlog(&format!("[data] move to {} failed: {e}", target.display()));
+        return Err(if en { format!("Moving failed, nothing changed: {e}") } else { format!("搬家失败，数据没有改动：{e}") });
+    }
+    let mut s = SETTINGS.lock().unwrap().clone();
+    s.data_dir = if to_default { String::new() } else { target.to_string_lossy().to_string() };
+    s.old_data_dir = cur.to_string_lossy().to_string();
+    save_settings(&app, &s)?;
+    *SETTINGS.lock().unwrap() = s;
+    winx::dlog(&format!("[data] moved {} -> {}", cur.display(), target.display()));
+    restart_soon(&app);
+    Ok(true)
+}
+
+/// Send the copy left behind by a move to the recycle bin.
+#[tauri::command]
+async fn trash_old_data(app: AppHandle) -> Result<bool, String> {
+    let en = data_en();
+    let cur = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let old = SETTINGS.lock().unwrap().old_data_dir.trim().to_string();
+    if old.is_empty() {
+        return Ok(false);
+    }
+    let oldp = std::path::PathBuf::from(&old);
+    if datadir::within(&cur, &oldp) || datadir::within(&oldp, &cur) {
+        return Err("refusing to remove the folder in use".into());
+    }
+    let q = if en {
+        format!("Send the old copy of the cards, notes and pictures in\n{}\nto the recycle bin?", oldp.display())
+    } else {
+        format!("把旧位置的卡片、便签和图片\n{}\n移到回收站？", oldp.display())
+    };
+    let a = app.clone();
+    let yes = tauri::async_runtime::spawn_blocking(move || ask(&a, &q, "移到回收站", "Recycle")).await.unwrap_or(false);
+    if !yes {
+        return Ok(false);
+    }
+    let default = datadir::default_config_dir();
+    let local = if default.as_ref().map(|d| datadir::within(&oldp, d) && datadir::within(d, &oldp)).unwrap_or(false) {
+        datadir::default_local_dir()
+    } else {
+        None
+    };
+    datadir::trash_items(&oldp, local.as_deref())?;
+    let mut s = SETTINGS.lock().unwrap().clone();
+    s.old_data_dir = String::new();
+    save_settings(&app, &s)?;
+    *SETTINGS.lock().unwrap() = s;
+    Ok(true)
+}
+
+/// Settings as a file (without the machine's own folders and update state).
+fn portable_settings(s: &Settings) -> serde_json::Value {
+    let mut v = serde_json::to_value(s).unwrap_or(serde_json::Value::Null);
+    if let Some(o) = v.as_object_mut() {
+        for k in ["data_dir", "old_data_dir", "skipped_version", "seen_version"] {
+            o.remove(k);
+        }
+        o.insert("clipline_settings".into(), serde_json::Value::from(env!("CARGO_PKG_VERSION")));
+    }
+    v
+}
+
+#[tauri::command]
+async fn export_settings(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut b = app.dialog().file().set_file_name(name).add_filter("JSON", &["json"]);
+    if let Some(w) = app.get_webview_window("settings") {
+        b = b.set_parent(&w);
+    }
+    let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let s = SETTINGS.lock().unwrap().clone();
+    let text = serde_json::to_string_pretty(&portable_settings(&s)).map_err(|e| e.to_string())?;
+    std::fs::write(&dest, text).map_err(|e| e.to_string())?;
+    Ok(Some(dest.to_string_lossy().to_string()))
+}
+
+/// Read a settings file (exported, or settings.json from a backup) over the
+/// current settings and apply it. Returns the new settings for the page.
+#[tauri::command]
+async fn import_settings(app: AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let en = data_en();
+    let mut b = app.dialog().file().add_filter("JSON", &["json"]);
+    if let Some(w) = app.get_webview_window("settings") {
+        b = b.set_parent(&w);
+    }
+    let Some(src) = b.blocking_pick_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(&src).map_err(|e| e.to_string())?;
+    let s = merge_settings(&text).ok_or_else(|| {
+        if en { "That file is not a ClipLine settings file.".to_string() } else { "这个文件不是 ClipLine 的设置文件。".to_string() }
+    })?;
+    commit_settings(&app, s).map(Some)
+}
+
+/// Settings from a file laid over the current ones; the machine's folders and
+/// update state stay as they are. None when the text is not ClipLine settings.
+fn merge_settings(text: &str) -> Option<Settings> {
+    let incoming: serde_json::Value = serde_json::from_str(text).ok()?;
+    let inc = incoming.as_object()?;
+    let ours = ["hotkey_clip", "hover_enabled", "theme", "accent", "history_days"];
+    if !inc.contains_key("clipline_settings") && !ours.iter().any(|k| inc.contains_key(*k)) {
+        return None;
+    }
+    let cur = SETTINGS.lock().unwrap().clone();
+    let mut v = serde_json::to_value(&cur).ok()?;
+    let o = v.as_object_mut()?;
+    for (k, val) in inc {
+        if ["data_dir", "old_data_dir", "skipped_version", "seen_version", "clipline_settings"].contains(&k.as_str()) {
+            continue;
+        }
+        if o.contains_key(k) {
+            o.insert(k.clone(), val.clone());
+        }
+    }
+    serde_json::from_value::<Settings>(v).ok()
+}
+
+/// Everything (settings, cards, notes, pictures, attachments) in one zip.
+#[tauri::command]
+async fn backup_all(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut b = app.dialog().file().set_file_name(name).add_filter("ZIP", &["zip"]);
+    if let Some(w) = app.get_webview_window("settings") {
+        b = b.set_parent(&w);
+    }
+    let Some(dest) = b.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    if datadir::within(&dest, &root) {
+        return Err(if data_en() { "Save the backup outside the data folder.".into() } else { "备份请存到数据文件夹以外的地方。".into() });
+    }
+    let _ = app.emit_to("line", "data:flush", ());
+    tokio_sleep(600).await;
+    let settings = {
+        let s = SETTINGS.lock().unwrap().clone();
+        serde_json::to_string_pretty(&portable_settings(&s)).map_err(|e| e.to_string())?
+    };
+    let _io = STATE_IO.lock().unwrap_or_else(|e| e.into_inner());
+    datadir::write_backup(&root, &settings, None, &dest, env!("CARGO_PKG_VERSION"))?;
+    Ok(Some(dest.to_string_lossy().to_string()))
+}
+
+/// Replace the cards and notes with a backup's, add its pictures, apply its
+/// settings, restart. The current data.json is kept beside it first.
+#[tauri::command]
+async fn restore_backup(app: AppHandle) -> Result<bool, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let en = data_en();
+    let mut b = app.dialog().file().add_filter("ZIP", &["zip"]);
+    if let Some(w) = app.get_webview_window("settings") {
+        b = b.set_parent(&w);
+    }
+    let Some(src) = b.blocking_pick_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(false);
+    };
+    let bk = datadir::read_backup(&src).map_err(|_| {
+        if en { "That file is not a ClipLine backup.".to_string() } else { "这个文件不是 ClipLine 的备份。".to_string() }
+    })?;
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let q = if en {
+        "Replace the cards and notes with the ones in this backup, and use its settings?\n\nThe current cards and notes are saved beside them first (data.before-restore-….json). ClipLine restarts afterwards.".to_string()
+    } else {
+        "用这份备份里的卡片和便签替换现在的，并使用备份里的设置？\n\n现在的卡片和便签会先另存一份（data.before-restore-….json）。恢复后 ClipLine 会自动重启。".to_string()
+    };
+    let a = app.clone();
+    let yes = tauri::async_runtime::spawn_blocking(move || ask(&a, &q, "恢复", "Restore")).await.unwrap_or(false);
+    if !yes {
+        return Ok(false);
+    }
+    freeze_state(&app).await;
+    let res = (|| -> Result<(), String> {
+        let now = STATE_HELD.lock().unwrap().take().or_else(|| std::fs::read_to_string(root.join("data.json")).ok());
+        if let Some(d) = now {
+            std::fs::write(root.join(format!("data.before-restore-{}.json", now_ms())), d).map_err(|e| e.to_string())?;
+        }
+        datadir::extract_files(&src, &root)?;
+        if let Some(d) = &bk.data {
+            let d = if bk.root.as_os_str().is_empty() { d.clone() } else { datadir::rewrite_paths(d, &bk.root, &root) };
+            std::fs::write(root.join("data.json"), d).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    })();
+    if let Err(e) = res {
+        thaw_state(&app);
+        return Err(if en { format!("Restoring failed: {e}") } else { format!("恢复失败：{e}") });
+    }
+    if let Some(s) = bk.settings.as_deref().and_then(merge_settings) {
+        let _ = save_settings(&app, &s);
+        *SETTINGS.lock().unwrap() = s;
+    }
+    winx::dlog(&format!("[data] restored backup {}", src.display()));
+    restart_soon(&app);
+    Ok(true)
+}
+
+/// Point Tauri's app data / local data folders at the custom data root (if
+/// any) before it starts, so every `app_data_dir()` and the WebView2 cache
+/// follow it.
+fn apply_data_root(context: &mut tauri::Context<tauri::Wry>) {
+    match datadir::early_root() {
+        Ok(Some(root)) => {
+            context.config_mut().app.app_directories_override = Some(
+                tauri::utils::config::AppDirectoriesOverride::Directories(
+                    tauri::utils::config::AppDirectoryOverrides {
+                        config: None,
+                        data: Some(root.clone()),
+                        local_data: Some(root),
+                        cache: None,
+                        log: None,
+                    },
+                ),
+            );
+        }
+        Ok(None) => {}
+        Err(p) => {
+            *DATA_MISSING.lock().unwrap() = Some(p);
+        }
+    }
+}
+
+/// The data folder in settings could not be opened: say so once at startup.
+fn warn_data_missing(app: &AppHandle) {
+    let Some(p) = DATA_MISSING.lock().unwrap().clone() else { return };
+    winx::dlog(&format!("[data] {} is not available; using the default folder", p.display()));
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    let msg = if data_en() {
+        format!("The data folder {} can't be opened (a drive that is not connected?).\n\nClipLine is using the default folder this time. Reconnect the drive and restart ClipLine to get your cards back.", p.display())
+    } else {
+        format!("数据文件夹 {} 打不开（磁盘没连上？）。\n\nClipLine 这次先用默认位置。把磁盘接上后重启 ClipLine，卡片和便签就回来了。", p.display())
+    };
+    app.dialog().message(msg).title("ClipLine").kind(MessageDialogKind::Warning).show(|_| {});
+}
+
 fn main() {
     update::on_startup();
+    let mut context = tauri::generate_context!();
+    apply_data_root(&mut context);
     tauri::Builder::default()
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::Destroyed = e {
@@ -3188,6 +3599,13 @@ fn main() {
             reminder_action,
             open_data_dir,
             list_apps,
+            data_info,
+            move_data_dir,
+            trash_old_data,
+            export_settings,
+            import_settings,
+            backup_all,
+            restore_backup,
             pin_export,
             qr_to_line,
             qr_get,
@@ -3284,6 +3702,7 @@ fn main() {
             setup_geometry(&handle);
             theme::allow_dark_menus();
             build_tray(&handle)?;
+            warn_data_missing(&handle);
 
             if apply_hotkeys(&handle, &settings.hotkey_clip, &settings.hotkey_notes, &settings.hotkey_shot, &settings.hotkey_collage).is_err() {
                 // Fall back to defaults if the saved hotkeys fail to register.
@@ -3315,6 +3734,6 @@ fn main() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running ClipLine");
 }

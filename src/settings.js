@@ -13,7 +13,7 @@ const I = {
     secClean: "自动清理", retention: "剪贴板卡片保留", retentionSub: "超过天数的卡片自动取下（单位：天）；收藏的卡片不清理", days: "天", bagDays: "收纳袋便签保留", forever: "永久", bagDaysSub: "已完成的便签在收纳袋里保留多少天（单位：天）；绳上的便签不会被清理。收纳袋左下角也能直接改",
     secGeneral: "常规", language: "语言", langAuto: "跟随系统", autostart: "开机自启动",
     lineDisplay: "晾衣绳出现在", ldCursor: "跟随鼠标", ldPrimary: "主显示器", ldMon: "显示器", ldMain: "（主）", ldMissing: "（未连接）", ldSub: "跟随鼠标：在哪块屏幕顶边呼出就在哪块屏幕放下；选定的显示器未连接时改用主显示器。提醒和更新卡片也弹在这块屏幕上",
-    secTheme: "主题", accent: "强调色", trBlue: "深海蓝", trRed: "徕卡红", trayIcon: "托盘图标", trayIconSub: "保存后立即生效；程序文件（exe）的图标固定为陶土橙", dataDir: "数据文件夹", openDataDir: "打开数据文件夹", aTerra: "陶土橙", aMint: "薄荷绿", aSky: "晴空蓝", aNavy: "深海蓝", tSoft: "柔彩日常", tSilver: "经典银灰", tLinen: "棉麻木夹", tPorcelain: "奶白轻盈", tGraphite: "石墨金属",
+    secTheme: "主题", accent: "强调色", trBlue: "深海蓝", trRed: "徕卡红", trayIcon: "托盘图标", trayIconSub: "保存后立即生效；程序文件（exe）的图标固定为陶土橙", dataDir: "数据文件夹", openDataDir: "打开", secData: "数据", dataOld: "旧位置的数据", dataOldSub: "搬家后留下的一份，确认新位置没问题就可以删掉", dataDefault: "（默认位置）", dataMissing: "设置里的数据文件夹 {p} 打不开，这次先用默认位置", dataChange: "更改…", dataToDefault: "恢复默认", dataTrashOld: "移到回收站", dataTrashed: "已移到回收站。", dataMoving: "正在搬…", dataRestarting: "完成，正在重启…", dataBackup: "备份与恢复", dataBackupSub: "「导出设置」只存设置；「备份全部」把设置、卡片、便签、图片和附图打成一个 zip。恢复会替换现在的卡片和便签，并自动重启", dataExport: "导出设置", dataImport: "导入设置", dataBackupAll: "备份全部…", dataRestore: "从备份恢复…", dataBacking: "正在备份…", dataSaved: "已保存到 {p}", dataImported: "已导入并保存设置。", fnSettings: "设置", fnBackup: "备份", aTerra: "陶土橙", aMint: "薄荷绿", aSky: "晴空蓝", aNavy: "深海蓝", tSoft: "柔彩日常", tSilver: "经典银灰", tLinen: "棉麻木夹", tPorcelain: "奶白轻盈", tGraphite: "石墨金属",
     secSearch: "搜索", searchEng: "「用它搜索」用的搜索引擎", searchEngSub: "二维码识别结果里的「用它搜索」按钮", engBaidu: "百度", engBing: "必应", engGoogle: "谷歌", engCustom: "自定义", searchUrl: "自定义网址", searchUrlSub: "用 {q} 代表要搜索的文字，例如 https://www.sogou.com/web?query={q}", searchUrlBad: "自定义搜索：请填写以 http:// 或 https:// 开头、含 {q} 的网址", secPriv: "不记录的复制", privSecret: "跳过密码管理器复制的内容", privSecretSub: "KeePass、Bitwarden、1Password 等复制密码时会附上「请勿记录」标记，打开后 ClipLine 照办，不挂上绳", privApps: "不记录这些应用", privAppsPh: "KeePass\n网上银行\nchrome.exe", privAppsSub: "每行一个应用名：进程名（任务管理器「详细信息」里的名字）或开始菜单里的名字都行。从这些应用复制的内容不挂上绳", privPick: "从打开的窗口中添加…", privPickNone: "（没有找到别的窗口）",
     secWatch: "监听文件夹", addFolder: "添加文件夹", watchHint: "这些文件夹新增文件会自动上绳", noFolders: "（未添加）",
     secFont: "字体", fontFamily: "字体", fontSize: "字号", fsSmall: "小", fsMedium: "中", fsLarge: "大",
@@ -51,7 +51,7 @@ const I = {
     secClean: "Auto cleanup", retention: "Keep clipboard cards", retentionSub: "Cards older than this (days) are taken down; favourites are kept", days: "days", bagDays: "Keep notes in the done bag", forever: "Forever", bagDaysSub: "How many days finished notes stay in the done bag; notes on the line are never cleaned up. Also changeable from the bag itself",
     secGeneral: "General", language: "Language", langAuto: "Follow system", autostart: "Launch at startup",
     lineDisplay: "Line appears on", ldCursor: "Follow the mouse", ldPrimary: "Primary display", ldMon: "Display", ldMain: " (primary)", ldMissing: " (not connected)", ldSub: "Follow the mouse: it drops on whichever screen's top edge you use; a chosen display that is unplugged falls back to the primary one. Reminder and update cards appear on that screen too",
-    secTheme: "Theme", accent: "Accent", trBlue: "Navy", trRed: "Leica red", trayIcon: "Tray icon", trayIconSub: "Applies on save; the exe icon itself stays terracotta", dataDir: "Data folder", openDataDir: "Open data folder", aTerra: "Terracotta", aMint: "Mint", aSky: "Sky", aNavy: "Navy", tSoft: "Soft color", tSilver: "Classic silver", tLinen: "Linen & wood", tPorcelain: "Porcelain", tGraphite: "Graphite",
+    secTheme: "Theme", accent: "Accent", trBlue: "Navy", trRed: "Leica red", trayIcon: "Tray icon", trayIconSub: "Applies on save; the exe icon itself stays terracotta", dataDir: "Data folder", openDataDir: "Open", secData: "Data", dataOld: "Old copy", dataOldSub: "left behind by the move; remove it once the new place works", dataDefault: " (default)", dataMissing: "The data folder in settings, {p}, can't be opened; using the default folder this time", dataChange: "Change…", dataToDefault: "Back to default", dataTrashOld: "Recycle", dataTrashed: "Sent to the recycle bin.", dataMoving: "Moving…", dataRestarting: "Done, restarting…", dataBackup: "Backup & restore", dataBackupSub: "Export settings saves just the settings; Back up all puts settings, cards, notes, pictures and attachments in one zip. Restoring replaces the current cards and notes and restarts", dataExport: "Export settings", dataImport: "Import settings", dataBackupAll: "Back up all…", dataRestore: "Restore…", dataBacking: "Backing up…", dataSaved: "Saved to {p}", dataImported: "Settings imported and saved.", fnSettings: "settings", fnBackup: "backup", aTerra: "Terracotta", aMint: "Mint", aSky: "Sky", aNavy: "Navy", tSoft: "Soft color", tSilver: "Classic silver", tLinen: "Linen & wood", tPorcelain: "Porcelain", tGraphite: "Graphite",
     secSearch: "Search", searchEng: "Search engine for “Search it”", searchEngSub: "The “Search it” button on a QR code result", engBaidu: "Baidu", engBing: "Bing", engGoogle: "Google", engCustom: "Custom", searchUrl: "Custom address", searchUrlSub: "{q} stands for the words to search, e.g. https://duckduckgo.com/?q={q}", searchUrlBad: "Custom search: enter a web address that starts with http:// or https:// and contains {q}", secPriv: "Copies not to record", privSecret: "Skip what password managers copy", privSecretSub: "KeePass, Bitwarden, 1Password and the like mark a copied password as \u201cdon't record\u201d; with this on, ClipLine honours it", privApps: "Don't record these apps", privAppsPh: "KeePass\nMy Bank\nchrome.exe", privAppsSub: "One app per line: the process name (Task Manager \u2192 Details) or the name in the Start menu. Copies from these apps are not hung on the line", privPick: "Add from open windows…", privPickNone: "(no other windows found)",
     secWatch: "Watched folders", addFolder: "Add folder", watchHint: "New files in these folders hang automatically", noFolders: "(none)",
     secFont: "Font", fontFamily: "Typeface", fontSize: "Size", fsSmall: "S", fsMedium: "M", fsLarge: "L",
@@ -210,6 +210,58 @@ function pageGeneral(body) {
     s.appendChild(r);
   }
   body.appendChild(s);
+  body.appendChild(sectionData());
+}
+
+/* Data location, moving it, backups (src-tauri/src/datadir.rs). Moving and
+   restoring ask in a native box, then restart the app. */
+function stamp(withTime) {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}` + (withTime ? `-${p(d.getHours())}${p(d.getMinutes())}` : "");
+}
+function fmtSize(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+function sectionData() {
+  const sd = section(t("secData"));
+  const note = document.createElement("div"); note.className = "sub"; note.style.cssText = "margin:2px 0 4px;min-height:1em";
+  const say = (msg) => { note.textContent = msg || ""; setErr(""); };
+  const fail = (e) => { note.textContent = ""; setErr(String(e)); };
+  const btn = (label, fn) => { const b = document.createElement("button"); b.className = "btn-mini"; b.textContent = label; b.onclick = fn; return b; };
+  const btns = (...list) => { const w = document.createElement("div"); w.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:260px"; list.forEach((b) => w.appendChild(b)); return w; };
+  const busy = (msg, p) => { say(msg); sd.querySelectorAll("button").forEach((b) => b.disabled = true); return p.finally(() => sd.querySelectorAll("button").forEach((b) => b.disabled = false)); };
+  const locRow = row(t("dataDir"), btns(), "…"); sd.appendChild(locRow);
+  const oldRow = row(t("dataOld"), btns(), " "); oldRow.style.display = "none"; sd.appendChild(oldRow);
+  const move = (dest) => busy(t("dataMoving"), invoke("move_data_dir", { dest }).then((ok) => say(ok ? t("dataRestarting") : ""))).catch(fail);
+  const fill = () => invoke("data_info").then((info) => {
+    const sub = locRow.querySelector(".sub");
+    sub.textContent = `${info.current} · ${fmtSize(info.size)}` + (info.custom ? "" : t("dataDefault"));
+    if (info.missing) sub.textContent += "\n" + t("dataMissing").replace("{p}", info.missing);
+    sub.style.whiteSpace = "pre-wrap"; sub.style.wordBreak = "break-all";
+    const lb = locRow.lastChild; lb.innerHTML = "";
+    lb.appendChild(btn(t("dataChange"), () => invoke("pick_folder").then((dir) => { if (dir) return move(dir); }).catch(fail)));
+    lb.appendChild(btn(t("openDataDir"), () => invoke("open_data_dir").catch(fail)));
+    if (info.custom) lb.appendChild(btn(t("dataToDefault"), () => move("")));
+    oldRow.style.display = info.old ? "" : "none";
+    if (info.old) {
+      const os = oldRow.querySelector(".sub"); os.textContent = `${info.old} · ${fmtSize(info.old_size)} · ${t("dataOldSub")}`; os.style.wordBreak = "break-all";
+      const ob = oldRow.lastChild; ob.innerHTML = "";
+      ob.appendChild(btn(t("dataTrashOld"), () => busy("", invoke("trash_old_data")).then((ok) => { if (ok) { say(t("dataTrashed")); fill(); } }).catch(fail)));
+    }
+  }).catch(fail);
+  fill();
+  const bk = row(t("dataBackup"), btns(
+    btn(t("dataExport"), () => invoke("export_settings", { name: `ClipLine-${t("fnSettings")}-${stamp(false)}.json` }).then((p) => p && say(t("dataSaved").replace("{p}", p))).catch(fail)),
+    btn(t("dataImport"), () => invoke("import_settings").then((js) => {
+      if (!js) return;
+      draft = Object.assign(draft, JSON.parse(js)); LANG = pickLang(draft);
+      document.documentElement.dataset.accent = draft.accent || "terra";
+      render(); const n = document.querySelector(".data-note"); if (n) n.textContent = t("dataImported");
+    }).catch(fail)),
+    btn(t("dataBackupAll"), () => busy(t("dataBacking"), invoke("backup_all", { name: `ClipLine-${t("fnBackup")}-${stamp(true)}.zip` })).then((p) => say(p ? t("dataSaved").replace("{p}", p) : "")).catch(fail)),
+    btn(t("dataRestore"), () => busy("", invoke("restore_backup")).then((ok) => say(ok ? t("dataRestarting") : "")).catch(fail)),
+  ), t("dataBackupSub"));
+  sd.appendChild(bk);
+  note.className = "sub data-note"; sd.appendChild(note);
+  return sd;
 }
 
 function pageInvoke(body) {
@@ -565,11 +617,6 @@ function pageAbout(body) {
   const hb = document.createElement("button"); hb.className = "btn-mini"; hb.textContent = t("historyOpen");
   hb.onclick = showHistory;
   hiRow.appendChild(hb); s6.appendChild(hiRow);
-  const dataRow = document.createElement("div"); dataRow.className = "set-row";
-  dataRow.innerHTML = `<div><div class="label">${t("dataDir")}</div><div class="sub">%APPDATA%\\com.clipline.app</div></div>`;
-  const ob = document.createElement("button"); ob.className = "btn-mini"; ob.textContent = t("openDataDir");
-  ob.onclick = () => invoke("open_data_dir").catch((e) => setErr(String(e)));
-  dataRow.appendChild(ob); s6.appendChild(dataRow);
   const ab = document.createElement("div"); ab.className = "set-about"; ab.style.marginTop = "10px"; ab.textContent = t("about");
   s6.appendChild(ab);
   body.appendChild(s6);

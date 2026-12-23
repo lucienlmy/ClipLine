@@ -2831,6 +2831,8 @@ async function wire() {
   await listen("ocr:done", (ev) => onOcrDone(ev.payload));
   await listen("qr:done", (ev) => onQrDone(ev.payload));
   await listen("app:again", () => toast(t("again")));
+  // Before the data folder is moved or backed up: write data.json now.
+  await listen("data:flush", () => { clearTimeout(saveTimer); invoke("save_state", { data: JSON.stringify(state) }).catch(() => {}); });
   await listen("remind:action", (ev) => onRemindAction(ev.payload));
   await listen("remind:toggle", (ev) => onRemindToggle(ev.payload));
   await listen("pin:hello", (ev) => onPinHello(ev.payload));

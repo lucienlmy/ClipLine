@@ -2,6 +2,31 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.20.0 · 2026-12-23
+
+### 🗂️ Keep the data off drive C
+- Settings → General has a new Data section showing where the data is and how big it is. "**Change…**" moves the cards, notes, pictures and note attachments to a `ClipLine` folder in the folder you pick (on drive D, say), fixes the picture paths and restarts. The WebView cache goes along; drive C keeps only a settings file of a few KB that says where the data is.
+- The old copy stays as a backup and shows as "Old copy" in settings; once the new place works, send it to the recycle bin from there.
+- "Back to default" moves the data back.
+- If the drive holding the data is not connected (an external disk, say), ClipLine says so at startup and uses the default folder that time; reconnect the drive and restart.
+- The collage window's remembered layout options reset once (they live in the WebView cache).
+
+### 💼 Backup & restore
+- Export / Import settings: the settings as a small .json file, for a new PC or a fresh install. Settings tied to this PC, such as the data folder, are left out.
+- Back up all…: settings, cards, notes, pictures and attachments in one .zip.
+- Restore…: after a confirmation, replaces the current cards and notes with the backup's, takes its settings and restarts. The current cards and notes are saved first (`data.before-restore-….json` in the data folder) in case you picked the wrong backup. Backups made on another PC restore too; picture paths are fixed.
+
+### 🖱️ File drags from other file managers are caught
+- Dragging files to the top of the screen dropped the line only for drags from Explorer and the desktop, not from file managers such as Arke.
+- Settings → Invoke has a new "**Also catch these file managers**" list, prefilled with Arke, Directory Opus, Total Commander, Files, XYplorer, OneCommander and Explorer++. One program per line; add your own (or pick one from the open windows below it); "Restore default" brings the list back.
+- File managers that drag a different file format from Explorer's are understood too.
+- The list keeps the line from dropping by mistake: dragging a window by its title bar to the top (to maximise it) does not drop it.
+
+### 🎨 Icons in the tray menu
+- Every line of the tray menu starts with a small line icon from the same family as the line's right-click menus. The icons follow Windows' dark / light mode, and in dark mode the menu itself is dark too.
+- The menu is in four groups: the two lines / screenshot, collage, new note / switches and settings / updates, restart, quit.
+- "Pause / resume monitoring" now reads "Pause clipboard monitoring" or "Resume clipboard monitoring" as it stands; "Pause top-edge summon" has no check mark any more and reads "Resume top-edge summon" while paused.
+
 ## v1.19.0 · 2026-12-21
 
 ### 🎨 Icons in the right-click menus
