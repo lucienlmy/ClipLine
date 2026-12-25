@@ -98,6 +98,12 @@ struct Settings {
     // Other file managers whose file drags the top edge catches (besides
     // Explorer); exe names, one per line (src/winx.rs `point_is_file_source_xy`)
     drag_apps: String,
+    // Default file managers already offered (lower case, no ".exe"), so a
+    // default added in a later version is put in the list once, and one the
+    // user removed stays removed. Missing in older settings = the v1.20.0
+    // defaults (`drag_apps_fill`).
+    #[serde(default = "drag_apps_v120")]
+    drag_apps_seen: Vec<String>,
     // Where cards, notes, pictures and the WebView cache live; empty = the
     // default under %APPDATA% / %LOCALAPPDATA% (src/datadir.rs)
     data_dir: String,
@@ -106,7 +112,39 @@ struct Settings {
     old_data_dir: String,
 }
 
-pub const DEFAULT_DRAG_APPS: &str = "arke.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
+pub const DEFAULT_DRAG_APPS: &str = "arke.exe\nrustyfiles.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
+/// The defaults v1.20.0 shipped with (before `drag_apps_seen` existed).
+const DRAG_APPS_V120: &str = "arke.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
+
+fn app_key(l: &str) -> String {
+    let l = l.trim().to_ascii_lowercase();
+    l.strip_suffix(".exe").map(str::to_string).unwrap_or(l)
+}
+
+fn drag_apps_v120() -> Vec<String> {
+    DRAG_APPS_V120.lines().map(app_key).collect()
+}
+
+/// Put defaults the user has not been offered yet at the end of their list.
+/// Returns true when something changed.
+fn drag_apps_fill(s: &mut Settings) -> bool {
+    let mut changed = false;
+    for line in DEFAULT_DRAG_APPS.lines() {
+        let k = app_key(line);
+        if s.drag_apps_seen.contains(&k) {
+            continue;
+        }
+        s.drag_apps_seen.push(k.clone());
+        changed = true;
+        if !s.drag_apps.lines().any(|l| app_key(l) == k) {
+            if !s.drag_apps.trim().is_empty() && !s.drag_apps.ends_with('\n') {
+                s.drag_apps.push('\n');
+            }
+            s.drag_apps.push_str(line);
+        }
+    }
+    changed
+}
 
 impl Default for Settings {
     fn default() -> Self {
@@ -158,6 +196,7 @@ impl Default for Settings {
             search_engine: "baidu".into(),
             search_url: String::new(),
             drag_apps: DEFAULT_DRAG_APPS.into(),
+            drag_apps_seen: DEFAULT_DRAG_APPS.lines().map(app_key).collect(),
             data_dir: String::new(),
             old_data_dir: String::new(),
         }
@@ -384,6 +423,9 @@ fn load_settings(app: &AppHandle) -> Settings {
                 if !has_lang {
                     parsed.lang = "zh".into();
                 }
+                if drag_apps_fill(&mut parsed) {
+                    let _ = save_settings(app, &parsed);
+                }
                 return parsed;
             }
         }
@@ -592,14 +634,26 @@ fn drop_line_ex(deck: Deck, sticky: bool, focus: bool) {
         // Fresh drop target every time (the webview's own one goes stale
         // once the window has been hidden).
         install_drop_target_now(&w);
+        // Catching a file drag: the native catcher lies over the line and
+        // takes the drop (the WebView's own targets can't swallow it there).
+        if !focus {
+            catcher_over(&w);
+        }
     });
     // WebView2 may (re)create its child windows a moment after showing;
-    // register again shortly after so none of them is missed.
+    // register again shortly after so none of them is missed. While a drag
+    // is being caught, also put the catcher back over the line (it may have
+    // moved or resized, or another topmost window come up).
     std::thread::spawn(|| {
         for ms in [200u64, 700] {
             std::thread::sleep(std::time::Duration::from_millis(ms));
             if STATE.lock().unwrap().dropped {
-                with_window(|w| install_drop_target_now(&w));
+                with_window(|w| {
+                    install_drop_target_now(&w);
+                    if CATCHING.load(Ordering::Relaxed) {
+                        catcher_over(&w);
+                    }
+                });
             }
         }
     });
@@ -624,6 +678,15 @@ fn emit_files(kind: &str, paths: Vec<String>) {
     if let Some(app) = APP.get() {
         let _ = app.emit(&format!("files:{kind}"), paths);
     }
+}
+
+fn catcher_over(w: &tauri::WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    if let Ok(h) = w.hwnd() {
+        winx::catcher_show(h.0 as isize);
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = w;
 }
 
 fn install_drop_target_now(w: &tauri::WebviewWindow) {
@@ -651,6 +714,7 @@ fn rollup_ex(restore: bool) {
         st.dropped = false;
     }
     CATCHING.store(false, Ordering::Relaxed);
+    winx::catcher_hide();
     let seq = ROLL_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
     if let Some(app) = APP.get() {
         let _ = app.emit("line:rollup", ());
@@ -1163,6 +1227,7 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     // Changed only by moving the data (move_data_dir), never by a plain save.
     s.data_dir = SETTINGS.lock().unwrap().data_dir.clone();
     s.old_data_dir = SETTINGS.lock().unwrap().old_data_dir.clone();
+    s.drag_apps_seen = SETTINGS.lock().unwrap().drag_apps_seen.clone();
     commit_settings(&app, s)
 }
 
@@ -2902,6 +2967,11 @@ fn start_cursor_thread() {
                         let ms = t.elapsed().as_millis();
                         // Released over the line but no OLE drop arrived:
                         // fetch the dragged (= selected) items from Explorer.
+                        // The button is up and no drop came: the catcher must
+                        // not sit over the line (it would eat clicks).
+                        if ms >= 150 {
+                            winx::catcher_hide();
+                        }
                         if ms >= 150 && last_inside && !fallback_done {
                             fallback_done = true;
                             if let Some((ox, oy, _)) = origin {
@@ -3716,6 +3786,7 @@ fn main() {
                 winx::set_drop_callback(Box::new(move |kind, paths| {
                     if kind == "drop" {
                         CATCHING.store(false, Ordering::Relaxed);
+                        winx::catcher_hide();
                     }
                     let _ = h.emit(&format!("files:{kind}"), paths);
                 }));

@@ -98,7 +98,7 @@ const t = (k) => (I[LANG] && I[LANG][k] !== undefined ? I[LANG][k] : I.zh[k]);
 
 let cfg = {};
 // Keep in step with DEFAULT_DRAG_APPS in src-tauri/src/main.rs.
-const DEFAULT_DRAG_APPS = "arke.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
+const DEFAULT_DRAG_APPS = "arke.exe\nrustyfiles.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
 let draft = {};
 let monitors = [];
 let capturing = null;

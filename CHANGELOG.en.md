@@ -2,6 +2,13 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.20.1 · 2026-12-25
+
+### 🖱️ File drags from other file managers land reliably
+- Dragging files from a file manager such as RustyFiles to the top of the screen dropped the line and showed "Release to hang", but letting go often hung nothing: the files went to the line page's own drop handling instead of to ClipLine. While a drag is being caught, an invisible catcher now lies over the line and takes the files. Drags from Explorer and the desktop go the same way and land more reliably too.
+- Files that arrived the moment the line dropped used to be lost; they are kept now.
+- RustyFiles joins the default "Also catch these file managers" list. Upgrading adds it to your list; a default you removed yourself is not put back.
+
 ## v1.20.0 · 2026-12-23
 
 ### 🗂️ Keep the data off drive C

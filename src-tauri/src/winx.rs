@@ -61,7 +61,7 @@ mod imp {
     use windows::Win32::System::Ole::{
         DoDragDrop, IDropSource, IDropSource_Impl, IDropTarget, IDropTarget_Impl, OleInitialize,
         RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop, CF_HDROP, CF_UNICODETEXT, DROPEFFECT,
-        DROPEFFECT_COPY, DROPEFFECT_MOVE, DROPEFFECT_NONE,
+        DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE, DROPEFFECT_NONE,
     };
     use windows::Win32::Foundation::{BOOL as WBOOL, POINTL};
     use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
@@ -469,7 +469,16 @@ mod imp {
     pub fn drop_entered() -> bool {
         ENTERED.load(Relaxed)
     }
+    /// When the last drag-enter with files happened (ms since the epoch).
+    static ENTER_AT: AtomicU64 = AtomicU64::new(0);
+    /// Forget an earlier drag's enter. One from the drag that is in the air
+    /// now (it can reach us a moment before the line has finished dropping)
+    /// is kept.
     pub fn reset_entered() {
+        if LDOWN.load(Relaxed) && ENTER_AT.load(Relaxed) >= DOWN_AT.load(Relaxed) {
+            dlog("catch: keeping the drag-enter that came just before the drop");
+            return;
+        }
         ENTERED.store(false, Relaxed);
         if let Ok(mut v) = ENTER_PATHS.lock() {
             v.clear();
@@ -609,6 +618,21 @@ mod imp {
     #[implement(IDropTarget)]
     struct FileDrop {
         ok: Cell<bool>,
+        tag: &'static str, // "line" / "catcher", for the log
+    }
+
+    /// The effect to answer with: copy (ClipLine only keeps a reference); a
+    /// source that allows no copy gets a link. Never move — the source
+    /// would then delete its file.
+    fn pick_effect(allowed: *mut DROPEFFECT) -> DROPEFFECT {
+        let a = unsafe { allowed.as_ref().copied().unwrap_or(DROPEFFECT_COPY) };
+        if (a.0 & DROPEFFECT_COPY.0) != 0 || a.0 == 0 {
+            DROPEFFECT_COPY
+        } else if (a.0 & DROPEFFECT_LINK.0) != 0 {
+            DROPEFFECT_LINK
+        } else {
+            DROPEFFECT_COPY
+        }
     }
 
     impl IDropTarget_Impl for FileDrop_Impl {
@@ -622,10 +646,17 @@ mod imp {
             let paths = obj.map(|o| unsafe { read_hdrop(o) }).unwrap_or_default();
             let ok = !paths.is_empty();
             self.ok.set(ok);
-            dlog(&format!("droptarget enter files={}", paths.len()));
-            unsafe { *eff = if ok { DROPEFFECT_COPY } else { DROPEFFECT_NONE } };
+            let allowed = unsafe { eff.as_ref().map(|e| e.0).unwrap_or(0) };
+            dlog(&format!("droptarget({}) enter files={} allowed={allowed}", self.tag, paths.len()));
+            if !ok {
+                if let Some(o) = obj {
+                    dlog(&format!("droptarget({}) offered: {}", self.tag, unsafe { formats_of(o) }));
+                }
+            }
+            unsafe { *eff = if ok { pick_effect(eff) } else { DROPEFFECT_NONE } };
             if ok {
                 ENTERED.store(true, Relaxed);
+                ENTER_AT.store(now_ms(), Relaxed);
                 if let Ok(mut v) = ENTER_PATHS.lock() {
                     *v = paths.clone();
                 }
@@ -634,13 +665,14 @@ mod imp {
             Ok(())
         }
         fn DragOver(&self, _k: MODIFIERKEYS_FLAGS, _pt: &POINTL, eff: *mut DROPEFFECT) -> Result<()> {
-            unsafe { *eff = if self.ok.get() { DROPEFFECT_COPY } else { DROPEFFECT_NONE } };
+            unsafe { *eff = if self.ok.get() { pick_effect(eff) } else { DROPEFFECT_NONE } };
             if self.ok.get() {
                 emit_drop("over", Vec::new());
             }
             Ok(())
         }
         fn DragLeave(&self) -> Result<()> {
+            dlog(&format!("droptarget({}) leave", self.tag));
             if self.ok.get() {
                 emit_drop("leave", Vec::new());
             }
@@ -655,9 +687,9 @@ mod imp {
             eff: *mut DROPEFFECT,
         ) -> Result<()> {
             let paths = obj.map(|o| unsafe { read_hdrop(o) }).unwrap_or_default();
-            dlog(&format!("droptarget drop files={}", paths.len()));
+            dlog(&format!("droptarget({}) drop files={}", self.tag, paths.len()));
             self.ok.set(false);
-            unsafe { *eff = if paths.is_empty() { DROPEFFECT_NONE } else { DROPEFFECT_COPY } };
+            unsafe { *eff = if paths.is_empty() { DROPEFFECT_NONE } else { pick_effect(eff) } };
             if !paths.is_empty() {
                 emit_drop("drop", paths);
             }
@@ -692,7 +724,7 @@ mod imp {
                 let mut t = t.borrow_mut();
                 t.clear();
                 for h in hwnds {
-                    let target: IDropTarget = FileDrop { ok: Cell::new(false) }.into();
+                    let target: IDropTarget = FileDrop { ok: Cell::new(false), tag: "line" }.into();
                     let _ = RevokeDragDrop(h);
                     if RegisterDragDrop(h, &target).is_ok() {
                         n += 1;
@@ -702,6 +734,169 @@ mod imp {
             });
             dlog(&format!("drop target installed on {n} window(s)"));
         }
+    }
+
+    /// For the log: the clipboard formats a drag offers (names where they
+    /// are registered ones, numbers for the standard ones).
+    unsafe fn formats_of(obj: &IDataObject) -> String {
+        use windows::Win32::System::Com::DATADIR_GET;
+        use windows::Win32::System::DataExchange::GetClipboardFormatNameW;
+        let Ok(en) = obj.EnumFormatEtc(DATADIR_GET.0 as u32) else {
+            return "?".into();
+        };
+        let mut out = Vec::new();
+        let mut f = [FORMATETC::default()];
+        while out.len() < 24 {
+            let mut got = 0u32;
+            if en.Next(&mut f, Some(&mut got)).is_err() || got == 0 {
+                break;
+            }
+            let cf = f[0].cfFormat;
+            let mut buf = [0u16; 128];
+            let n = GetClipboardFormatNameW(cf as u32, &mut buf).max(0) as usize;
+            out.push(if n > 0 { String::from_utf16_lossy(&buf[..n]) } else { cf.to_string() });
+        }
+        out.join(", ")
+    }
+
+    // ------------------------------------------------------------------
+    // The catcher: while a file drag caught at the top edge is in the air,
+    // a native, all but invisible window lies over the line and is the drop
+    // target. The line itself is a WebView whose child windows register
+    // drop targets of their own; those often won the race and the files
+    // vanished inside WebView2. This window has only ours, registered once.
+    // ------------------------------------------------------------------
+
+    static CATCH_HWND: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+    static CATCH_RECT: std::sync::Mutex<Option<(i32, i32, i32, i32)>> = std::sync::Mutex::new(None);
+    static CATCH_START: Once = Once::new();
+    const CATCH_SHOW: u32 = 0x8000 + 21; // WM_APP + 21
+    const CATCH_HIDE: u32 = 0x8000 + 22;
+
+    unsafe extern "system" fn catcher_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            DefWindowProcW, SetWindowPos, ShowWindow, HWND_TOPMOST, MA_NOACTIVATE, SWP_NOACTIVATE,
+            SWP_SHOWWINDOW, SW_HIDE, WM_MOUSEACTIVATE,
+        };
+        match msg {
+            WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            CATCH_SHOW => {
+                if let Some((x, y, w, hh)) = *CATCH_RECT.lock().unwrap() {
+                    let _ = SetWindowPos(h, HWND_TOPMOST, x, y, w, hh, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                }
+                LRESULT(0)
+            }
+            CATCH_HIDE => {
+                if CATCH_RECT.lock().unwrap().is_none() {
+                    let _ = ShowWindow(h, SW_HIDE);
+                }
+                LRESULT(0)
+            }
+            _ => DefWindowProcW(h, msg, wp, lp),
+        }
+    }
+
+    fn catcher_start() {
+        std::thread::spawn(|| unsafe {
+            use windows::Win32::Foundation::COLORREF;
+            use windows::Win32::Graphics::Gdi::{GetStockObject, BLACK_BRUSH, HBRUSH};
+            use windows::Win32::UI::WindowsAndMessaging::{
+                CreateWindowExW, DispatchMessageW, LoadCursorW, PostMessageW, RegisterClassW,
+                SetLayeredWindowAttributes, TranslateMessage, IDC_ARROW, LWA_ALPHA, WNDCLASSW,
+                WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+            };
+            // A drop target needs OLE on the thread that owns the window.
+            let _ = OleInitialize(None);
+            let Ok(inst) = GetModuleHandleW(None) else { return };
+            let wc = WNDCLASSW {
+                lpfnWndProc: Some(catcher_proc),
+                hInstance: inst.into(),
+                lpszClassName: w!("ClipLineDropCatcher"),
+                hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
+                hbrBackground: HBRUSH(GetStockObject(BLACK_BRUSH).0),
+                ..Default::default()
+            };
+            RegisterClassW(&wc);
+            let Ok(h) = CreateWindowExW(
+                WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                w!("ClipLineDropCatcher"),
+                w!(""),
+                WS_POPUP,
+                0,
+                0,
+                1,
+                1,
+                None,
+                None,
+                inst,
+                None,
+            ) else {
+                dlog("catcher: window not created");
+                return;
+            };
+            // Alpha 1 of 255: invisible, but still hit by the pointer (alpha
+            // 0 or WS_EX_TRANSPARENT would let the drag fall through).
+            let _ = SetLayeredWindowAttributes(h, COLORREF(0), 1, LWA_ALPHA);
+            let target: IDropTarget = FileDrop { ok: Cell::new(false), tag: "catcher" }.into();
+            if let Err(e) = RegisterDragDrop(h, &target) {
+                dlog(&format!("catcher: RegisterDragDrop failed: {e}"));
+            }
+            CATCH_HWND.store(h.0 as isize, Relaxed);
+            if CATCH_RECT.lock().unwrap().is_some() {
+                let _ = PostMessageW(h, CATCH_SHOW, WPARAM(0), LPARAM(0));
+            }
+            let mut msg = MSG::default();
+            while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            drop(target);
+        });
+    }
+
+    fn catcher_post(msg: u32) {
+        use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+        let v = CATCH_HWND.load(Relaxed);
+        if v != 0 {
+            unsafe {
+                let _ = PostMessageW(HWND(v as *mut _), msg, WPARAM(0), LPARAM(0));
+            }
+        }
+    }
+
+    /// Lay the catcher over the line window (its current rectangle) and keep
+    /// it on top. Call again after the line has moved or resized.
+    pub fn catcher_show(line: isize) {
+        use windows::Win32::Foundation::RECT;
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        let mut r = RECT::default();
+        if unsafe { GetWindowRect(HWND(line as *mut _), &mut r) }.is_err() || r.right <= r.left || r.bottom <= r.top {
+            return;
+        }
+        let want = (r.left, r.top, r.right - r.left, r.bottom - r.top);
+        let first = {
+            let mut g = CATCH_RECT.lock().unwrap();
+            let first = g.is_none();
+            *g = Some(want);
+            first
+        };
+        if first {
+            dlog(&format!("catcher: over the line at {want:?}"));
+        }
+        CATCH_START.call_once(catcher_start);
+        catcher_post(CATCH_SHOW);
+    }
+
+    pub fn catcher_hide() {
+        {
+            let mut g = CATCH_RECT.lock().unwrap();
+            if g.is_none() {
+                return;
+            }
+            *g = None;
+        }
+        dlog("catcher: hidden");
+        catcher_post(CATCH_HIDE);
     }
 
     // ------------------------------------------------------------------
@@ -886,6 +1081,8 @@ mod imp {
     }
     pub fn set_drop_callback(_f: Box<dyn Fn(&'static str, Vec<String>) + Send + Sync>) {}
     pub fn install_drop_target(_parent: isize) {}
+    pub fn catcher_show(_line: isize) {}
+    pub fn catcher_hide() {}
     pub fn drop_entered() -> bool {
         false
     }
