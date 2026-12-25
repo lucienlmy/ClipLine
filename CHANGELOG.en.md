@@ -2,6 +2,19 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.21.0 · 2026-12-25
+
+### 🎐 Put notes anywhere on the line
+- A new **Free** button at the bottom of the notes line (also in Settings → Notes): hold a note's clip and slide, and it **stays where you let go** instead of springing back to the centred row, so notes can be spread out to both ends.
+- Neighbours are nudged aside as you slide; go past one and the two swap places. Notes never overlap. The right end stops at the bag.
+- Places are remembered across restarts and scale with the screen when the line moves to another monitor. Taking a note down leaves the others where they are; a new note goes into the widest gap.
+- Off by default (centred, as before); turn it off and on again and your places are still there. Searching, filtering by category and favourites-only show a temporary centred row.
+- Pulling the clip down still pins the note to the desktop.
+
+### 🍃 Cards swing as they slide
+- Cards lean with the speed of the slide and swing to rest when you let go; cards that make room swing too. Both lines.
+- No swinging when animation effects are turned off in Windows.
+
 ## v1.20.1 · 2026-12-25
 
 ### 🖱️ File drags from other file managers land reliably

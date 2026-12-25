@@ -115,7 +115,7 @@ const I18N = {
     basketTip: "收纳袋：已完成的便签", bagCap: "已完成", basketTitle: "已完成的便签", basketEmpty: "收纳袋是空的。\n便签上点 ✕（或「整理」）后，完成的便签会放进这里，按月统计。", monthDone: "本月完成 ", statN: "{n} 张", statK: "{k} 项", putBack: "↩ 放回绳上", delOne: "删除", clearBasket: "清空收纳袋", clearAsk: "确认清空？", keepDays: "保留 {n} 天", keepForever: "永久保留", keepTip: "点击修改收纳袋的保留天数", keepPick: "保留：", keepForeverOpt: "永久", keepPurge: "清理 {n} 张？", keepSet: "已改为保留 {n} 天", keepSetForever: "已改为永久保留", keepPurged: "，清理了 {n} 张", copyNote: "复制内容", toBasket: "已放进收纳袋", toBasketN: "已把 {n} 张放进收纳袋", restored: "已放回绳上", doneOn: "{d} 完成",
     takeNote: "完成，放进收纳袋", deleteNote: "删除（不进收纳袋）", deletedNote: "已删除", noteTidyTip: "把待办全部打勾的便签放进收纳袋", confirmDone: "钉住的便签，确认放进收纳袋？",
     all: "全部", text: "文字", link: "链接", color: "颜色", image: "图片", file: "文件",
-    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
+    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", freeLabel: "自由摆放", freeTip: "自由摆放：按住夹子左右滑，松手停在哪就定在哪；关掉则居中排列", freeOnT: "自由摆放：按住夹子左右滑，停在哪就定在哪", freeOffT: "已改回居中排列，摆过的位置还记着", dragFree: "按住夹子左右滑，松手就定在那里", dragFreePull: "按住夹子：左右滑，松手就定在那里；往下拉钉到桌面", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
     emptyClip: "绳上还空着 — 复制点什么试试",
     emptyNotes: "绳上还没有便签 — 点上方的 + 写一张",
     plus: "新建便签", gear: "设置", prev: "上一屏", next: "下一屏", pinOnly: "只看收藏（钉住）的卡片",
@@ -161,7 +161,7 @@ const I18N = {
     catNew: "＋ New category", catManage: "Manage categories…", catTitle: "Note categories", catNamePh: "New category name", catAdd: "Add", catDel: "Delete", catDelAsk: "Sure?", catFull: "All colours are in use — delete a category to add another", catHint: "Rename in the box; deleting a category keeps its notes (they become uncategorised)", catNotes: "{n}", catPick: "Pick a colour",
     basketTip: "Done bag: finished notes", bagCap: "DONE", basketTitle: "Finished notes", basketEmpty: "The bag is empty.\nClick ✕ on a note (or Tidy) and finished notes go in here, counted by month.", monthDone: "This month: ", statN: "{n} notes", statK: "{k} items", putBack: "↩ Put back", delOne: "Delete", clearBasket: "Empty the bag", clearAsk: "Sure?", keepDays: "Kept {n} days", keepForever: "Kept forever", keepTip: "Click to change how long the bag keeps notes", keepPick: "Keep:", keepForeverOpt: "Forever", keepPurge: "Remove {n}?", keepSet: "Now kept {n} days", keepSetForever: "Now kept forever", keepPurged: "; removed {n}", copyNote: "Copy text", toBasket: "Put in the bag", toBasketN: "Put {n} in the bag", restored: "Put back on the line", doneOn: "Done {d}",
     takeNote: "Done — into the bag", deleteNote: "Delete (skip the bag)", deletedNote: "Deleted", noteTidyTip: "Put notes whose to-dos are all ticked into the bag", confirmDone: "Pinned note — put it in the bag?",
-    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
+    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", freeLabel: "Free", freeTip: "Free placement: hold the clip and slide, the note stays where you let go; off = centred", freeOnT: "Free placement: hold the clip and slide a note anywhere", freeOffT: "Centred again; the places you chose are remembered", dragFree: "Hold the clip and slide; it stays where you let go", dragFreePull: "Hold the clip: slide it anywhere, pull down to pin it to the desktop", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
     emptyClip: "The line is empty — copy something",
     emptyNotes: "No notes yet — click + above to write one",
     plus: "New note", gear: "Settings", prev: "Previous", next: "Next", pinOnly: "Favourites (pinned) only",
@@ -232,7 +232,7 @@ const tintOf = (k) => TINTS.find((x) => x.key === k) || TINTS[0];
 
 /* ---------- state ---------- */
 let state = { clips: [], notes: [], done: [], cats: null, ordered: true, desk: [] };
-let cfg = { history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "" };
+let cfg = { notes_free: false, history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "" };
 const FONTS = {
   default: '-apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif',
   yahei: '"Microsoft YaHei", "Segoe UI", sans-serif',
@@ -383,6 +383,178 @@ function visibleList() {
   return arr.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 }
 
+/* ---------- free placement of notes ----------
+ * With cfg.notes_free a note keeps the place it was slid to: note.x is its
+ * centre as a fraction (0–1) of the stretch of rope notes may use, so the
+ * arrangement survives another monitor or scale. Searching / filtering shows
+ * a temporary subset, which stays centred and sorts as before. */
+const NOTE_W = 220, FREE_GAP = 228; // FREE_GAP: least distance between two centres
+function freeWanted() { return !!cfg.notes_free; }
+function freeOn() { return freeWanted() && ui.deck === "notes" && !ui.search && !ui.pinnedOnly && !ui.cat; }
+function freeTrack() { const lo = 20 + NOTE_W / 2; return { lo, hi: Math.max(lo + 1, window.innerWidth - BAG_ROOM - NOTE_W / 2) }; }
+const hasX = (n) => typeof n.x === "number" && isFinite(n.x);
+/* Push apart what is too close, keeping the order of `want` (ascending) and
+ * the ends of the track. `hold` = index that keeps its place as far as the
+ * others leave room for it (the note under the mouse). */
+function spread(want, lo, hi, hold) {
+  const n = want.length, x = want.slice(), G = FREE_GAP;
+  const fit = (i, v) => Math.max(lo + i * G, Math.min(hi - (n - 1 - i) * G, v));
+  if (hold === undefined) hold = -1;
+  if (hold >= 0) x[hold] = fit(hold, want[hold]);
+  for (let i = hold + 1; i < n; i++) x[i] = Math.max(fit(i, want[i]), i ? x[i - 1] + G : lo);
+  for (let i = hold - 1; i >= 0; i--) x[i] = Math.min(fit(i, want[i]), x[i + 1] - G);
+  return x;
+}
+/* The middle of the widest free stretch, for a note without a place. */
+function widestGap(xs, lo, hi) {
+  if (!xs.length) return (lo + hi) / 2;
+  const s = xs.slice().sort((a, b) => a - b);
+  let best = null;
+  const tryGap = (a, b) => { if (!best || b - a > best.w + 0.5) best = { w: b - a, at: Math.max(lo, Math.min(hi, (a + b) / 2)) }; };
+  tryGap(lo, s[0] - FREE_GAP);
+  for (let i = 1; i < s.length; i++) tryGap(s[i - 1] + FREE_GAP, s[i] - FREE_GAP);
+  tryGap(s[s.length - 1] + FREE_GAP, hi);
+  return best.at;
+}
+/* Centres (px) for the notes of one page, in the order of `slice`; `centred`
+ * is where the centred layout would put them (used while nobody has a place). */
+function freeCentres(slice, centred) {
+  const { lo, hi } = freeTrack(), toPx = (f) => lo + Math.max(0, Math.min(1, f)) * (hi - lo);
+  if (!slice.some(hasX)) {
+    slice.forEach((n, i) => { n.x = (Math.max(lo, Math.min(hi, centred[i])) - lo) / (hi - lo); });
+    if (slice.length) save();
+  }
+  const at = new Map();
+  // A note from another page that lands on top of one already here gives way
+  // (for this render only); a slight squeeze is left to spread().
+  slice.forEach((n) => { if (hasX(n)) { const p = toPx(n.x); if (![...at.values()].some((q) => Math.abs(p - q) < FREE_GAP / 2)) at.set(n, p); } });
+  let placed = false;
+  slice.forEach((n) => {
+    if (at.has(n)) return;
+    const p = widestGap([...at.values()], lo, hi);
+    at.set(n, p);
+    if (!hasX(n)) { n.x = (p - lo) / (hi - lo); placed = true; }
+  });
+  if (placed) save();
+  const order = slice.slice().sort((a, b) => at.get(a) - at.get(b));
+  const xs = spread(order.map((n) => at.get(n)), lo, hi);
+  order.forEach((n, i) => at.set(n, xs[i]));
+  return slice.map((n) => at.get(n));
+}
+/* Hold the clip and slide: the note follows the mouse, neighbours are nudged
+ * aside, going past one swaps places; let go and everybody stays put. */
+function attachFreeSlide(card, note) {
+  const peg = card.querySelector(".peg"); if (!peg) return;
+  const canPull = canDesk(note, true);
+  peg.classList.add("grab"); peg.title = t(canPull ? "dragFreePull" : "dragFree");
+  peg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const L = ui.layout; if (!L || !L.centres) return;
+    const { lo, hi } = freeTrack();
+    const me = L.slice.indexOf(note); if (me < 0) return;
+    const els = Array.from($("cards").querySelectorAll(".card"));
+    const others = L.slice.map((n, i) => ({ n, el: els[i], home: L.centres[i], x: L.centres[i] })).filter((o) => o.n !== note).sort((a, b) => a.home - b.home);
+    const home = L.centres[me], sx = e.clientX, sy = e.clientY, startTop = parseFloat(card.style.top) || 0;
+    let k = others.filter((o) => o.home < home).length, x = home, moved = false;
+    try { peg.setPointerCapture(e.pointerId); } catch (err) {}
+    card.classList.add("dragging"); card.dataset.pull = t("pullPin");
+    others.forEach((o) => o.el.classList.add("nudge"));
+    invoke("set_modal", { on: true }).catch(() => {});
+    const place = (o, nx) => {
+      if (Math.abs(nx - o.x) < 0.5) return;
+      swayKick(o.el, nx - o.x); o.x = nx;
+      o.el.style.left = nx - NOTE_W / 2 + "px"; o.el.style.top = ropeY(nx) + "px";
+    };
+    const move = (ev) => {
+      if (Math.abs(ev.clientX - sx) > 2) moved = true;
+      swayMove(card, ev.clientX);
+      if (pullAt(card, ev, sx, sy, home - NOTE_W / 2, startTop, canPull)) { others.forEach((o) => place(o, o.home)); return; }
+      const p = Math.max(lo, Math.min(hi, home + ev.clientX - sx));
+      // Going past a neighbour's own place swaps with it (12px of slack so it
+      // doesn't flicker); at the very ends the note always gets the end spot.
+      while (k > 0 && p < others[k - 1].home - 12) k--;
+      while (k < others.length && p > others[k].home + 12) k++;
+      if (p <= lo + 1) k = 0; else if (p >= hi - 1) k = others.length;
+      const want = others.map((o) => o.home); want.splice(k, 0, p);
+      const xs = spread(want, lo, hi, k);
+      x = xs[k]; xs.splice(k, 1);
+      others.forEach((o, i) => place(o, xs[i]));
+      card.style.left = p - NOTE_W / 2 + "px"; card.style.top = ropeY(p) + "px";
+    };
+    const up = (u) => {
+      peg.removeEventListener("pointermove", move); peg.removeEventListener("pointerup", up); peg.removeEventListener("pointercancel", up);
+      const pulled = card.classList.contains("pulling") && u.type === "pointerup";
+      const left = parseFloat(card.style.left) || 0;
+      card.classList.remove("dragging", "pulling"); refreshModal(); swayDrop(card);
+      if (pulled) pinToDesk(note, true, true);
+      else if (moved && u.type === "pointerup") {
+        const frac = (px) => (px - lo) / (hi - lo);
+        note.x = frac(x);
+        others.forEach((o) => { if (Math.abs(o.x - o.home) >= 0.5) o.n.x = frac(o.x); });
+        // The array follows what is seen, so the centred layout keeps this order.
+        const seen = others.map((o) => ({ n: o.n, x: o.x })).concat({ n: note, x }).sort((a, b) => a.x - b.x).map((o) => o.n);
+        const here = new Set(seen); let i = 0;
+        state.notes = state.notes.map((n) => (here.has(n) ? seen[i++] : n));
+        save();
+      }
+      ui.noAnim = true; render(); settle(note.id, left);
+    };
+    peg.addEventListener("pointermove", move); peg.addEventListener("pointerup", up); peg.addEventListener("pointercancel", up);
+  });
+}
+/* After a drop the cards are rebuilt in their final places: let the dropped
+ * one glide there from where it was released instead of jumping. */
+function settle(id, left) {
+  const el = Array.from($("cards").children).find((c) => c.dataset.id === id);
+  if (!el || calm()) return;
+  const dx = left - (parseFloat(el.style.left) || 0);
+  if (Math.abs(dx) > 2) el.animate([{ translate: dx + "px 0" }, { translate: "0 0" }], { duration: 180, easing: "ease-out" });
+}
+
+/* ---------- sway: cards swing on the rope while they are slid ----------
+ * One damped spring per card, keyed by id because a drop rebuilds the cards.
+ * It sets the separate CSS `rotate` property, so the drop-in animation and
+ * hover transforms are untouched. The loop stops as soon as all are still. */
+const sways = new Map(); // id -> {el, a: deg, v: deg/s, held, x, vx: px/s, at}
+let swayRaf = 0, swayLast = 0;
+const calmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+function calm() { return calmQuery.matches; }
+function swayOf(el) {
+  const id = el.dataset.id; let s = sways.get(id);
+  if (!s) { s = { el, a: 0, v: 0, held: false, x: null, vx: 0, at: 0 }; sways.set(id, s); }
+  s.el = el;
+  if (!swayRaf) { swayLast = performance.now(); swayRaf = requestAnimationFrame(swayTick); }
+  return s;
+}
+function swayMove(el, x) { // the card under the mouse leans against its movement
+  if (calm()) return;
+  const s = swayOf(el), now = performance.now();
+  if (s.held && s.x !== null) { const dt = Math.max(4, now - s.at) / 1000; s.vx += ((x - s.x) / dt - s.vx) * 0.4; }
+  s.held = true; s.x = x; s.at = now;
+}
+function swayDrop(el) { const s = sways.get(el.dataset.id); if (s) { s.held = false; s.x = null; s.vx = 0; } }
+function swayKick(el, dx) { // a neighbour nudged aside by dx
+  if (calm()) return;
+  const s = swayOf(el); s.v = Math.max(-70, Math.min(70, s.v + dx * 1.4));
+}
+function swayRebind() { // after a render: the same cards, new elements
+  if (!sways.size) return;
+  const byId = new Map(Array.from($("cards").children).map((c) => [c.dataset.id, c]));
+  sways.forEach((s, id) => { const el = byId.get(id); if (!el) { sways.delete(id); return; } s.el = el; el.style.rotate = s.a.toFixed(2) + "deg"; });
+}
+function swayTick(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - swayLast) / 1000)); swayLast = now;
+  sways.forEach((s, id) => {
+    if (s.held && performance.now() - s.at > 40) s.vx *= Math.exp(-dt * 14); // mouse resting
+    const target = s.held ? Math.max(-13, Math.min(13, s.vx * 0.011)) : 0, w = 9.5, z = s.held ? 0.38 : 0.15;
+    for (let i = 0; i < 4; i++) { const h = dt / 4; s.v += (w * w * (target - s.a) - 2 * z * w * s.v) * h; s.a += s.v * h; }
+    if (!s.held && Math.abs(s.a) < 0.08 && Math.abs(s.v) < 0.8) { s.el.style.rotate = ""; sways.delete(id); return; }
+    s.el.style.rotate = s.a.toFixed(2) + "deg";
+  });
+  swayRaf = sways.size ? requestAnimationFrame(swayTick) : 0;
+}
+
 /* ---------- clipboard layout: favourites zone · today loose · date stacks ---------- */
 const FAV_SLOTS = 3;
 function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
@@ -451,6 +623,7 @@ function renderClips() {
   ui.layout = { pitch, cardW, entries, isNotes: false };
   attachZoneReorder(entries, "fav");
   attachZoneReorder(entries, "loose");
+  swayRebind();
 
   const n = Z.loose.length;
   const from = n ? ui.page * perPage + 1 : 0, to = Math.min(n, ui.page * perPage + perPage);
@@ -459,7 +632,7 @@ function renderClips() {
   $("next").style.visibility = ui.page < pages - 1 ? "visible" : "hidden";
   renderFilters();
   $("foldBtn").classList.toggle("on", foldOn());
-  $("foldBtn").hidden = false;
+  $("foldBtn").hidden = false; $("freeBtn").hidden = true;
   if (stackGroupKey) refreshGroup();
   updateTidy();
 }
@@ -485,6 +658,7 @@ function attachZoneReorder(entries, zone) {
       zs.forEach((z) => { if (z.el !== card) z.el.classList.add("reflow"); });
       invoke("set_modal", { on: true }).catch(() => {});
       const move = (mv) => {
+        if (canSort) swayMove(card, mv.clientX);
         const left = startLeft + (mv.clientX - sx), cx = left + cardW / 2;
         let best = idx;
         if (!pullAt(card, mv, sx, sy, startLeft, startTop, canPull)) {
@@ -500,6 +674,7 @@ function attachZoneReorder(entries, zone) {
         zs.forEach((z) => {
           if (z.el === card) return;
           if (slot === target) slot++;
+          swayKick(z.el, xs[slot] - cardW / 2 - (parseFloat(z.el.style.left) || 0));
           z.el.style.left = xs[slot] - cardW / 2 + "px"; z.el.style.top = ropeY(xs[slot]) + "px";
           slot++;
         });
@@ -507,10 +682,11 @@ function attachZoneReorder(entries, zone) {
       const up = (u) => {
         peg.removeEventListener("pointermove", move); peg.removeEventListener("pointerup", up); peg.removeEventListener("pointercancel", up);
         const pulled = card.classList.contains("pulling") && u.type === "pointerup";
-        card.classList.remove("dragging", "pulling"); refreshModal();
+        const left = parseFloat(card.style.left) || 0;
+        card.classList.remove("dragging", "pulling"); refreshModal(); swayDrop(card);
         if (pulled) pinToDesk(e.item, false, true);
         else if (target !== idx) reorderSubset(zs.map((z) => z.item), idx, target);
-        ui.noAnim = true; render();
+        ui.noAnim = true; render(); if (!pulled) settle(e.item.id, left);
       };
       peg.addEventListener("pointermove", move); peg.addEventListener("pointerup", up); peg.addEventListener("pointercancel", up);
     });
@@ -796,7 +972,7 @@ function toBasket(notes) {
   const now = Date.now();
   state.notes = state.notes.filter((n) => !ids.has(n.id));
   // Pending reminders end with the note; the copy in the basket keeps the text.
-  notes.forEach((n) => { const c = Object.assign({}, n, { doneAt: now }); delete c.remindAt; delete c.fired; delete c.acked; state.done.unshift(c); });
+  notes.forEach((n) => { const c = Object.assign({}, n, { doneAt: now }); delete c.remindAt; delete c.fired; delete c.acked; delete c.x; state.done.unshift(c); });
   save(); render(); bounceBasket();
   const msg = notes.length > 1 ? t("toBasketN").replace("{n}", notes.length) : t("toBasket");
   toastAction(msg, t("undo"), () => { state.notes = snapN; state.done = snapD; save(); render(); }, 5000);
@@ -958,7 +1134,7 @@ $("catNewName").addEventListener("keydown", (e) => { e.stopPropagation(); if (e.
 function render() {
   drawRope();
   if (ui.deck !== "notes") { renderClips(); return; }
-  $("foldBtn").hidden = true; updateNoteTidy(); updateBasket();
+  $("foldBtn").hidden = true; $("freeBtn").hidden = false; $("freeBtn").classList.toggle("on", freeWanted()); updateNoteTidy(); updateBasket();
   const isNotes = ui.deck === "notes";
   const pitch = isNotes ? 240 : 188;
   const cardsEl = $("cards");
@@ -974,7 +1150,10 @@ function render() {
   const slice = list.slice(ui.page * perPage, ui.page * perPage + perPage);
   const count = slice.length;
   const marginX = Math.max(70, (W - room - count * pitch) / 2);
-  ui.layout = { marginX, pitch, cardW: isNotes ? 220 : 170, slice, start: ui.page * perPage, isNotes };
+  const free = freeOn();
+  const centred = slice.map((_, i) => marginX + (i + 0.5) * pitch);
+  const centres = free ? freeCentres(slice, centred) : centred;
+  ui.layout = { marginX, pitch, cardW: isNotes ? 220 : 170, slice, start: ui.page * perPage, isNotes, centres: free ? centres : null };
   cardsEl.classList.toggle("no-anim", !!ui.noAnim);
   ui.noAnim = false;
 
@@ -986,7 +1165,7 @@ function render() {
   }
 
   slice.forEach((item, i) => {
-    const x = marginX + (i + 0.5) * pitch;
+    const x = centres[i];
     const el = isNotes ? buildNoteCard(item) : buildClipCard(item);
     const cardW = isNotes ? 220 : 170;
     el.style.left = `${x - cardW / 2}px`;
@@ -994,8 +1173,9 @@ function render() {
     el.style.setProperty("--swing", `${(i % 2 ? 1 : -1) * (5 + (i % 3) * 2)}deg`);
     el.dataset.id = item.id;
     cardsEl.appendChild(el);
-    attachReorder(el, item, isNotes);
+    if (free) attachFreeSlide(el, item); else attachReorder(el, item, isNotes);
   });
+  swayRebind();
 
   const total = list.length;
   const from = total ? ui.page * perPage + 1 : 0;
@@ -1496,6 +1676,7 @@ function attachReorder(card, item, isNote) {
     const move = (ev) => {
       const left = startLeft + (ev.clientX - sx);
       const cx = left + L.cardW / 2;
+      if (canSort) swayMove(card, ev.clientX);
       let tIdx = fromIdx;
       if (!pullAt(card, ev, sx, sy, startLeft, startTop, canPull)) {
         if (!canSort) { card.style.left = startLeft + "px"; card.style.top = startTop + "px"; return; }
@@ -1510,6 +1691,7 @@ function attachReorder(card, item, isNote) {
       cards.forEach((c) => {
         if (c === card) return;
         if (slot === target) slot++;
+        swayKick(c, slotLeft(slot) - (parseFloat(c.style.left) || 0));
         c.style.left = slotLeft(slot) + "px";
         c.style.top = slotTop(slot) + "px";
         slot++;
@@ -1520,12 +1702,13 @@ function attachReorder(card, item, isNote) {
       peg.removeEventListener("pointerup", up);
       peg.removeEventListener("pointercancel", up);
       const pulled = card.classList.contains("pulling") && u.type === "pointerup";
+      const left = parseFloat(card.style.left) || 0;
       card.classList.remove("dragging", "pulling");
-      refreshModal();
+      refreshModal(); swayDrop(card);
       if (pulled) pinToDesk(item, isNote, true);
       else if (target !== fromIdx) applyReorder(L.start + fromIdx, L.start + target);
       ui.noAnim = true;
-      render();
+      render(); if (!pulled) settle(item.id, left);
     };
     peg.addEventListener("pointermove", move);
     peg.addEventListener("pointerup", up);
@@ -2617,7 +2800,7 @@ function applyLang() {
   $("prev").title = t("prev");
   $("next").title = t("nextPage");
   $("pinOnly").title = t("pinOnly");
-  $("shotBtn").title = t("shotTip"); $("shotBtn").textContent = "✂ " + t("shotLabel"); $("tidy").textContent = t("tidy"); $("tidy").title = t("tidyTip"); $("foldBtn").title = t("foldTip"); $("foldBtn").textContent = t("foldLabel");
+  $("shotBtn").title = t("shotTip"); $("shotBtn").textContent = "✂ " + t("shotLabel"); $("tidy").textContent = t("tidy"); $("tidy").title = t("tidyTip"); $("foldBtn").title = t("foldTip"); $("foldBtn").textContent = t("foldLabel"); $("freeBtn").title = t("freeTip"); $("freeBtn").textContent = t("freeLabel");
   $("basket").title = t("basketTip");
   $("editorBody").placeholder = t("editorPh");
   $("bellText").textContent = t("remind");
@@ -2715,6 +2898,15 @@ $("foldBtn").addEventListener("click", async () => {
   try {
     const cur = JSON.parse((await invoke("get_settings")) || "{}");
     cur.fold_by_date = cfg.fold_by_date;
+    await invoke("update_settings", { data: JSON.stringify(cur) });
+  } catch (e) {}
+});
+$("freeBtn").addEventListener("click", async () => {
+  cfg.notes_free = !freeWanted(); ui.noAnim = true; render();
+  toast(t(freeWanted() ? "freeOnT" : "freeOffT"));
+  try {
+    const cur = JSON.parse((await invoke("get_settings")) || "{}");
+    cur.notes_free = cfg.notes_free;
     await invoke("update_settings", { data: JSON.stringify(cur) });
   } catch (e) {}
 });

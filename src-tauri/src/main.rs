@@ -71,6 +71,7 @@ struct Settings {
     accent: String,                // terra | mint | sky | navy | leica
     move_mod: String,              // shift | alt | ctrl — held when a card drag starts = move
     fold_by_date: bool,            // fold older clips into date stacks
+    notes_free: bool,              // notes stay where they are slid to (off = centred)
     hotkey_shot: String,           // region screenshot ("" = off)
     hotkey_collage: String,        // collage window ("" = off, the default)
     tray_icon: String,             // a terracotta | b deep-sea blue | c leica red | d sky | e mint
@@ -174,6 +175,7 @@ impl Default for Settings {
             accent: "terra".into(),
             move_mod: "shift".into(),
             fold_by_date: true,
+            notes_free: false,
             hotkey_shot: "Ctrl+Alt+S".into(),
             hotkey_collage: String::new(),
             tray_icon: "a".into(),
