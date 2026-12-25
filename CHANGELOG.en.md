@@ -2,6 +2,17 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.22.0 · 2026-12-25
+
+### 📌 Pin the line
+- Both lines have a **pin** in the bottom bar, off by default. Light it and the line stays down: moving away or clicking elsewhere no longer rolls it up, and it **comes down by itself after a restart**.
+- A pinned line is **not always on top**. It is an ordinary window: click another program and that program covers it. **Touch the top edge** (or press the hotkey) to lift it above everything; when the pointer leaves, or you click another program, it goes back to where it was.
+- **Clicks between the cards go through** to the window underneath, so tabs and close buttons aren't blocked.
+- `Esc` or the hotkey puts it away; it is still pinned the next time you summon it. Click the pin again to unpin.
+- One line is pinned at a time. With the notes line pinned you can still summon the clipboard line; when the pointer leaves, the notes line is back.
+- While pinned, only a newly copied card drops in and the others stay still; cards are folded by date again after midnight. For screenshots the pinned line steps aside and returns to its place.
+- Known limit: `Win+D` (show desktop) hides it along with all other windows; press `Win+D` again to bring it back.
+
 ## v1.21.0 · 2026-12-25
 
 ### 🎐 Put notes anywhere on the line

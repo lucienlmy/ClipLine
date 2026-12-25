@@ -11,6 +11,7 @@
   - `shot.rs`：GDI 截全虚拟屏、Windows 自带 OCR（Windows.Media.Ocr）。截屏前先用 `window_rects` 记下可见顶层窗口（`EnumWindows` 的 z 序，前面的在前；跳过最小化、cloaked、点击穿透的窗口和桌面 Progman/WorkerW；矩形取 DWM 的 `EXTENDED_FRAME_BOUNDS`，不含阴影），存进 `Capture.wins`。截图界面**每块显示器一个窗口**（标签 `shot-0`、`shot-1`…，`SHOT_MONS` 记着每个窗口在整张截图里的区域 `[x,y,w,h]`；`close_shot` 一次关掉全部，任何一个被关掉也会连带全关）。`get_shot_region` / `get_shot_image` / `get_shot_windows` 都按调用窗口的标签取自己那一块；`get_shot_windows` 把窗口矩形换成这块屏的坐标、末尾补上这块屏本身，供选区吸附；页面调 `shot_patch` / `finish_shot` 时加上区域偏移换回整张截图的坐标。各屏之间用 `shot:sync` 事件同步：开始框选时通知别的屏取消选区，取色模式也一起开关；鼠标移进哪块屏就 `shot_focus` 把键盘焦点给它。`shot_patch` 给取色放大镜返回原始像素（背景图是 JPEG，颜色不准，取色一律问 Rust）；`finish_color` 复制 `#RRGGBB` 并发一张文字卡（前端 `classify` 认成颜色卡）。
   - `theme.rs`（v1.20.0）：`apps_dark`、`allow_dark_menus`，见下文「托盘菜单」。`datadir.rs`（v1.20.0）：数据根、搬家、备份，见下文「数据位置与备份」。
   - `edge.rs`（v1.18.0）：`foreground_fullscreen` 和滑行提示细线。细线是原生分层窗口（`WS_EX_LAYERED | TRANSPARENT | TOPMOST | TOOLWINDOW | NOACTIVATE`，不开 WebView），在自己的线程和消息循环里，首次 `show` 时才创建；光标线程只调 `edge::show(Hint{x0, x, target, top, scale})` / `edge::hide()`（状态没变不发消息）。品红色键透明 + 整体 alpha 235，GDI `FillRect` 画：起点到刻度的细轨（强调色掺白）、起点到光标的粗条、刻度。滑出 3% 屏宽才显示。颜色由 `apply_settings_to_state` 按 `accent_rgb`（和 `shot.html` 的 `ACCENTS` 同一张表）设置。
+  - `rope.rs`（v1.22.0）：`Rope` = 一根绳子的全部状态（窗口标签、句柄 `hwnd`、`modal`、`tall`、`catching`、`seq`、`st: LineState`），现在只有一份 `ROPE`；所有绳子共用的呼出设置在 `main.rs` 的 `SUMMON`。固定的状态机也在这里，纯逻辑、带单元测试。`zorder.rs`（v1.22.0）：窗口叠放次序——绳子上面是谁（`z_above`）、放回去（`z_put`）、被盖住没有（`covered`）、焦点在谁那里（`front`）。见下文「固定绳子」。
   - `display.rs`：显示器列表（Win32 `EnumDisplayMonitors` + `GetDpiForMonitor`，缓存 1 秒，插拔后自动更新）、系统界面语言。`main.rs` 里 `target_monitor` 按设置 `line_display`（`cursor` / `primary` / 设备名如 `\\.\DISPLAY2`）选屏，`fit_line_to` 按那块屏的缩放重算绳子尺寸，`place_window` 先移位再改尺寸再移位（跨缩放比例移动时 Windows 会先自动缩放一次）。提醒 / 更新卡片用 `place_corner_card` 放在同一块屏右下角。
   - 更新历史：`get_changelog(lang)` 用 `include_str!` 把仓库根目录的 `CHANGELOG.md` / `CHANGELOG.en.md` 编进 exe（离线可看，改了要重新编译）。启动时 `note_version_seen` 比较设置里的 `seen_version` 和当前版本：新装（没有 settings.json 也没有 data.json）不弹，降级不弹，`seen_version` 为空（v1.7.0 之前存的设置）算升级；需要弹时约 2.5 秒后开 `news.html`（标签 `news`，右下角）。「全部更新历史」走 `open_changelog`：设置窗口已开就发 `settings:goto`，没开就先记在 `SETTINGS_GOTO`，`settings.js` 启动时用 `settings_goto` 取走。
   - **单实例**：`tauri-plugin-single-instance` 在 `main()` 里第一个注册（按 identifier `com.clipline.app` 互斥，安装版和便携版也互斥）。第二个进程直接退出，已在运行的进程在回调里 `drop_line(Clipboard)` 并发 `app:again`，`app.js` 提示「已在运行」。自动更新带 `--after-update <pid>` 启动的新版，`update::on_startup` 会在插件初始化之前先等旧进程退出（最多 15 秒），所以不会被当成第二个实例。
@@ -32,6 +33,15 @@
 - 色卡：`colorForms` 借浏览器解析颜色，卡上两行（HEX / rgb，带透明度时 `#RRGGBBAA` / `rgba()`），点行复制该写法。
 - 夹子手势（`attachReorder` / `attachZoneReorder` + `pullAt`）：左右拖是排序；指针比按下时往下超过 `PULL`（70px）就进入「拉下」状态（`.pulling`，卡片跟手、`data-pull` 显示提示），松手 `pinToDesk(item, isNote, true)` 在鼠标处开浮窗；拉回去又是排序。指针已捕获，拉出绳子窗口下沿也能收到事件；`set_modal` 让绳子在拖动中不收起。不能排序的卡（收藏卡、分区里只有一张）也挂上手势，只是不能左右动；文件卡不能钉（`deskSpecOf` 返回 null），夹子照旧只排序。
 - **通知转待办**（`src/notice.js`，全局 `NOTICE`，也能被 node `require`）：`NOTICE.looks(text)` 判断像不像通知（有动作词，且有时间或「@全体成员 / 通知 / 请各 / 务必」之类），`NOTICE.parse(text, ref, opts)` 返回 `{title, tasks:[{text, due:{ms, hasTime, event, before}}], body, remindAt, firstDue}`。`ref` 是复制时间（卡片用 `item.ts`，编辑器粘贴用当前时间），「今天 / 本周五 / 23日」都以它为准；`opts` 来自设置 `todo_lead_min` / `todo_date_days` / `todo_date_time` / `todo_noon_off` / `todo_work_off`（`app.js` 的 `noticeOpts`）。匹配在 `norm()` 后的副本上做（全角数字、冒号一换一），位置可以直接切原文。流程：去掉微信多选复制的「名字 时间」行和 `[图片]` → `segments` 按 `①` / `1.` / `（1）` / `一、` 分条（不到两条就整段算一条）→ 每条里按句找「主句」（有动作词且有时间的第一句，否则有动作词的第一句），`COND`（注意 / 如有 / 参见…）开头的句子不单列 → `cut` 把时间去掉（只剩「上报」「缴费」这种两个字的分句整句去掉，但不会去到一个字不剩）→ `tidy` 去掉「根据…要求，」「请各单位」「谢谢」。只有日期的截止 = 当天 `todo_work_off`；提醒取最早还没过的截止，算出来已过时退一步（只有日期的改用下班前提前量，再不行取现在到截止的一半，不足 10 分钟就不设）。只认「日」前后跟着「前 / （ / 周 / 上午 / 标点」的写法，所以「7号楼」「周文馨」不会被当成日期。卡片标记 `.todo-chip` 只给 `vis === "text"`，`looksNotice` 按文字缓存；编辑器粘贴走 `onEditorPaste`，记下粘贴位置，点「转成待办」用 `edReplace` 替换（可撤销）。用户自定义词（设置 `todo_verbs` / `todo_prefixes` / `todo_times`，每行一条）随 `opts` 传入，`useOpts` 存进模块变量 `CUR`：动作词并进 `hasVerb`，称呼在 `tidy` 里去掉，时间说法由 `parseTimes` 解析成 `{word, wd, h, mi}`（设置页也用它标出看不懂的行，所以 `settings.html` 也加载了 `notice.js`），紧跟日期时当钟点用（`timeNear` 里的 `customAt`），单独出现时取下一次到点（带星期的取下一个那天）。`looksNotice` 的缓存在这些设置变了时清空。测试：`node tools/notice_test.js`（真实群通知样本 + 边界写法，有失败会返回非 0），改规则先跑它，新的真实样本也加进去。
+- **固定绳子**（v1.22.0，`rope.rs`、`zorder.rs`，`main.rs` 的 `rollup_ex` / `stow` / `settle` / `hang_pinned` / `set_pin`，`app.js` 的「pinned line」一节）：设置 `pin_deck`（"" / clipboard / notes）+ `pin_mon`（显示器设备名），只由 `set_pin` 改，`update_settings` 不接收，导出设置也不带。
+  - 三种状态，窗口都是放下的：**在原位**（`rest`，不置顶，夹在普通窗口之间）→ 碰顶边或快捷键 → **浮起**（`raised`，置顶）；窗口拿去显示另一副绳、或去了别的屏 = **串门**（`home()` 为假）。鼠标移开、别的程序被点（`focused` 之后焦点到了 `Front::Other`）→ `settle` 回原位。
+  - **收起有两种**：`rollup()` / 前端 `rollup_soft` = 「用完了」，固定时等于 `settle` 或什么都不做；`stow()` / 前端 `rollup_now` = 用户主动收（`Esc`、快捷键、托盘），真的收起并记 `stowed`，图钉仍亮，下次呼出这副绳时恢复固定。新加会收绳子的功能时用前者。快捷键在绳子被盖住（`covered`，盖住 15% 以上）时是浮起，不是收。
+  - **回到原来的叠放位置**：浮起前用 `z_above` 记下紧压在上面的窗口，回去时 `z_put` 插到它下面；那扇窗口没了就放到最底。`Z_TOP` = 上面没有别的窗口（刚点亮图钉时就是这样），这时不把焦点还给别的程序——**已经激活的窗口再点一下不会前移**，绳子压在激活窗口上面就再也盖不住了；同理别的程序已激活时，`Z_TOP` 改成插到它下面（`front_app`）。
+  - **穿透**：页面用 `MutationObserver` 盯着绳子，布局变了才把卡片、底部栏、收纳袋、＋、带「撤销」的提示的矩形（物理像素，四周多 8px 留给晃动）报给 `line_hits`；光标线程（鼠标在绳子范围内时 15 ms 一拍）按 `on_hit` 切 `set_ignore_cursor_events`。按着鼠标左键时不切；`modal` / `tall` / `catching`、串门时不穿透；页面还没报过（`hits` 为 `None`）时按实心算。
+  - **自己补上**：固定着却没放下（截图时 `hide_for_shot` 让开了）超过 400 ms，光标线程就 `hang_pinned` 放回去，所以截图的各种结束方式都不用单独处理。原位时还会比对显示器和窗口实际位置，不对且持续 1.5 秒就重新排（分辨率、缩放变了，屏拔了又插回来）。启动时等页面 `line_ready` 再放，放在所有窗口最下面、不抢焦点。
+  - 页面自己换绳（转成便签、打开提醒……走 `setDeck`）会用 `line_deck` 告诉 Rust，否则两边对不上。`line:drop` 带 `again` 表示同一副绳本来就挂着，只是浮起来，页面不重画；`line:back` = 串门回来。
+  - 在原位时常驻屏幕，所以不放无限循环的动画（收纳袋的轻晃停掉），新卡上绳只有它自己有落下动画，换日时自动整理一次。
+  - 单元测试：`rope.rs` 只依赖 `zorder` 的两个常量，把两个文件拷进临时 crate 就能在 Linux 上 `cargo test`。
 - **浮层拉长窗口**（v1.16.0，Rust `set_tall`，`app.js` 的 `refreshModal` / `sheetOpen`）：编辑器、阅读视图、收纳袋、分类管理、文字预览、文件叠、`#ctx`（右键菜单、提醒面板、时间选择）任一打开时，绳子窗口左上角不动、高度拉到所在显示器工作区底部（任务栏不挡），`<html>` 加 `.tall`；全关掉再缩回 `notes_h`。放下绳子（`drop_line_ex`）时 `TALL` 清零，`place_window` 恢复原高度。窗口失去焦点（点任务栏、`Alt+Tab`）而浮层还开着时 `away = true` 先缩回，回到窗口再拉长——以前编辑时能点绳子下面的程序，拉长后挡住了，靠这个补回来。浮层样式都在 `styles.css` 末尾一节：从固定的上边距往下排、尺寸用 `vh`，窗口变高变矮时浮层不左右跳、只有下沿跟着动。右键菜单打开时窗口还是矮的，位置用 `ctxY` 记下想要的 y，窗口变高后 `reclampCtx` 放回去。拉长后绳子下面的透明区域点一下只关菜单，不收绳子（`pointerBelowLine`）。窗口 `resize` 只在**宽度**变了才重排绳子，高度变化不重画。
 - **右键菜单与图标**（v1.19.0）：`src/icons.js`（全局 `ICONS.icon(name)`）是一套 16×16、线宽 1.25、圆头、`currentColor` 的线条 SVG，自己画的，没有引入图标库；加新菜单项先在这里补图标。菜单行一律用 `app.js` 的 `menuItem(icon, label, fn, danger)` 生成（`.mi` 样式，`danger` = 红色），菜单左边界用 `ctxX(x)`（按实际宽度夹住，要在 `ctx.hidden = false` 之后调）。文案里别再写 `✎`、`文` 这类充当图标的字符。提醒面板、分类菜单不用这套。钉图窗口的右键是系统原生菜单，没有图标。
 - **另存为**（v1.19.0，`app.js` 的 `saveAs`，Rust `save_image_as` / `save_text_as`）：页面把每种格式要写的内容都备好（`kinds: [{ext, label, text}]`，第一个是默认，按 `text_drag_ext` 排），Rust 弹窗后**按用户最后定的扩展名**挑内容写；不认识的扩展名写原文 `raw`。便签的 .txt 走 `MD.text`、.html 走 `MD.page`；附图在页面里只写占位 `<img src="clipline-att:N">`，选了 html 才由 `embed_images` 读文件换成 data URL（便签文字都转义过，撞不上占位）。编码看 `text_bytes`：都是 UTF-8，txt / csv / ps1 带 BOM，文档和 Windows 脚本用 CRLF，其余 LF。弹窗期间 `dialogOpen` 让 `refreshModal` 保持 `set_modal`，绳子不收；保存后多留 1.5 秒让人看到提示。图片写盘统一走 `write_image`（钉图、拼图也用它）：JPEG 质量 92、铺白底，BMP 铺白底，其余 PNG；格式没变就直接复制原文件，目标就是卡片自己的文件时什么都不做（复制到自身会清空文件）。
@@ -48,15 +58,8 @@
   - 便签卡片（`buildNoteCard`）：内容放在 `.note-clip > .note-lines`，渲染后 `measureNotes` 量高度，放不下就加 `.over`（可滚动、细滚动条）和 `.fade`（底部渐隐），`updateNoteMore` 数没完整露出来的块写进「还有 N 行」。滚动位置存在 `noteScroll`，打勾重绘后恢复，放下绳子时清空。窗口的 wheel 处理里，鼠标在 `.over` 的便签上就滚便签、不翻屏。单击便签等 250 ms 再开阅读视图（`#reader`，`openReader`），期间来了双击就取消、进编辑器。按住正文拖动（`attachNoteDragOut`，避开方框、链接、底栏、滚动条）走 `drag_text`，带 `name` = 标题纯文本作文件名，扩展名跟文字卡共用 `text_drag_ext`；夹子仍是排序。
   - 编辑器打勾：`Ctrl+Enter` 走 `tickLines`（`edLines` 改选中各行），单击落在 `[ ]` 方括号**里面**（不含两端）才切换；都经 `edReplace`，`Ctrl+Z` 可撤销。剪贴板文字卡的编辑模式（`editing._clip`）不启用。
 
-## 下一轮计划（2026-12-25 评估，未开工）
-来自用户反馈。放在同一个会话里做，**分两版发**：先 A 后 B，A 在实机上试过没问题再做 B。做完把这一节并进上面的说明，删掉计划。方案和分版顺序仓库主人已同意，可以直接开工。
-
-### A. 固定绳子（v1.22.0）
-- 底部栏加图钉（两副绳都有），默认不固定。点亮后：鼠标移开、点空白处都不收；再点一下、`Esc`、快捷键才收。重启后自动放下（已确认）。
-- **固定后不置顶**：绳子窗口横贯全屏、透明处也挡点击，一直置顶会盖住标签栏和关闭按钮。固定 = `set_always_on_top(false)`，别的窗口能盖住它；碰顶边（现有的停留 / 滑行触发）临时置顶，鼠标离开再放回去。
-- **空白处穿透**：页面把卡片、底部栏、收纳袋、＋ 的矩形报给 Rust（布局变了才报），光标线程判断鼠标在不在矩形里，用 `set_ignore_cursor_events` 切换。别用 `SetWindowRgn`，会把阴影、晃动、倾斜的卡片裁掉。拖动中（`MODAL`）、浮层打开（`TALL`）、接文件（`CATCHING`）时不穿透。未固定时保持现状。
-- 已知限制：Win+D 会把它一起藏起来（见「钉住的窗口默认置顶」那条）。
-- 顺手的准备：`LineState`、`MODAL`、`TALL`、`CATCHING`、`ROLL_SEQ` 收进「每根绳一份」的结构，先只有一份，行为不变，B 直接加第二份。
+## 下一轮计划（2026-12-25 评估）
+来自用户反馈，分两版发：A 固定绳子已做（v1.22.0，见上文「固定绳子」）；**仓库主人在实机上试过 A 没问题，再做 B**。方案和分版顺序仓库主人已同意。做完把这一节并进上面的说明，删掉计划。
 
 ### B. 两块屏各挂各的便签（v1.23.0）
 - 设置「每块屏各挂各的便签」，默认关，只有一块屏时不显示。只管便签绳；剪贴板绳仍是一根，跟着鼠标走。打开时自由摆放一并生效。
@@ -69,9 +72,12 @@
   - 右键加「移到另一块屏」。上下排列的屏只用右键（往下拖和「拉下钉住」冲突）。
 - **收纳袋**：数据只有一份。设置和袋子右键选「主屏 / 某块屏 / 每块屏都挂」，默认主屏。没挂袋子的屏，`BAG_ROOM` 归零，便签能一直滑到最右。
 - 两块屏的绳子各自呼出、各自收起（已确认）。
+- 接着 A 的代码往下做：`ROPE` 变成每个窗口一份 `Rope`（`settle`、`stow`、`drop_line_ex` 等改成收一个 `&Rope`），光标线程按绳子各跑一遍；固定状态也要每块屏一份（现在 `pin_mon` 存的是设备名，一起换成设备接口路径）。
 
 ### 实机要试的（Linux 上测不了）
-两屏缩放不同时跨屏拖的位置；副屏在左边（负坐标）；拔插副屏；固定后各种窗口盖住 / 顶边浮起；穿透切换快慢（快速划过再点卡片）；拖文件接住在副屏上；多一个窗口占多少内存。
+A：固定后点别的程序能不能盖住绳子；碰顶边浮起、移开后回到原来的叠放位置；从空白处快速划到卡片上点击，切换跟不跟得上；空白处点下面窗口的标签栏、关闭按钮；切换穿透时有没有闪烁；重启后自动放下且不抢焦点；截图后回原位；合盖 / 拔插副屏后位置对不对；`Win+D` 之后能不能回来。
+
+B：两屏缩放不同时跨屏拖的位置；副屏在左边（负坐标）；拔插副屏；拖文件接住在副屏上；多一个窗口占多少内存。
 
 ## 踩过的坑（务必遵守）
 1. **创建窗口的命令必须是 `async`**：同步命令在 Windows 上会让主线程死锁，表现为白色「未响应」窗口。
@@ -132,6 +138,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - **托盘菜单用系统原生菜单加图标，不自绘**（v1.20.0）：参考样式里右侧的勾选和快捷键得自己画一个网页菜单，要处理失焦关闭、首次打开慢、置顶等问题；原生菜单稳。代价：勾选不能放右边，所以开关改成换文字；图标只有 16 px。
 - **截图不做翻译、长图**：Windows 没有系统自带的离线翻译，要做就得接在线服务（Key、联网、隐私），和本程序轻量离线的定位冲突；长图要模拟滚动再拼接，各应用表现差异大。以后要做也是可选功能。
 - **通知转待办按规则识别，不接大模型**：离线、不联网、不要 Key，和「看不见的内容不出本机」一致；规则认不全，所以一律先打开编辑器让人确认，不自动生成便签（群里复制的东西多，自动生成会把便签绳堆满）。
+- **固定的绳子不置顶，碰顶边才浮起来**（v1.22.0）：绳子窗口横贯全屏，一直置顶会盖住标签栏和关闭按钮。`Esc` / 快捷键只是收起、不取消固定：常见的是临时要腾地方（开会投屏），再呼出时不该重新点一次图钉；要取消就点图钉。同一时间只固定一副绳，因为两副绳共用一个窗口。穿透不用 `SetWindowRgn`，会裁掉阴影、晃动和倾斜的卡片。
 - **自由摆放只做便签绳，默认关**（v1.21.0）：剪贴板绳不断有新卡从左边进来，还有日期叠和翻页，位置留不住。便签之间不许重叠（挡字、易点错），松手不做惯性滑行（停不准）。
 - **附图不写进正文**（v1.14.0）：图片放在 `note.att`，不插 `![]()`。卡片高度、「还有 N 行」、拖出存 .md、钉到桌面、提醒卡片、复制内容都不用改，也不会出现拖出去的 .md 里图片路径失效。代价是图片不能夹在文字中间。
 - **便签另存的 .txt 去符号，拖出的 .txt 保留原文**（v1.19.0）：另存为时 .md 和 .txt 并排摆着，内容一样就没有选的意义，所以 .txt 是给人看的版本；拖出只有一种格式（设置里定），保留原文不丢信息。

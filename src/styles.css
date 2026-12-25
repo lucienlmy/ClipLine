@@ -311,6 +311,11 @@ html, body {
 .empty { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); color: var(--ink-soft); font-size: 13px; }
 
 #pill .gear { border: none; background: transparent; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; color: var(--ink-soft); font-size: 14px; }
+#pill .pinLine { border: none; background: transparent; width: 26px; height: 26px; flex: none; border-radius: 50%; cursor: pointer; color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; }
+#pill .pinLine:hover { background: rgba(0,0,0,0.07); color: var(--ink); }
+#pill .pinLine svg { width: 15px; height: 15px; transform: rotate(35deg); transition: transform 0.18s ease; }
+#pill .pinLine.on { background: var(--clay); color: #fff; }
+#pill .pinLine.on svg { transform: none; }
 #pill .gear:hover { background: rgba(0,0,0,0.07); color: var(--ink); }
 
 /* ---------- settings ---------- */
@@ -422,6 +427,7 @@ html, body {
   background: radial-gradient(circle at 35% 30%, #fff 0 18%, var(--clay) 22%); box-shadow: 0 1px 2px rgba(0,0,0,0.35); transition: opacity 0.12s; }
 .card:hover .desk-mark { opacity: 0; }
 .no-anim .card { animation: none !important; }
+.no-anim .card.fresh { animation: drop-in 0.5s cubic-bezier(.3,1.3,.5,1) both !important; }
 
 /* text-clip editing: bigger, plain sheet */
 .editor-sheet.clip-mode { width: 640px; }
@@ -584,6 +590,8 @@ html, body {
   transform-origin: 79px 5px; animation: bagSway 6s ease-in-out infinite; }
 #stage.deck-notes #basket { display: block; }
 #basket svg { display: block; filter: drop-shadow(0 6px 8px rgba(50,40,30,0.18)); }
+/* A pinned line is in view for hours: no endless animation to keep drawing. */
+html.pinned-line #basket:not(:hover):not(.bounce) { animation: none; }
 #basket:hover { animation: bagNudge 0.9s ease-in-out; }
 #basket.bounce { animation: bagCatch 0.7s ease 0.35s; }
 #basket.empty .bk-paper { display: none; }

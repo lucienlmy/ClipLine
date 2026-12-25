@@ -35,6 +35,7 @@ const I = {
     updModeSub: "从 GitHub 发布页检查新版本。「自动下载」会在后台下好，提示一次后重启即可完成，不重启的话下次退出时自动安装；「有新版时提醒」只弹卡片，可以「立即更新」「以后再说」或「跳过此版本」；「不检查」则不联网检查，仍可在「关于」页手动检查",
     help: [
       ["呼出", "鼠标顶到屏幕最上沿：左半剪贴板绳、右半便签绳（两端角落默认不触发）；按住翻转键左右对调。或用快捷键。"],
+      ["固定", "点底部栏的图钉，绳子一直挂着、重启后也在，别的窗口可以盖住它；碰一下顶边就浮上来。Esc 或快捷键收起，再点图钉取消。"],
       ["剪贴板卡", "单击复制（卡上浮现「已复制」）；文字卡双击放大编辑，图片双击复制，文件双击打开；右键看更多操作。"],
       ["便签", "点绳上方 + 新建；单击便签打开阅读视图，双击编辑；内容显示不全时，鼠标停在便签上用滚轮滚动。"],
       ["收藏", "悬停卡片点右下角 ☆：收藏的卡固定在左端，不参与自动清理。"],
@@ -73,6 +74,7 @@ const I = {
     updModeSub: "Checks the GitHub releases page. Download automatically fetches it in the background and installs on restart (or when you quit); Notify me only shows a card — update now, later, or skip that version; Don't check never goes online for it (you can still check by hand under About)",
     help: [
       ["Invoke", "Top edge: left = clipboard, right = notes (corners left out by default); hold the flip key to swap. Or hotkeys."],
+      ["Pin", "The pin in the bottom bar keeps the line down, also after a restart; windows may cover it, touching the top edge lifts it. Esc or the hotkey puts it away; click the pin again to unpin."],
       ["Clips", "Click copies; double-click edits text, copies an image or opens a file; right-click for more."],
       ["Notes", "+ above the line adds one; click a note to read it in full, double-click to edit; when it doesn't fit, scroll it with the wheel."],
       ["Favourites", "Hover a card and click ☆: favourites stay at the left end and are kept from auto-cleanup."],

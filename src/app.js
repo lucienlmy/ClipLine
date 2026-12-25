@@ -115,7 +115,7 @@ const I18N = {
     basketTip: "收纳袋：已完成的便签", bagCap: "已完成", basketTitle: "已完成的便签", basketEmpty: "收纳袋是空的。\n便签上点 ✕（或「整理」）后，完成的便签会放进这里，按月统计。", monthDone: "本月完成 ", statN: "{n} 张", statK: "{k} 项", putBack: "↩ 放回绳上", delOne: "删除", clearBasket: "清空收纳袋", clearAsk: "确认清空？", keepDays: "保留 {n} 天", keepForever: "永久保留", keepTip: "点击修改收纳袋的保留天数", keepPick: "保留：", keepForeverOpt: "永久", keepPurge: "清理 {n} 张？", keepSet: "已改为保留 {n} 天", keepSetForever: "已改为永久保留", keepPurged: "，清理了 {n} 张", copyNote: "复制内容", toBasket: "已放进收纳袋", toBasketN: "已把 {n} 张放进收纳袋", restored: "已放回绳上", doneOn: "{d} 完成",
     takeNote: "完成，放进收纳袋", deleteNote: "删除（不进收纳袋）", deletedNote: "已删除", noteTidyTip: "把待办全部打勾的便签放进收纳袋", confirmDone: "钉住的便签，确认放进收纳袋？",
     all: "全部", text: "文字", link: "链接", color: "颜色", image: "图片", file: "文件",
-    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", freeLabel: "自由摆放", freeTip: "自由摆放：按住夹子左右滑，松手停在哪就定在哪；关掉则居中排列", freeOnT: "自由摆放：按住夹子左右滑，停在哪就定在哪", freeOffT: "已改回居中排列，摆过的位置还记着", dragFree: "按住夹子左右滑，松手就定在那里", dragFreePull: "按住夹子：左右滑，松手就定在那里；往下拉钉到桌面", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
+    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", pinTip: "固定绳子：不会自动收起，别的窗口可以盖住它", pinTipOn: "已固定，点一下取消固定", pinOnT: "已固定：不会自动收起；被窗口盖住时，碰一下顶边就浮上来", pinOffT: "已取消固定，鼠标移开就收起", freeLabel: "自由摆放", freeTip: "自由摆放：按住夹子左右滑，松手停在哪就定在哪；关掉则居中排列", freeOnT: "自由摆放：按住夹子左右滑，停在哪就定在哪", freeOffT: "已改回居中排列，摆过的位置还记着", dragFree: "按住夹子左右滑，松手就定在那里", dragFreePull: "按住夹子：左右滑，松手就定在那里；往下拉钉到桌面", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
     emptyClip: "绳上还空着 — 复制点什么试试",
     emptyNotes: "绳上还没有便签 — 点上方的 + 写一张",
     plus: "新建便签", gear: "设置", prev: "上一屏", next: "下一屏", pinOnly: "只看收藏（钉住）的卡片",
@@ -148,6 +148,7 @@ const I18N = {
     helpBody: [
       ["呼出", "鼠标顶到屏幕最上沿：左半出剪贴板绳、右半出便签绳（两端角落默认不触发，可在设置里调）；按住翻转键左右对调。或用快捷键。"],
       ["收起", "鼠标移开、点绳外空白、再按一次快捷键，或 Esc。"],
+      ["固定", "点底部栏的图钉，绳子就一直挂着，重启后也在；再点一下取消。"],
       ["单击卡片", "复制到剪贴板。"],
       ["双击卡片", "粘贴回你刚才的应用（文字自动 Ctrl+V；图片为复制）。"],
       ["右键卡片", "复制、盯住、在资源管理器显示、另存为、保存到桌面、打开、转为便签等。"],
@@ -161,7 +162,7 @@ const I18N = {
     catNew: "＋ New category", catManage: "Manage categories…", catTitle: "Note categories", catNamePh: "New category name", catAdd: "Add", catDel: "Delete", catDelAsk: "Sure?", catFull: "All colours are in use — delete a category to add another", catHint: "Rename in the box; deleting a category keeps its notes (they become uncategorised)", catNotes: "{n}", catPick: "Pick a colour",
     basketTip: "Done bag: finished notes", bagCap: "DONE", basketTitle: "Finished notes", basketEmpty: "The bag is empty.\nClick ✕ on a note (or Tidy) and finished notes go in here, counted by month.", monthDone: "This month: ", statN: "{n} notes", statK: "{k} items", putBack: "↩ Put back", delOne: "Delete", clearBasket: "Empty the bag", clearAsk: "Sure?", keepDays: "Kept {n} days", keepForever: "Kept forever", keepTip: "Click to change how long the bag keeps notes", keepPick: "Keep:", keepForeverOpt: "Forever", keepPurge: "Remove {n}?", keepSet: "Now kept {n} days", keepSetForever: "Now kept forever", keepPurged: "; removed {n}", copyNote: "Copy text", toBasket: "Put in the bag", toBasketN: "Put {n} in the bag", restored: "Put back on the line", doneOn: "Done {d}",
     takeNote: "Done — into the bag", deleteNote: "Delete (skip the bag)", deletedNote: "Deleted", noteTidyTip: "Put notes whose to-dos are all ticked into the bag", confirmDone: "Pinned note — put it in the bag?",
-    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", freeLabel: "Free", freeTip: "Free placement: hold the clip and slide, the note stays where you let go; off = centred", freeOnT: "Free placement: hold the clip and slide a note anywhere", freeOffT: "Centred again; the places you chose are remembered", dragFree: "Hold the clip and slide; it stays where you let go", dragFreePull: "Hold the clip: slide it anywhere, pull down to pin it to the desktop", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
+    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", pinTip: "Pin the line: it stays down, and other windows may cover it", pinTipOn: "Pinned — click to unpin", pinOnT: "Pinned: it stays down. When windows cover it, touch the top edge to lift it", pinOffT: "Unpinned: rolls up when the pointer leaves", freeLabel: "Free", freeTip: "Free placement: hold the clip and slide, the note stays where you let go; off = centred", freeOnT: "Free placement: hold the clip and slide a note anywhere", freeOffT: "Centred again; the places you chose are remembered", dragFree: "Hold the clip and slide; it stays where you let go", dragFreePull: "Hold the clip: slide it anywhere, pull down to pin it to the desktop", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
     emptyClip: "The line is empty — copy something",
     emptyNotes: "No notes yet — click + above to write one",
     plus: "New note", gear: "Settings", prev: "Previous", next: "Next", pinOnly: "Favourites (pinned) only",
@@ -194,6 +195,7 @@ const I18N = {
     helpBody: [
       ["Invoke", "Move the pointer to the very top: left half = clipboard, right half = notes (the corners are left out by default; adjustable in settings); hold the flip key to swap. Or use hotkeys."],
       ["Roll up", "Move away, click off the line, press the hotkey again, or Esc."],
+      ["Pin", "Click the pin in the bottom bar and the line stays down, also after a restart; click again to unpin."],
       ["Click card", "Copies to the clipboard."],
       ["Double-click", "Pastes into your previous app (text auto Ctrl+V; image = copy)."],
       ["Right-click", "Copy, pin, show in Explorer, save as, save to Desktop, open, turn into note…"],
@@ -355,7 +357,13 @@ function addClip(item) {
   else { item.pinned = false; }
   state.clips.unshift(item);
   cleanup(); save();
-  if (ui.deck === "clipboard" && !stage.classList.contains("up")) render();
+  if (ui.deck === "clipboard" && !stage.classList.contains("up")) {
+    // A pinned line is in view all day: only the new card drops in.
+    const quiet = isPinned();
+    if (quiet) ui.noAnim = true;
+    render();
+    if (quiet) { const el = document.querySelector(`#cards .card[data-id="${CSS.escape(item.id)}"]`); if (el) el.classList.add("fresh"); }
+  }
 }
 
 /* ---------- rope geometry ---------- */
@@ -1279,7 +1287,7 @@ function buildClipCard(item) {
   });
   body.addEventListener("dblclick", (e) => {
     if (e.target.closest(".corner")) return;
-    if (item.vis === "image") { invoke("copy_image", { path: item.path }).catch(()=>{}); invoke("rollup_now"); }
+    if (item.vis === "image") { invoke("copy_image", { path: item.path }).catch(()=>{}); invoke("rollup_soft"); }
     else if (item.vis === "file") { if (isStack) openStack(item, card); else if ((item.files || [])[0]) invoke("open_path", { path: item.files[0] }).catch(()=>{}); }
     else openClipEditor(item);
   });
@@ -2801,6 +2809,7 @@ function applyLang() {
   $("next").title = t("nextPage");
   $("pinOnly").title = t("pinOnly");
   $("shotBtn").title = t("shotTip"); $("shotBtn").textContent = "✂ " + t("shotLabel"); $("tidy").textContent = t("tidy"); $("tidy").title = t("tidyTip"); $("foldBtn").title = t("foldTip"); $("foldBtn").textContent = t("foldLabel"); $("freeBtn").title = t("freeTip"); $("freeBtn").textContent = t("freeLabel");
+  syncPin();
   $("basket").title = t("basketTip");
   $("editorBody").placeholder = t("editorPh");
   $("bellText").textContent = t("remind");
@@ -2808,18 +2817,92 @@ function applyLang() {
   const esave = $("editorSave"); if (esave) esave.textContent = t("save");
 }
 
+/* ---------- pinned line ----------
+   Rust decides what pinned means (src-tauri/src/rope.rs); the page shows the
+   button and reports where its cards, bar and bag are, so that clicks between
+   them can go through to the window underneath. */
+let pinDeck = ""; // "" | "clipboard" | "notes"
+function isPinned() { return !!pinDeck && pinDeck === ui.deck; }
+function syncPin() {
+  const on = isPinned(), b = $("pinLine");
+  b.classList.toggle("on", on);
+  b.title = t(on ? "pinTipOn" : "pinTip");
+  document.documentElement.classList.toggle("pinned-line", on);
+  hitsSent = ""; reportHits();
+}
+async function togglePin() {
+  const on = !isPinned();
+  try { pinDeck = (await invoke("set_pin", { on, deck: ui.deck })) || ""; } catch (e) { toast(String(e)); return; }
+  syncPin(); toast(t(on ? "pinOnT" : "pinOffT"));
+}
+let hitsSent = "", hitsTimer = null, hitsLate = null;
+function hitRects() {
+  const k = window.devicePixelRatio || 1, pad = 8, out = [];
+  // Cards lean and swing a little, hence the margin around each.
+  document.querySelectorAll("#cards .card, #cards .knot, #pill, #plus, #basket, #toast.show.act").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    out.push([Math.floor((r.left - pad) * k), Math.floor((r.top - pad) * k), Math.ceil((r.width + 2 * pad) * k), Math.ceil((r.height + 2 * pad) * k)]);
+  });
+  return out;
+}
+function sendHits() {
+  if (!isPinned() || stage.classList.contains("up")) return;
+  const rects = hitRects(), sig = JSON.stringify(rects);
+  if (sig === hitsSent) return;
+  hitsSent = sig;
+  invoke("line_hits", { rects }).catch(() => { hitsSent = ""; });
+}
+/* Anything on the line changed: report soon, and again once animations end. */
+function reportHits() {
+  if (!isPinned()) return;
+  if (!hitsTimer) hitsTimer = setTimeout(() => { hitsTimer = null; sendHits(); }, 80);
+  clearTimeout(hitsLate); hitsLate = setTimeout(sendHits, 700);
+}
+{
+  const mo = new MutationObserver(reportHits), what = { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] };
+  mo.observe($("panel"), what); mo.observe($("toast"), what); mo.observe(stage, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", () => { hitsSent = ""; reportHits(); });
+}
+/* An unpinned line tidies itself every time it drops. A pinned one can hang
+   for days: do it when the date changes ("today" becomes "last 3 days"…). */
+let pinDay = startOfToday();
+setInterval(() => {
+  const d = startOfToday();
+  if (d === pinDay || stage.classList.contains("up")) return;
+  if (sheetOpen() || dialogOpen || picks.size || document.querySelector(".card.dragging")) return;
+  pinDay = d; cleanup(); save(); ui.noAnim = true; render();
+}, 30000);
+$("pinLine").innerHTML = ICONS.icon("pin");
+$("pinLine").addEventListener("click", togglePin);
+
 /* ---------- deck / drop / rollup ---------- */
-function setDeck(deck) {
+function setDeck(deck, fromRust) {
+  if (!fromRust && deck !== ui.deck && !stage.classList.contains("up")) invoke("line_deck", { deck }).catch(() => {});
   ui.deck = deck; ui.page = 0;
   stage.classList.toggle("deck-notes", deck === "notes");
   stage.classList.toggle("deck-clipboard", deck === "clipboard");
+  syncPin();
 }
-function onDrop(deck) {
-  pathInfoCache.clear(); noteScroll.clear(); cleanup(); setDeck(deck); stage.classList.remove("up"); render();
+function onDrop(deck, again) {
+  if (again && deck === ui.deck && !stage.classList.contains("up")) {
+    // Already hanging there (a pinned line lifted above the windows).
+    pathInfoCache.clear();
+    tallOn = false; document.documentElement.classList.remove("tall"); refreshModal();
+    return;
+  }
+  pathInfoCache.clear(); noteScroll.clear(); cleanup(); pinDay = startOfToday(); setDeck(deck, true); stage.classList.remove("up"); render();
   // Rust put the normal height back when it dropped the line; stretch again if an overlay is still open.
   tallOn = false; document.documentElement.classList.remove("tall"); refreshModal();
 }
-function onRollup() {
+/* The pinned line is back in its place after showing the other deck, or
+   after a visit to another monitor. */
+function onBack(deck) {
+  closeAll();
+  noteScroll.clear(); setDeck(deck, true); render();
+  tallOn = false; document.documentElement.classList.remove("tall"); refreshModal();
+}
+function closeAll() {
   clearPicks();
   closeStack();
   stopCatch();
@@ -2829,8 +2912,8 @@ function onRollup() {
   if (!$("catPop").hidden) closeCatPop();
   if (!$("editor").hidden) closeEditor();
   if (!$("settings").hidden) closeSettings();
-  stage.classList.add("up");
 }
+function onRollup() { closeAll(); stage.classList.add("up"); }
 
 $("panel").addEventListener("transitionend", (ev) => {
   if (ev.propertyName === "transform" && stage.classList.contains("up")) invoke("rollup_done").catch(() => {});
@@ -2860,7 +2943,7 @@ document.addEventListener("click", (e) => {
   if (pointerBelowLine) return;
   if (e.target.closest(".card") || e.target.closest("#pill") || e.target.closest("#plus") ||
       e.target.closest("#editor") || e.target.closest("#preview") || e.target.closest("#reader") || e.target.closest("#ctx") || e.target.closest("#settings") || e.target.closest("#basket") || e.target.closest("#basketView") || e.target.closest("#catPop")) return;
-  if (!stage.classList.contains("up")) invoke("rollup_now").catch(() => {});
+  if (!stage.classList.contains("up")) invoke("rollup_soft").catch(() => {});
 });
 // Track (at pointerdown, before any re-render detaches the target) whether the
 // interaction began inside the line/overlays. The click handler uses this
@@ -2919,7 +3002,7 @@ $("editorClose").addEventListener("click", closeEditor);
 $("editorSave").addEventListener("click", closeEditor);
 $("attAdd").addEventListener("click", (e) => { e.stopPropagation(); pickAtt(); });
 $("plus").addEventListener("click", newNote);
-$("gear").addEventListener("click", () => { invoke("rollup_now").catch(() => {}); invoke("open_settings").catch(() => {}); });
+$("gear").addEventListener("click", () => { invoke("rollup_soft").catch(() => {}); invoke("open_settings").catch(() => {}); });
 $("bell").addEventListener("click", (e) => { e.stopPropagation(); if (editing) showReminderPanel(e, editing, () => { $("bellText").textContent = editing.remindAt ? fmtWhen(editing.remindAt) : t("remind"); }); });
 $("prev").addEventListener("click", () => { ui.page--; render(); });
 $("next").addEventListener("click", () => { ui.page++; render(); });
@@ -2994,7 +3077,9 @@ function stopCatch() {
 /* ---------- events from Rust ---------- */
 async function wire() {
   await listen("clip:add", (ev) => addClip(ev.payload));
-  await listen("line:drop", (ev) => onDrop(ev.payload.deck));
+  await listen("line:drop", (ev) => onDrop(ev.payload.deck, ev.payload.again));
+  await listen("line:back", (ev) => onBack(ev.payload.deck));
+  await listen("line:pin", (ev) => { pinDeck = ev.payload || ""; syncPin(); });
   // The line can move to another monitor (different width / scale) right
   // before it drops: lay the rope out again once the new size lands.
   // Only a new width needs a new layout: the height also changes whenever
@@ -3063,6 +3148,8 @@ async function wire() {
   applyAccent(cfg.accent);
   applyFont(cfg);
   await wire();
+  pinDeck = cfg.pin_deck || "";
   render();
   restoreDesk();
+  invoke("line_ready").catch(() => {}); // a pinned line comes down now
 })();

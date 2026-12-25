@@ -5,10 +5,12 @@ mod display;
 mod edge;
 mod native;
 mod privacy;
+mod rope;
 mod shot;
 mod theme;
 mod update;
 mod winx;
+mod zorder;
 
 use once_cell::sync::{Lazy, OnceCell};
 use serde::{Deserialize, Serialize};
@@ -26,11 +28,8 @@ use tauri_plugin_opener::OpenerExt as _;
 const CLIP_H: f64 = 306.0;
 const NOTES_H: f64 = 392.0;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Deck {
-    Clipboard,
-    Notes,
-}
+use rope::{Deck, Rope};
+use zorder::Front;
 
 fn deck_str(d: Deck) -> &'static str {
     match d {
@@ -111,6 +110,10 @@ struct Settings {
     // After a move: the root the data came from, kept as a backup until the
     // user sends it to the recycle bin (empty = nothing left behind).
     old_data_dir: String,
+    // The pinned line (v1.22.0): "" | clipboard | notes, and its monitor.
+    // Set only by the pin button (`set_pin`), never by the settings page.
+    pin_deck: String,
+    pin_mon: String,
 }
 
 pub const DEFAULT_DRAG_APPS: &str = "arke.exe\nrustyfiles.exe\ndopus.exe\nTotalCmd64.exe\nTotalCmd.exe\nFiles.exe\nXYplorer.exe\nOneCommander.exe\nExplorer++.exe";
@@ -201,19 +204,15 @@ impl Default for Settings {
             drag_apps_seen: DEFAULT_DRAG_APPS.lines().map(app_key).collect(),
             data_dir: String::new(),
             old_data_dir: String::new(),
+            pin_deck: String::new(),
+            pin_mon: String::new(),
         }
     }
 }
 
-struct LineState {
-    dropped: bool,
-    sticky: bool,
-    deck: Deck,
-    top: i32,
-    left: i32,
-    width: i32,
-    clip_h: i32,
-    notes_h: i32,
+/// How a line is summoned: the parts of the settings the cursor thread reads
+/// all the time. Shared by all ropes; one rope's own state is in rope.rs.
+struct Summon {
     hover_enabled: bool,
     dwell_ms: u64,
     hover_from: u32,
@@ -224,20 +223,11 @@ struct LineState {
     flip_mod: String,
     drop_to_hang: bool,
     line_display: String,
-    mon: String, // device name of the monitor the line is laid out on
 }
 
-impl Default for LineState {
+impl Default for Summon {
     fn default() -> Self {
-        LineState {
-            dropped: false,
-            sticky: false,
-            deck: Deck::Clipboard,
-            top: 0,
-            left: 0,
-            width: 1920,
-            clip_h: 262,
-            notes_h: 392,
+        Summon {
             hover_enabled: true,
             dwell_ms: 250,
             hover_from: 8,
@@ -248,31 +238,28 @@ impl Default for LineState {
             flip_mod: "shift".into(),
             drop_to_hang: true,
             line_display: "cursor".into(),
-            mon: String::new(),
         }
     }
 }
 
 static APP: OnceCell<AppHandle> = OnceCell::new();
-static STATE: Lazy<Mutex<LineState>> = Lazy::new(|| Mutex::new(LineState::default()));
+static ROPE: Lazy<Rope> = Lazy::new(|| Rope::new("line"));
+static SUMMON: Lazy<Mutex<Summon>> = Lazy::new(|| Mutex::new(Summon::default()));
 static SETTINGS: Lazy<Mutex<Settings>> = Lazy::new(|| Mutex::new(Settings::default()));
 static CUR_CLIP: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
 static CUR_NOTES: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
 static CUR_SHOT: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
 static CUR_COLLAGE: Lazy<Mutex<Option<Shortcut>>> = Lazy::new(|| Mutex::new(None));
-// While a menu / editor / preview / settings overlay is open, the line must
-// not auto-roll-up even if the pointer leaves the panel to reach it.
-/// True while the line was dropped to catch a file drag (until rollup).
-static CATCHING: AtomicBool = AtomicBool::new(false);
-static MODAL: AtomicBool = AtomicBool::new(false);
-/// The line window is stretched to the bottom of the work area while an
-/// editor / reading view / menu is open (`set_tall`).
-static TALL: AtomicBool = AtomicBool::new(false);
+/// The page has loaded and listens: a pinned line may come down.
+static PAGE_READY: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Clone)]
 struct DropMsg {
     deck: &'static str,
     sticky: bool,
+    /// The same deck was already down, on the same monitor (a pinned line
+    /// that is only lifted above the other windows): nothing to lay out.
+    again: bool,
 }
 
 fn now_ms() -> u128 {
@@ -494,7 +481,7 @@ fn hover_range(left: i32, width: i32, from: u32, to: u32) -> (i32, i32, i32) {
 }
 
 fn apply_settings_to_state(s: &Settings) {
-    let mut st = STATE.lock().unwrap();
+    let mut st = SUMMON.lock().unwrap();
     st.hover_enabled = s.hover_enabled;
     st.dwell_ms = s.dwell_ms;
     let (from, to) = hover_span(s.hover_from, s.hover_to);
@@ -520,7 +507,7 @@ fn apply_settings_to_state(s: &Settings) {
 /// `at` = a cursor position to use instead of polling it. A chosen monitor
 /// that is not plugged in falls back to the primary one.
 fn target_monitor(at: Option<(i32, i32)>) -> Option<display::Mon> {
-    let mode = STATE.lock().unwrap().line_display.clone();
+    let mode = SUMMON.lock().unwrap().line_display.clone();
     match mode.as_str() {
         "primary" => display::primary(),
         "cursor" | "" => at
@@ -536,7 +523,7 @@ fn target_monitor(at: Option<(i32, i32)>) -> Option<display::Mon> {
 fn fit_line_to(m: &display::Mon) -> (i32, i32, u32, u32) {
     let clip_h = (CLIP_H * m.scale) as i32;
     let notes_h = (NOTES_H * m.scale) as i32;
-    let mut st = STATE.lock().unwrap();
+    let mut st = ROPE.st.lock().unwrap();
     st.top = m.y;
     st.left = m.x;
     st.width = m.w;
@@ -559,8 +546,9 @@ fn place_window(w: &tauri::WebviewWindow, x: i32, y: i32, pw: u32, ph: u32) {
 /// otherwise the monitor the line would drop on now.
 fn card_monitor() -> Option<display::Mon> {
     let (dropped, mon) = {
-        let st = STATE.lock().unwrap();
-        (st.dropped, st.mon.clone())
+        let st = ROPE.st.lock().unwrap();
+        // A pinned line at rest is always down; go by the pointer then.
+        (st.dropped && !st.rest(), st.mon.clone())
     };
     if dropped && !mon.is_empty() {
         if let Some(m) = display::by_name(&mon) {
@@ -597,7 +585,7 @@ fn with_window<F: FnOnce(tauri::WebviewWindow) + Send + 'static>(f: F) {
         let app = app.clone();
         let app2 = app.clone();
         let _ = app.run_on_main_thread(move || {
-            if let Some(w) = app2.get_webview_window("line") {
+            if let Some(w) = app2.get_webview_window(ROPE.label) {
                 f(w);
             }
         });
@@ -611,24 +599,37 @@ fn drop_line(deck: Deck, sticky: bool) {
 /// `focus = false` is used when a file drag reaches the top edge: taking
 /// focus in the middle of someone else's drag is unnecessary and jarring.
 fn drop_line_ex(deck: Deck, sticky: bool, focus: bool) {
-    native::remember_foreground();
-    ROLL_SEQ.fetch_add(1, Ordering::Relaxed);
+    // (A pinned line may have the focus itself: keep the program before it.)
+    if zorder::front(ROPE.hwnd.load(Ordering::Relaxed)) != Front::Line {
+        native::remember_foreground();
+    }
+    ROPE.seq.fetch_add(1, Ordering::Relaxed);
     // Lay the line out on the right monitor before it shows (the hover thread
     // reads the new geometry right away).
-    let rect = target_monitor(None).map(|m| fit_line_to(&m));
-    {
-        let mut st = STATE.lock().unwrap();
-        st.dropped = true;
-        st.deck = deck;
+    let mon = target_monitor(None);
+    let home = home_monitor();
+    let mon_is_home = match (&mon, &home) {
+        (Some(a), Some(b)) => a.name == b.name,
+        _ => true,
+    };
+    let again = {
+        let mut st = ROPE.st.lock().unwrap();
+        let again = st.dropped && st.deck == deck && mon.as_ref().map_or(true, |m| m.name == st.mon);
+        // A pinned line at rest is lifted: remember what it lay under.
+        st.before_drop(deck, mon_is_home, || zorder::z_above(ROPE.hwnd.load(Ordering::Relaxed)));
         st.sticky = sticky;
-    }
+        st.pass = false;
+        again
+    };
+    let rect = mon.map(|m| fit_line_to(&m));
     // place_window below puts the normal height back.
-    TALL.store(false, Ordering::Relaxed);
+    ROPE.tall.store(false, Ordering::Relaxed);
     with_window(move |w| {
         if let Some((x, y, pw, ph)) = rect {
             place_window(&w, x, y, pw, ph);
         }
         let _ = w.set_ignore_cursor_events(false);
+        let _ = w.set_always_on_top(true); // a pinned line at rest isn't
         let _ = w.show();
         if focus {
             let _ = w.set_focus();
@@ -649,10 +650,10 @@ fn drop_line_ex(deck: Deck, sticky: bool, focus: bool) {
     std::thread::spawn(|| {
         for ms in [200u64, 700] {
             std::thread::sleep(std::time::Duration::from_millis(ms));
-            if STATE.lock().unwrap().dropped {
+            if ROPE.st.lock().unwrap().dropped {
                 with_window(|w| {
                     install_drop_target_now(&w);
-                    if CATCHING.load(Ordering::Relaxed) {
+                    if ROPE.catching.load(Ordering::Relaxed) {
                         catcher_over(&w);
                     }
                 });
@@ -665,12 +666,13 @@ fn drop_line_ex(deck: Deck, sticky: bool, focus: bool) {
             DropMsg {
                 deck: deck_str(deck),
                 sticky,
+                again,
             },
         );
         if !focus {
             winx::reset_entered();
             winx::dlog(&format!("catch: line dropped; cursor {}", winx::window_under_cursor()));
-            CATCHING.store(true, Ordering::Relaxed);
+            ROPE.catching.store(true, Ordering::Relaxed);
             let _ = app.emit("line:catch", ());
         }
     }
@@ -700,6 +702,9 @@ fn install_drop_target_now(w: &tauri::WebviewWindow) {
     let _ = w;
 }
 
+/// The line is done for now (the pointer left, something was dragged out or
+/// pasted, another window opens…). An unpinned line rolls up; a pinned one
+/// goes back to its place, or does nothing if it is there already.
 fn rollup() {
     rollup_ex(true);
 }
@@ -707,17 +712,157 @@ fn rollup() {
 /// `restore = false` after dropping something into another app: that app
 /// should keep the focus.
 fn rollup_ex(restore: bool) {
+    if ROPE.st.lock().unwrap().pinned().is_some() {
+        settle(restore);
+    } else {
+        rollup_hard(restore);
+    }
+}
+
+/// The user closes the line (Esc, hotkey, tray). A pinned line really goes
+/// up, and stays up until it is summoned again; the pin is kept. Closing the
+/// other deck in front of a pinned line only brings the pinned one back.
+fn stow() {
+    let home = {
+        let mut st = ROPE.st.lock().unwrap();
+        let home = st.home();
+        if home {
+            st.stowed = true;
+            st.z = zorder::Z_BOTTOM;
+        }
+        home
+    };
+    if home {
+        rollup_hard(true);
+    } else {
+        rollup();
+    }
+}
+
+/// Out of the picture for a screenshot. A pinned line comes back to the same
+/// place by itself once the capture is over (see the cursor thread).
+fn hide_for_shot() {
+    {
+        let mut st = ROPE.st.lock().unwrap();
+        if st.rest() {
+            st.z = zorder::z_above(ROPE.hwnd.load(Ordering::Relaxed));
+        }
+    }
+    rollup_hard(true);
+}
+
+/// The monitor the pinned line belongs on (the primary one while its own is
+/// unplugged).
+fn home_monitor() -> Option<display::Mon> {
+    let name = ROPE.st.lock().unwrap().pin_mon.clone();
+    display::by_name(&name).or_else(display::primary)
+}
+
+/// A raised or visiting pinned line goes back: its own deck, its own
+/// monitor, under the window it lay under before.
+fn settle(restore: bool) {
+    let (moved, deck, z) = {
+        let mut st = ROPE.st.lock().unwrap();
+        let Some(moved) = st.settle() else { return };
+        (moved, st.deck, st.z)
+    };
+    winx::dlog(&format!("pinned line back to its place (moved={moved}, z={z:#x})"));
+    ROPE.catching.store(false, Ordering::Relaxed);
+    winx::catcher_hide();
+    ROPE.seq.fetch_add(1, Ordering::Relaxed);
+    let rect = if moved {
+        ROPE.tall.store(false, Ordering::Relaxed);
+        home_monitor().map(|m| fit_line_to(&m))
+    } else {
+        None
+    };
+    with_window(move |w| {
+        if let Some((x, y, pw, ph)) = rect {
+            place_window(&w, x, y, pw, ph);
+        }
+        let line = ROPE.hwnd.load(Ordering::Relaxed);
+        // On top of the ordinary windows it keeps the focus: a window that
+        // is active *under* the line would not come forward when clicked.
+        if restore && z != zorder::Z_TOP && zorder::front(line) == Front::Line {
+            native::restore_foreground();
+        }
+        // Raised again before this ran: leave it up there.
+        if ROPE.st.lock().unwrap().rest() {
+            let _ = w.set_always_on_top(false);
+            // Not on top of the program that was just clicked, either.
+            let z = if z == zorder::Z_TOP { zorder::front_app().unwrap_or(z) } else { z };
+            zorder::z_put(line, z);
+        }
+    });
+    if moved {
+        if let Some(app) = APP.get() {
+            let _ = app.emit("line:back", DropMsg { deck: deck_str(deck), sticky: false, again: false });
+        }
+    }
+}
+
+/// Hang the pinned line in its place without taking the focus: at startup,
+/// and after a screenshot had it out of the way.
+fn hang_pinned() {
+    let mon = home_monitor();
+    let (deck, z) = {
+        let mut st = ROPE.st.lock().unwrap();
+        let Some(deck) = st.pinned() else { return };
+        if st.dropped {
+            return;
+        }
+        st.dropped = true;
+        st.deck = deck;
+        st.sticky = false;
+        st.raised = false;
+        st.away = false;
+        st.focused = false;
+        st.pass = false;
+        (deck, st.z)
+    };
+    winx::dlog(&format!("pinned line: hanging in place (z={z:#x})"));
+    let rect = mon.map(|m| fit_line_to(&m));
+    ROPE.seq.fetch_add(1, Ordering::Relaxed);
+    ROPE.tall.store(false, Ordering::Relaxed);
+    with_window(move |w| {
+        let line = ROPE.hwnd.load(Ordering::Relaxed);
+        let front = zorder::foreground();
+        if let Some((x, y, pw, ph)) = rect {
+            place_window(&w, x, y, pw, ph);
+        }
+        let _ = w.set_ignore_cursor_events(false);
+        let _ = w.set_always_on_top(false);
+        let _ = w.show();
+        zorder::z_put(line, z);
+        if z == zorder::Z_TOP {
+            let _ = w.set_focus(); // see `settle`
+        } else if front != line && zorder::front(line) == Front::Line {
+            // Showing a window can activate it; hand the focus straight back.
+            zorder::set_foreground(front);
+        }
+        install_drop_target_now(&w);
+    });
+    if let Some(app) = APP.get() {
+        let _ = app.emit("line:drop", DropMsg { deck: deck_str(deck), sticky: false, again: false });
+    }
+}
+
+/// Really roll up and hide the window, pinned or not.
+fn rollup_hard(restore: bool) {
     winx::dlog("rollup");
     {
-        let mut st = STATE.lock().unwrap();
+        let mut st = ROPE.st.lock().unwrap();
         if !st.dropped {
             return;
         }
         st.dropped = false;
+        st.raised = false;
+        st.away = false;
+        st.focused = false;
     }
-    CATCHING.store(false, Ordering::Relaxed);
+    ROPE.catching.store(false, Ordering::Relaxed);
     winx::catcher_hide();
-    let seq = ROLL_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+    let seq = ROPE.seq.fetch_add(1, Ordering::Relaxed) + 1;
     if let Some(app) = APP.get() {
         let _ = app.emit("line:rollup", ());
     }
@@ -732,7 +877,7 @@ fn rollup_ex(restore: bool) {
     // Hide it anyway once the animation would have finished.
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(500));
-        if ROLL_SEQ.load(Ordering::Relaxed) == seq && !STATE.lock().unwrap().dropped {
+        if ROPE.seq.load(Ordering::Relaxed) == seq && !ROPE.st.lock().unwrap().dropped {
             with_window(|w| {
                 let _ = w.hide();
             });
@@ -740,19 +885,22 @@ fn rollup_ex(restore: bool) {
     });
 }
 
-/// Bumped on every drop and roll-up, so a delayed hide only acts if nothing
-/// happened to the line since.
-static ROLL_SEQ: AtomicU64 = AtomicU64::new(0);
-
 fn toggle_deck(deck: Deck) {
-    let (dropped, cur) = {
-        let st = STATE.lock().unwrap();
-        (st.dropped, st.deck)
+    let (showing, rest, strip, mon) = {
+        let st = ROPE.st.lock().unwrap();
+        (st.dropped && st.deck == deck, st.rest(), [st.left, st.top, st.width, st.height()], st.mon.clone())
     };
-    if dropped && cur == deck {
-        rollup();
-    } else {
+    if !showing {
         drop_line(deck, true);
+    } else if rest
+        && (zorder::covered(ROPE.hwnd.load(Ordering::Relaxed), strip)
+            || target_monitor(None).map_or(false, |m| m.name != mon))
+    {
+        // Pinned, but hidden behind other windows (or on the other screen):
+        // the user wants to see it, not to put it away.
+        drop_line(deck, true);
+    } else {
+        stow();
     }
 }
 
@@ -771,7 +919,7 @@ fn parse_deck(s: &str) -> Deck {
 #[tauri::command]
 fn set_passthrough(on: bool) {
     if on {
-        let st = STATE.lock().unwrap();
+        let st = ROPE.st.lock().unwrap();
         if st.dropped {
             return;
         }
@@ -781,10 +929,95 @@ fn set_passthrough(on: bool) {
     });
 }
 
+/// Esc on the line: put it away (a pinned line too).
 #[tauri::command]
 fn rollup_now() {
     winx::dlog("rollup_now (frontend)");
+    stow();
+}
+
+/// The page is done with the line (blank click, settings opened, a picture
+/// copied by double-click): rolls up, unless it is pinned.
+#[tauri::command]
+fn rollup_soft() {
+    winx::dlog("rollup_soft (frontend)");
     rollup();
+}
+
+/// The pin button. Pins the deck showing now, on the monitor it is on, or
+/// lets the line go again. Saved, so a pinned line is back after a restart.
+#[tauri::command]
+async fn set_pin(app: AppHandle, on: bool, deck: String) -> Result<String, String> {
+    let (deck_s, mon) = {
+        let mut st = ROPE.st.lock().unwrap();
+        if on {
+            if !st.dropped {
+                return Err("line is up".into());
+            }
+            st.pin_here(parse_deck(&deck));
+            (deck_str(st.deck).to_string(), st.pin_mon.clone())
+        } else {
+            st.unpin();
+            (String::new(), String::new())
+        }
+    };
+    winx::dlog(&format!("pin: '{deck_s}' on {mon}"));
+    with_window(move |w| {
+        let _ = w.set_ignore_cursor_events(false);
+        // Pinned: an ordinary window, for now on top of the others.
+        let _ = w.set_always_on_top(!on);
+    });
+    let s = {
+        let mut s = SETTINGS.lock().unwrap();
+        s.pin_deck = deck_s.clone();
+        s.pin_mon = mon;
+        s.clone()
+    };
+    let _ = app.emit("line:pin", deck_s.clone());
+    save_settings(&app, &s)?;
+    Ok(deck_s)
+}
+
+/// Where the cards, the bar, the bag… are, in physical pixels from the
+/// window's corner. Between them a pinned line lets clicks through.
+#[tauri::command]
+fn line_hits(rects: Vec<[i32; 4]>) {
+    ROPE.st.lock().unwrap().hits = Some(rects);
+}
+
+/// The page switched decks by itself (a card turned into a note, a reminder
+/// opened…): keep our side in step.
+#[tauri::command]
+fn line_deck(deck: String) {
+    let deck = parse_deck(&deck);
+    let lifted = {
+        let mut st = ROPE.st.lock().unwrap();
+        if !st.dropped || st.deck == deck {
+            return;
+        }
+        let lifted = st.rest();
+        if lifted {
+            st.z = zorder::z_above(ROPE.hwnd.load(Ordering::Relaxed));
+            st.raised = true;
+            st.focused = false;
+            st.pass = false;
+        }
+        st.deck = deck;
+        lifted
+    };
+    if lifted {
+        with_window(|w| {
+            let _ = w.set_ignore_cursor_events(false);
+            let _ = w.set_always_on_top(true);
+        });
+    }
+}
+
+/// The page is up and listening.
+#[tauri::command]
+fn line_ready() {
+    PAGE_READY.store(true, Ordering::Relaxed);
+    hang_pinned();
 }
 
 #[tauri::command]
@@ -1230,6 +1463,8 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     s.data_dir = SETTINGS.lock().unwrap().data_dir.clone();
     s.old_data_dir = SETTINGS.lock().unwrap().old_data_dir.clone();
     s.drag_apps_seen = SETTINGS.lock().unwrap().drag_apps_seen.clone();
+    s.pin_deck = SETTINGS.lock().unwrap().pin_deck.clone();
+    s.pin_mon = SETTINGS.lock().unwrap().pin_mon.clone();
     commit_settings(&app, s)
 }
 
@@ -1332,7 +1567,7 @@ async fn read_image_data(path: String) -> Result<String, String> {
 /// the desktop or the taskbar).
 #[tauri::command]
 fn rollup_done() {
-    let dropped = STATE.lock().unwrap().dropped;
+    let dropped = ROPE.st.lock().unwrap().dropped;
     if !dropped {
         with_window(|w| {
             let _ = w.hide();
@@ -1342,7 +1577,7 @@ fn rollup_done() {
 
 #[tauri::command]
 fn set_modal(on: bool) {
-    MODAL.store(on, Ordering::Relaxed);
+    ROPE.modal.store(on, Ordering::Relaxed);
 }
 
 /// Stretch the line window down to the bottom of its monitor's work area
@@ -1352,20 +1587,20 @@ fn set_modal(on: bool) {
 #[tauri::command]
 async fn set_tall(on: bool) {
     let (dropped, mon, width, notes_h, top) = {
-        let st = STATE.lock().unwrap();
+        let st = ROPE.st.lock().unwrap();
         (st.dropped, st.mon.clone(), st.width, st.notes_h, st.top)
     };
     if on && !dropped {
         return;
     }
-    if TALL.swap(on, Ordering::Relaxed) == on {
+    if ROPE.tall.swap(on, Ordering::Relaxed) == on {
         return;
     }
     let h = if on {
         match display::by_name(&mon) {
             Some(m) => (m.wy + m.wh - top).max(notes_h),
             None => {
-                TALL.store(false, Ordering::Relaxed);
+                ROPE.tall.store(false, Ordering::Relaxed);
                 return;
             }
         }
@@ -1381,7 +1616,7 @@ async fn set_tall(on: bool) {
 /// stop auto-rolling-up so a hover-summoned line behaves like a pinned one.
 #[tauri::command]
 fn set_sticky(on: bool) {
-    let mut st = STATE.lock().unwrap();
+    let mut st = ROPE.st.lock().unwrap();
     if st.dropped {
         st.sticky = on;
     }
@@ -1436,7 +1671,7 @@ async fn start_shot(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
     SHOOTING.store(true, Ordering::Relaxed);
-    rollup();
+    hide_for_shot();
     // let the line and any menu finish disappearing
     tokio_sleep(280).await;
     let cap = match tauri::async_runtime::spawn_blocking(shot::capture_virtual_screen).await {
@@ -2065,7 +2300,7 @@ async fn shot_desktop(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
     SHOOTING.store(true, Ordering::Relaxed); // the line stays up meanwhile
-    rollup();
+    hide_for_shot();
     tokio_sleep(280).await; // the line and the tray menu out of the picture
     let cap = tauri::async_runtime::spawn_blocking(shot::capture_virtual_screen).await;
     SHOOTING.store(false, Ordering::Relaxed);
@@ -2718,7 +2953,11 @@ fn start_folder_watch() {
 // ---------------------------------------------------------------------------
 
 fn setup_geometry(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("line") {
+    if let Some(w) = app.get_webview_window(ROPE.label) {
+        #[cfg(target_os = "windows")]
+        if let Ok(h) = w.hwnd() {
+            ROPE.hwnd.store(h.0 as isize, Ordering::Relaxed);
+        }
         if let Some(m) = target_monitor(None) {
             let (x, y, pw, ph) = fit_line_to(&m);
             place_window(&w, x, y, pw, ph);
@@ -2729,7 +2968,7 @@ fn setup_geometry(app: &AppHandle) {
             let clip_h = (CLIP_H * scale) as i32;
             let notes_h = (NOTES_H * scale) as i32;
             {
-                let mut st = STATE.lock().unwrap();
+                let mut st = ROPE.st.lock().unwrap();
                 st.top = pos.y;
                 st.left = pos.x;
                 st.width = size.width as i32;
@@ -2768,8 +3007,17 @@ fn start_cursor_thread() {
         let mut last_inside = false;
         let mut hover_on = false;
         let mut fallback_done = false;
+        // Pinned line: how long it has been missing (after a screenshot) or
+        // out of place (monitors changed); the poll interval; and whether
+        // the top edge may summon again (after another program was clicked
+        // with the pointer still up there, it must leave the edge first).
+        let mut missing: Option<std::time::Instant> = None;
+        let mut misplaced: Option<std::time::Instant> = None;
+        let mut put_right: Option<[i32; 4]> = None;
+        let mut pace = 40u64;
+        let mut armed = true;
         loop {
-            std::thread::sleep(std::time::Duration::from_millis(40));
+            std::thread::sleep(std::time::Duration::from_millis(pace));
             if SHOOTING.load(Ordering::Relaxed) {
                 cand = None;
                 slide = None;
@@ -2781,31 +3029,122 @@ fn start_cursor_thread() {
                 std::thread::sleep(std::time::Duration::from_millis(400));
                 continue;
             };
-            let (dropped, sticky, deck, top, left, width, clip_h, notes_h, hover, dwell, flip, hang, span, slide_on, slide_pct, skip_fs) = {
-                let st = STATE.lock().unwrap();
+            let (dropped, sticky, deck, top, left, width, clip_h, notes_h, pinned, home, rest, focused) = {
+                let st = ROPE.st.lock().unwrap();
                 (
-                    st.dropped,
-                    st.sticky,
-                    st.deck,
-                    st.top,
-                    st.left,
-                    st.width,
-                    st.clip_h,
-                    st.notes_h,
-                    st.hover_enabled,
-                    st.dwell_ms,
-                    st.flip_mod.clone(),
-                    st.drop_to_hang,
-                    (st.hover_from, st.hover_to),
-                    st.slide,
-                    st.slide_pct,
-                    st.skip_fullscreen,
+                    st.dropped, st.sticky, st.deck, st.top, st.left, st.width, st.clip_h, st.notes_h,
+                    st.pinned().is_some(), st.home(), st.rest(), st.focused,
                 )
             };
+            let (hover, dwell, flip, hang, span, slide_on, slide_pct, skip_fs) = {
+                let s = SUMMON.lock().unwrap();
+                (
+                    s.hover_enabled,
+                    s.dwell_ms,
+                    s.flip_mod.clone(),
+                    s.drop_to_hang,
+                    (s.hover_from, s.hover_to),
+                    s.slide,
+                    s.slide_pct,
+                    s.skip_fullscreen,
+                )
+            };
+            let modal = ROPE.modal.load(Ordering::Relaxed);
+            let catching = ROPE.catching.load(Ordering::Relaxed);
+            let line = ROPE.hwnd.load(Ordering::Relaxed);
+            pace = 40;
+            // A pinned line that isn't down: a screenshot had it out of the
+            // way. Bring it back (whatever way the screenshot ended).
+            if pinned && !dropped && PAGE_READY.load(Ordering::Relaxed) {
+                if missing.get_or_insert_with(std::time::Instant::now).elapsed().as_millis() > 400 {
+                    missing = None;
+                    hang_pinned();
+                    continue;
+                }
+            } else {
+                missing = None;
+            }
+            if home && !catching {
+                let front = zorder::front(line);
+                // "Paste into the current app" goes to the program used last.
+                if front == Front::Other {
+                    native::remember_foreground();
+                }
+                if !rest {
+                    if front == Front::Line && !focused {
+                        ROPE.st.lock().unwrap().focused = true;
+                    } else if front == Front::Other && focused {
+                        // Another program was clicked: no longer on top.
+                        armed = false;
+                        settle(false);
+                        continue;
+                    }
+                }
+                let over = x >= left && x < left + width && y >= top && y < top + notes_h;
+                if over || modal {
+                    pace = 15; // from a gap onto a card and click: be quick
+                    let mut st = ROPE.st.lock().unwrap();
+                    let pass = !modal && !ROPE.tall.load(Ordering::Relaxed) && !st.on_hit(x, y);
+                    // Never in the middle of a press (a drag in progress).
+                    if st.home() && pass != st.pass && winx::left_drag_info().is_none() {
+                        st.pass = pass;
+                        drop(st);
+                        with_window(|w| {
+                            let pass = ROPE.st.lock().unwrap().pass;
+                            let _ = w.set_ignore_cursor_events(pass);
+                        });
+                    }
+                }
+            }
+            // At rest it stays where it belongs when monitors come and go or
+            // change size. Not at once: they flicker while waking up.
+            if rest && !ROPE.tall.load(Ordering::Relaxed) {
+                let mon = ROPE.st.lock().unwrap().mon.clone();
+                // Windows also moves windows by itself when a screen goes away
+                // and comes back, so look at where the window really is.
+                let real = zorder::rect(line);
+                let want = [left, top, width, notes_h];
+                let strayed = real.map_or(false, |r| r.iter().zip(want).any(|(a, b)| (a - b).abs() > 24));
+                let off = home_monitor().filter(|m| {
+                    m.name != mon
+                        || (m.x, m.y, m.w) != (left, top, width)
+                        || (NOTES_H * m.scale) as i32 != notes_h
+                        || (strayed && real != put_right)
+                });
+                match off {
+                    None => misplaced = None,
+                    Some(m) => {
+                        if misplaced.get_or_insert_with(std::time::Instant::now).elapsed().as_millis() > 1500 {
+                            misplaced = None;
+                            winx::dlog(&format!("pinned line: laid out again on {}", m.name));
+                            let (x, y, pw, ph) = fit_line_to(&m);
+                            with_window(move |w| place_window(&w, x, y, pw, ph));
+                            // If that rectangle won't change, don't try forever.
+                            put_right = real;
+                            continue;
+                        }
+                    }
+                }
+            } else {
+                misplaced = None;
+            }
+            // The top edge summons the line while it is up, and also while a
+            // pinned one lies among the windows (it is lifted then) — unless
+            // it is being written in.
+            if y > top + 4 {
+                armed = true;
+            }
+            let idle = !dropped || (rest && armed && (!modal || zorder::front(line) != Front::Line));
+            if rest && !idle {
+                cand = None;
+                slide = None;
+                edge::hide();
+                continue;
+            }
             // While up, the top edge to watch is the target monitor's (in
             // "follow the mouse" mode: the monitor the pointer is on). While
             // down, the line's own geometry applies.
-            let (top, left, width, height, scale) = if dropped {
+            let (top, left, width, height, scale) = if !idle {
                 (top, left, width, 0, 1.0)
             } else {
                 match target_monitor(Some((x, y))) {
@@ -2815,10 +3154,15 @@ fn start_cursor_thread() {
             };
             // The line's monitor was unplugged while it was down: roll up
             // (the next drop lays it out on a monitor that exists).
-            if dropped {
-                let mon = STATE.lock().unwrap().mon.clone();
+            if !idle {
+                let mon = ROPE.st.lock().unwrap().mon.clone();
                 if !mon.is_empty() && !display::list().is_empty() && display::by_name(&mon).is_none() {
                     winx::dlog(&format!("monitor {mon} went away; rolling up"));
+                    if pinned {
+                        ROPE.st.lock().unwrap().away = true;
+                        settle(false);
+                        continue;
+                    }
                     rollup();
                     with_window(|w| {
                         let _ = w.hide();
@@ -2831,7 +3175,7 @@ fn start_cursor_thread() {
             let (ha, hb, hmid) = hover_range(left, width, span.0, span.1);
             // A drag (left button held, started well below the top edge and
             // travelled) that reaches the top band: drop the line to catch it.
-            if !dropped && hang && x >= ha && x < hb && y <= top + 2 {
+            if idle && hang && x >= ha && x < hb && y <= top + 2 {
                 if let Some((dx, dy, age)) = winx::left_drag_info() {
                     let travelled = (dx - x).abs() + (dy - y).abs();
                     // Only drags that began in a file manager: Explorer / the
@@ -2867,7 +3211,7 @@ fn start_cursor_thread() {
             catch_since = None;
             // Diagnostics: the pointer is pressed against the top edge but no
             // catch happened — say why (at most once a second).
-            if !dropped && hang && x >= ha && x < hb && y <= top + 2
+            if idle && hang && x >= ha && x < hb && y <= top + 2
                 && last_miss.map(|t| t.elapsed().as_millis() > 1000).unwrap_or(true)
             {
                 last_miss = Some(std::time::Instant::now());
@@ -2880,7 +3224,7 @@ fn start_cursor_thread() {
                     )),
                 }
             }
-            if !dropped && hover && slide_on {
+            if idle && hover && slide_on {
                 cand = None;
                 // Slide mode: touch the top edge inside the span, then slide
                 // along it (either way) far enough. Leaving the edge cancels.
@@ -2921,7 +3265,7 @@ fn start_cursor_thread() {
                     }
                     _ => edge::hide(),
                 }
-            } else if !dropped {
+            } else if idle {
                 slide = None;
                 edge::hide();
                 if hover && y <= top + 1 && x >= ha && x < hb
@@ -2952,7 +3296,7 @@ fn start_cursor_thread() {
                 // Caught a drag: stay down while it is in the air. Once the
                 // button is released without a drop landing on us (a drop
                 // clears CATCHING), go back up shortly after.
-                if CATCHING.load(Ordering::Relaxed) {
+                if ROPE.catching.load(Ordering::Relaxed) {
                     let h = if deck == Deck::Notes { notes_h } else { clip_h };
                     let inside = x >= left && x < left + width && y >= top && y < top + notes_h.max(h);
                     if winx::left_drag_info().is_some() {
@@ -2986,8 +3330,8 @@ fn start_cursor_thread() {
                                     } else {
                                         winx::dlog(&format!("catch: using {} path(s) from drag-enter", paths.len()));
                                     }
-                                    if CATCHING.load(Ordering::Relaxed) && !paths.is_empty() {
-                                        CATCHING.store(false, Ordering::Relaxed);
+                                    if ROPE.catching.load(Ordering::Relaxed) && !paths.is_empty() {
+                                        ROPE.catching.store(false, Ordering::Relaxed);
                                         emit_files("drop", paths);
                                     }
                                 });
@@ -3005,7 +3349,7 @@ fn start_cursor_thread() {
                 hover_on = false;
                 last_inside = false;
                 released_at = None;
-                if !sticky && !MODAL.load(Ordering::Relaxed) {
+                if !sticky && !modal {
                     let h = if deck == Deck::Notes { notes_h } else { clip_h };
                     // below the line, or off to the side onto another monitor
                     if y > top + h + 12 || x < left - 12 || x >= left + width + 12 {
@@ -3417,7 +3761,7 @@ async fn trash_old_data(app: AppHandle) -> Result<bool, String> {
 fn portable_settings(s: &Settings) -> serde_json::Value {
     let mut v = serde_json::to_value(s).unwrap_or(serde_json::Value::Null);
     if let Some(o) = v.as_object_mut() {
-        for k in ["data_dir", "old_data_dir", "skipped_version", "seen_version"] {
+        for k in ["data_dir", "old_data_dir", "skipped_version", "seen_version", "pin_deck", "pin_mon"] {
             o.remove(k);
         }
         o.insert("clipline_settings".into(), serde_json::Value::from(env!("CARGO_PKG_VERSION")));
@@ -3474,7 +3818,7 @@ fn merge_settings(text: &str) -> Option<Settings> {
     let mut v = serde_json::to_value(&cur).ok()?;
     let o = v.as_object_mut()?;
     for (k, val) in inc {
-        if ["data_dir", "old_data_dir", "skipped_version", "seen_version", "clipline_settings"].contains(&k.as_str()) {
+        if ["data_dir", "old_data_dir", "skipped_version", "seen_version", "pin_deck", "pin_mon", "clipline_settings"].contains(&k.as_str()) {
             continue;
         }
         if o.contains_key(k) {
@@ -3708,6 +4052,11 @@ fn main() {
             path_info,
             dbg_log,
             rollup_now,
+            rollup_soft,
+            set_pin,
+            line_hits,
+            line_deck,
+            line_ready,
             toggle,
             copy_text,
             copy_image,
@@ -3770,6 +4119,12 @@ fn main() {
             let settings = load_settings(&handle);
             apply_settings_to_state(&settings);
             *SETTINGS.lock().unwrap() = settings.clone();
+            if !settings.pin_deck.is_empty() {
+                // It comes down once the page is ready (`line_ready`).
+                let mut st = ROPE.st.lock().unwrap();
+                st.pin = Some(parse_deck(&settings.pin_deck));
+                st.pin_mon = settings.pin_mon.clone();
+            }
 
             setup_geometry(&handle);
             theme::allow_dark_menus();
@@ -3787,7 +4142,7 @@ fn main() {
                 let h = handle.clone();
                 winx::set_drop_callback(Box::new(move |kind, paths| {
                     if kind == "drop" {
-                        CATCHING.store(false, Ordering::Relaxed);
+                        ROPE.catching.store(false, Ordering::Relaxed);
                         winx::catcher_hide();
                     }
                     let _ = h.emit(&format!("files:{kind}"), paths);
