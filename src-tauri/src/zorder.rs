@@ -17,6 +17,8 @@ pub enum Front {
     Line,
     /// Another ClipLine window (settings, a pin, a Save dialog…).
     Own,
+    /// The rope of another screen.
+    Rope,
     Other,
     None,
 }

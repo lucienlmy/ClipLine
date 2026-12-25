@@ -511,16 +511,18 @@ mod imp {
         }
     }
 
-    type DropCb = Box<dyn Fn(&'static str, Vec<String>) + Send + Sync>;
+    /// (which line: its window label, kind, paths)
+    type DropCb = Box<dyn Fn(&'static str, &'static str, Vec<String>) + Send + Sync>;
     static DROP_CB: OnceLock<DropCb> = OnceLock::new();
 
     pub fn set_drop_callback(f: DropCb) {
         let _ = DROP_CB.set(f);
     }
 
-    fn emit_drop(kind: &'static str, paths: Vec<String>) {
+    fn emit_drop(tag: &'static str, kind: &'static str, paths: Vec<String>) {
         if let Some(cb) = DROP_CB.get() {
-            cb(kind, paths);
+            // The catcher only ever lies over the main line.
+            cb(if tag == "catcher" { "line" } else { tag }, kind, paths);
         }
     }
 
@@ -618,7 +620,7 @@ mod imp {
     #[implement(IDropTarget)]
     struct FileDrop {
         ok: Cell<bool>,
-        tag: &'static str, // "line" / "catcher", for the log
+        tag: &'static str, // the line's window label, or "catcher"
     }
 
     /// The effect to answer with: copy (ClipLine only keeps a reference); a
@@ -660,21 +662,21 @@ mod imp {
                 if let Ok(mut v) = ENTER_PATHS.lock() {
                     *v = paths.clone();
                 }
-                emit_drop("enter", paths);
+                emit_drop(self.tag, "enter", paths);
             }
             Ok(())
         }
         fn DragOver(&self, _k: MODIFIERKEYS_FLAGS, _pt: &POINTL, eff: *mut DROPEFFECT) -> Result<()> {
             unsafe { *eff = if self.ok.get() { pick_effect(eff) } else { DROPEFFECT_NONE } };
             if self.ok.get() {
-                emit_drop("over", Vec::new());
+                emit_drop(self.tag, "over", Vec::new());
             }
             Ok(())
         }
         fn DragLeave(&self) -> Result<()> {
             dlog(&format!("droptarget({}) leave", self.tag));
             if self.ok.get() {
-                emit_drop("leave", Vec::new());
+                emit_drop(self.tag, "leave", Vec::new());
             }
             self.ok.set(false);
             Ok(())
@@ -691,7 +693,7 @@ mod imp {
             self.ok.set(false);
             unsafe { *eff = if paths.is_empty() { DROPEFFECT_NONE } else { pick_effect(eff) } };
             if !paths.is_empty() {
-                emit_drop("drop", paths);
+                emit_drop(self.tag, "drop", paths);
             }
             Ok(())
         }
@@ -709,7 +711,7 @@ mod imp {
 
     /// (Re)register our drop target on the window and all its children.
     /// Must run on the window's (main) thread.
-    pub fn install_drop_target(parent: isize) {
+    pub fn install_drop_target(parent: isize, tag: &'static str) {
         init_ole();
         unsafe {
             let parent = HWND(parent as *mut core::ffi::c_void);
@@ -724,7 +726,7 @@ mod imp {
                 let mut t = t.borrow_mut();
                 t.clear();
                 for h in hwnds {
-                    let target: IDropTarget = FileDrop { ok: Cell::new(false), tag: "line" }.into();
+                    let target: IDropTarget = FileDrop { ok: Cell::new(false), tag }.into();
                     let _ = RevokeDragDrop(h);
                     if RegisterDragDrop(h, &target).is_ok() {
                         n += 1;
@@ -1079,8 +1081,8 @@ mod imp {
     pub fn point_is_explorer_xy(_x: i32, _y: i32) -> bool {
         false
     }
-    pub fn set_drop_callback(_f: Box<dyn Fn(&'static str, Vec<String>) + Send + Sync>) {}
-    pub fn install_drop_target(_parent: isize) {}
+    pub fn set_drop_callback(_f: Box<dyn Fn(&'static str, &'static str, Vec<String>) + Send + Sync>) {}
+    pub fn install_drop_target(_parent: isize, _tag: &'static str) {}
     pub fn catcher_show(_line: isize) {}
     pub fn catcher_hide() {}
     pub fn drop_entered() -> bool {

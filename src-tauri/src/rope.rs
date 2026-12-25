@@ -1,7 +1,8 @@
 //! One rope: its window's geometry, what hangs on it right now, and whether
 //! it is pinned. Everything that belongs to a single line window is in here,
-//! so a second monitor can get a second `Rope` later. What is shared by all
-//! ropes (the hover settings, which monitor to use) stays in `main.rs`.
+//! so with "separate notes on each screen" every further monitor simply gets
+//! another `Rope` (v1.23.0). What is shared by all ropes (the hover settings,
+//! which rope serves which monitor) stays in `main.rs`.
 //!
 //! Pinned line, the states (all of them have `dropped == true`):
 //!
@@ -17,7 +18,7 @@
 //! `stowed` = the user put the pinned line away (Esc, hotkey): it stays up
 //! until it is summoned again; the pin itself is kept.
 
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering::Relaxed};
 use std::sync::Mutex;
 
 use crate::zorder::{Z_BOTTOM, Z_TOP};
@@ -38,6 +39,7 @@ pub struct LineState {
     pub clip_h: i32,
     pub notes_h: i32,
     pub mon: String, // device name of the monitor the line is laid out on
+    pub mon_id: String, // …and its lasting id (`display::Mon::id`)
 
     // ---- pinning (see the module comment) ----
     pub pin: Option<Deck>,
@@ -69,6 +71,7 @@ impl Default for LineState {
             clip_h: 262,
             notes_h: 392,
             mon: String::new(),
+            mon_id: String::new(),
             pin: None,
             pin_mon: String::new(),
             stowed: false,
@@ -153,7 +156,7 @@ impl LineState {
     pub fn pin_here(&mut self, deck: Deck) {
         self.deck = deck;
         self.pin = Some(deck);
-        self.pin_mon = self.mon.clone();
+        self.pin_mon = self.mon_id.clone();
         self.stowed = false;
         self.away = false;
         self.raised = false;
@@ -178,6 +181,11 @@ impl LineState {
 pub struct Rope {
     /// Label of its window.
     pub label: &'static str,
+    /// Extra ropes only: id of the monitor whose notes hang on it, "" = not
+    /// in use. The main rope serves the primary monitor (and the clipboard).
+    pub home: Mutex<String>,
+    /// Its page has loaded and listens.
+    pub ready: AtomicBool,
     /// Its window handle (0 until the window exists).
     pub hwnd: AtomicIsize,
     pub st: Mutex<LineState>,
@@ -198,6 +206,8 @@ impl Rope {
     pub fn new(label: &'static str) -> Self {
         Rope {
             label,
+            home: Mutex::new(String::new()),
+            ready: AtomicBool::new(false),
             hwnd: AtomicIsize::new(0),
             st: Mutex::new(LineState::default()),
             modal: AtomicBool::new(false),
@@ -206,6 +216,23 @@ impl Rope {
             seq: AtomicU64::new(0),
         }
     }
+    pub fn hwnd(&self) -> isize {
+        self.hwnd.load(Relaxed)
+    }
+    pub fn home_id(&self) -> String {
+        self.home.lock().unwrap().clone()
+    }
+    /// Forget everything (its window is gone, or it gets another monitor).
+    pub fn reset(&self) {
+        self.home.lock().unwrap().clear();
+        *self.st.lock().unwrap() = LineState::default();
+        self.ready.store(false, Relaxed);
+        self.hwnd.store(0, Relaxed);
+        self.modal.store(false, Relaxed);
+        self.tall.store(false, Relaxed);
+        self.catching.store(false, Relaxed);
+        self.seq.fetch_add(1, Relaxed);
+    }
 }
 
 #[cfg(test)]
@@ -213,7 +240,7 @@ mod tests {
     use super::*;
 
     fn pinned(deck: Deck) -> LineState {
-        let mut s = LineState { dropped: true, mon: "A".into(), ..Default::default() };
+        let mut s = LineState { dropped: true, mon: "A".into(), mon_id: "id-a".into(), ..Default::default() };
         s.pin_here(deck);
         s
     }
@@ -229,7 +256,7 @@ mod tests {
     #[test]
     fn raise_and_go_back() {
         let mut s = pinned(Deck::Notes);
-        assert!(s.rest());
+        assert!(s.rest() && s.pin_mon == "id-a");
         s.before_drop(Deck::Notes, true, || 77);
         assert!(s.home() && s.raised && !s.rest());
         assert_eq!(s.z, 77);

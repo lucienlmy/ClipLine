@@ -420,7 +420,10 @@ html, body {
 /* pulled down off the line by the clip: let go to pin it to the desktop */
 .card.pulling { z-index: 95; }
 .card.pulling .card-body { transform: scale(0.94) rotate(-3deg); box-shadow: 0 24px 40px rgba(50,40,30,0.36); }
-.card.pulling::after { content: attr(data-pull); position: absolute; left: 50%; top: -34px; transform: translateX(-50%); white-space: nowrap;
+/* a note from another screen over a full page: it will change places with this one */
+.card.swap-with .card-body { outline: 3px solid var(--clay); outline-offset: 3px; }
+.card.swap-with { transition: opacity 0.12s; opacity: 0.75; }
+.card.pulling::after, .card.swapping::after { content: attr(data-pull); position: absolute; left: 50%; top: -34px; transform: translateX(-50%); white-space: nowrap;
   font-size: 12px; padding: 3px 10px; border-radius: 10px; background: var(--clay); color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.25); pointer-events: none; }
 /* this card is also pinned to the desktop (a small pin head, hidden on hover where the ✕ shows) */
 .card .desk-mark { position: absolute; top: 21px; left: 9px; width: 9px; height: 9px; border-radius: 50%; z-index: 4; pointer-events: none;
@@ -589,6 +592,7 @@ html, body {
   position: absolute; width: 143px; height: 195px; border: none; background: transparent; padding: 0; cursor: pointer; z-index: 20; display: none;
   transform-origin: 79px 5px; animation: bagSway 6s ease-in-out infinite; }
 #stage.deck-notes #basket { display: block; }
+#stage.no-bag #basket { display: none; } /* it hangs on another screen */
 #basket svg { display: block; filter: drop-shadow(0 6px 8px rgba(50,40,30,0.18)); }
 /* A pinned line is in view for hours: no endless animation to keep drawing. */
 html.pinned-line #basket:not(:hover):not(.bounce) { animation: none; }

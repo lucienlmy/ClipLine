@@ -2,6 +2,27 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.23.0 · 2026-12-25
+
+### 🖥️ Separate notes on each screen
+- With several monitors, Settings → Notes has a new switch, **Separate notes on each screen** (off by default): each screen's notes line holds its own notes, and is summoned, rolled up and pinned by itself. Both can be down at once.
+- **Drag to another screen**: hold a note's clip and slide it past the edge of the screen; it arrives on the other screen's line and stays where you let go. That line comes down by itself if it was up. Different scaling on the two screens is fine.
+- **Swap**: when the other page is full, the note changes places with the one you let go on.
+- **Move to the other screen** in a note's right-click menu does it too; use that for screens arranged one above the other.
+- Pull a note below the rope on the other screen and let go to pin it to the desktop there.
+- New notes hang on the screen they are made on, and so does a clipboard card turned into a note. "Open" on a reminder goes to the screen the note is on.
+- Free placement comes with this switch. The clipboard stays one line that follows the mouse.
+
+### 🧺 Where the bag hangs
+- There is one bag, and it can hang on the **primary screen, any one screen, or every screen**: right-click it on the line, or choose in Settings → Notes. Without the bag, notes can slide all the way to the right end.
+
+### 🔌 Plugging screens in and out
+- Unplug a screen and its notes hang on the primary screen's line; plug it back in and they return to their places.
+- A pinned line now remembers the monitor itself, so it is still recognised when Windows gives it another number.
+
+### 🔧 Also
+- `Alt+F4` on the line only rolls it up; it no longer closes its window.
+
 ## v1.22.0 · 2026-12-25
 
 ### 📌 Pin the line

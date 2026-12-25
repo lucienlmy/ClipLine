@@ -8,6 +8,10 @@ use serde::Serialize;
 pub struct Mon {
     /// GDI device name, e.g. `\\.\DISPLAY2` — stored in the settings.
     pub name: String,
+    /// The monitor's device interface path: stays the same when screens are
+    /// unplugged and plugged back in, while `name` may get another number.
+    /// (The name again where Windows doesn't tell.)
+    pub id: String,
     /// Full monitor rectangle, physical pixels (virtual-desktop coordinates).
     pub x: i32,
     pub y: i32,
@@ -69,6 +73,14 @@ pub fn by_name(name: &str) -> Option<Mon> {
     list().into_iter().find(|m| m.name.eq_ignore_ascii_case(name))
 }
 
+/// By id; a device name works too (settings saved before v1.23.0).
+pub fn find(key: &str) -> Option<Mon> {
+    if key.is_empty() {
+        return None;
+    }
+    list().into_iter().find(|m| m.id.eq_ignore_ascii_case(key)).or_else(|| by_name(key))
+}
+
 /// The monitor under a point (or the nearest one, for points in a gap).
 pub fn at(x: i32, y: i32) -> Option<Mon> {
     let v = list();
@@ -86,14 +98,43 @@ pub fn system_is_chinese() -> bool {
 #[cfg(target_os = "windows")]
 mod imp {
     use super::Mon;
+    use std::sync::Mutex;
     use windows::Win32::Foundation::{BOOL, LPARAM, RECT};
     use windows::Win32::Globalization::GetUserDefaultUILanguage;
     use windows::Win32::Graphics::Gdi::{
-        EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
+        EnumDisplayDevicesW, EnumDisplayMonitors, GetMonitorInfoW, DISPLAY_DEVICEW, HDC, HMONITOR,
+        MONITORINFO, MONITORINFOEXW,
     };
     use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 
     const MONITORINFOF_PRIMARY: u32 = 1;
+    const EDD_GET_DEVICE_INTERFACE_NAME: u32 = 1;
+
+    /// Ids already looked up, by monitor handle (a new one after every change
+    /// of the display setup) and name: the lookup is slow, the list is not.
+    static IDS: Mutex<Vec<(isize, String, String)>> = Mutex::new(Vec::new());
+
+    fn id_of(h: HMONITOR, name: &str, sz: &[u16; 32]) -> String {
+        let mut ids = IDS.lock().unwrap();
+        let key = h.0 as isize;
+        if let Some((_, _, id)) = ids.iter().find(|(k, n, _)| *k == key && n == name) {
+            return id.clone();
+        }
+        let mut dd = DISPLAY_DEVICEW { cb: std::mem::size_of::<DISPLAY_DEVICEW>() as u32, ..Default::default() };
+        let ok = unsafe {
+            EnumDisplayDevicesW(windows::core::PCWSTR(sz.as_ptr()), 0, &mut dd, EDD_GET_DEVICE_INTERFACE_NAME).as_bool()
+        };
+        let len = dd.DeviceID.iter().position(|&c| c == 0).unwrap_or(dd.DeviceID.len());
+        let id = String::from_utf16_lossy(&dd.DeviceID[..len]);
+        if !ok || id.is_empty() {
+            return name.to_string(); // asked again next time
+        }
+        if ids.len() > 32 {
+            ids.clear();
+        }
+        ids.push((key, name.to_string(), id.clone()));
+        id
+    }
 
     unsafe extern "system" fn cb(h: HMONITOR, _hdc: HDC, _r: *mut RECT, data: LPARAM) -> BOOL {
         let out = &mut *(data.0 as *mut Vec<Mon>);
@@ -110,8 +151,10 @@ mod imp {
             } else {
                 1.0
             };
+            let id = id_of(h, &name, &mi.szDevice);
             out.push(Mon {
                 name,
+                id,
                 x: r.left,
                 y: r.top,
                 w: r.right - r.left,
