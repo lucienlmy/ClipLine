@@ -2,6 +2,14 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.24.1 · 2026-12-27
+
+### 🚀 Launch at startup
+- Fixed: "Launch at startup" was on, yet ClipLine was missing from Windows' startup apps and didn't start. Running the installer by hand to upgrade uninstalls the old version first by default, which deletes the startup entry, and nothing put it back. **ClipLine now checks at every start and puts a lost entry back**, also when a portable copy was moved and the entry still points to a place that no longer exists.
+- If you turn ClipLine off in Task Manager → Startup apps, it stays off. Saving any setting in ClipLine used to turn it back on silently.
+- The switch in Settings → General now shows **what Windows will really do**. When Task Manager has it off, or the entry is missing, the reason is written below.
+- When the entry can't be written (usually security software), saving now says so instead of passing for a success.
+
 ## v1.24.0 · 2026-12-25
 
 ### ✋ Hang by hand

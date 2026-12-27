@@ -20,6 +20,12 @@
   - 搬家 `move_data_dir(dest)`（空 = 回默认）：检查目标（不能是当前位置或其内外、已有别人的 data.json 时拒绝——除非就是上次留下的旧位置 `old_data_dir`、可写）→ 原生确认框 `ask` → `freeze_state`（发 `data:flush` 让绳子窗口立即存一次，然后 `STATE_FROZEN`：之后的 `save_state` 只放进内存 `STATE_HELD`，`STATE_IO` 锁保证不和正在写的冲突）→ `copy_items` 复制 `ITEMS`（data.json / images / attachments；缓存不复制，新位置重建）→ data.json 用 `rewrite_paths` 把旧根下的绝对路径换成新根（按 JSON 逐个字符串改，ASCII 不分大小写）→ 写 `data_dir`、`old_data_dir` → `restart_soon`。失败就 `thaw_state` 原样恢复。旧位置不自动删，设置页「移到回收站」走 `trash_old_data`（`trash` crate，只删 `ITEMS` 和两个缓存文件夹，从不碰 settings.json；旧位置是默认位置时缓存在 `%LOCALAPPDATA%`）。
   - 备份：`export_settings` / `import_settings` 是 .json（`portable_settings` 去掉 `data_dir`、`old_data_dir`、`skipped_version`、`seen_version`，加 `clipline_settings` 标记；导入用 `merge_settings` 盖在当前设置上，未知键忽略，然后 `commit_settings`）。`backup_all` 是**不压缩**的 zip（`zip` crate 关掉默认特性，只支持 Stored——图片本来就是压缩格式）：`clipline-backup.json`（app、version、`root` 原数据根）、settings.json、data.json、`images/…`、`attachments/…`。`restore_backup`：认 manifest → 确认 → 冻结 → 现在的 data.json 另存 `data.before-restore-<ms>.json` → 只解出 `images/`、`attachments/`（`enclosed_name` 防 `..`）→ data.json 按 manifest 的 `root` 改路径 → 设置 `merge_settings` → 重启。图片是合并（同名覆盖），不删现有文件。
   - 单元测试在 `datadir.rs` 末尾（`rewrite_paths`、`within`）；Windows 目标在 Linux 上跑不了测试，可以把 datadir.rs 拷进一个只依赖 serde_json / zip / trash 的临时 crate 跑。
+- **开机自启动**（v1.24.1，`autostart.rs`，代替 `tauri-plugin-autostart`）：
+  - 设置 `autostart` = 用户想要的，注册表 = Windows 实际会做的，两者会不一致：手动运行安装包升级时，Tauri 的安装向导默认选「先卸载」，卸载程序（不带 `/UPDATE` 时）按产品名删掉 `HKCU\…\Run` 的 `ClipLine`，而 settings.json 还在。所以值的名字必须一直是 `ClipLine`。
+  - `state()`：`on` / `disabled` / `off`。任务管理器禁用时不删 `Run` 的值，只在 `Explorer\StartupApproved\Run` 做标记（首字节为奇数 = 禁用）；指向的 exe 已不存在也算 `off`。v1.24.1 之前以管理员身份运行时会写到 HKLM，所以两处都读，写只写 HKCU。
+  - `ensure()`：启动时 `keep_autostart` 在后台线程调用（安全软件可能把写入挂起等用户点），设置开着而状态是 `off` 就补上，**不碰禁用标记**；`set(true)`（用户自己打开开关）才清掉标记。写完一律读回来核对，失败写诊断日志。
+  - `update_settings` 不接收 `autostart`，开关走单独的 `set_autostart`，而且只有动过开关才调（`settings.js` 的 `autoPick`）；页面用 `get_autostart` 取真实状态，窗口重新获得焦点时再取一次。`commit_settings` 只在这一项变了（导入设置）时才动注册表——以前每次保存都 `enable()`，会把任务管理器里的禁用冲掉。
+  - 测试：`judge` / `exe_of` 是纯逻辑，把 `autostart.rs` 拷进只依赖 `windows` 的临时 crate，Linux 上 `cargo test`；交叉编译成 `x86_64-pc-windows-gnu` 后可以在 Wine 里对着真注册表跑（`env -i` 启动，免得继承来的 `MALLOC_*` 变量让 Wine 崩溃）。
 - **托盘菜单**（v1.20.0）：`tray_menu` 全用 `IconMenuItem`，图标来自 `src-tauri/icons/menu/menu-{light,dark}.png`——由 `tools/make_menu_icons.py`（cairosvg + Pillow）从 `src/icons.js` 的同一套路径画成 16 px 的横条，`menu_icon` 按 `TRAY_ICON_NAMES` 的顺序切（两边的名单要一致；加图标先在 icons.js 补路径）。只出 16 px：muda 的 `to_hbitmap` 把菜单图标一律画进 16×16，给大图只会被缩糊。颜色按 `theme::apps_dark()`（注册表 `AppsUseLightTheme`）选深 / 浅；启动时 `theme::allow_dark_menus()` 调 uxtheme 序号 135（`SetPreferredAppMode(AllowDark)`）+ 136（`FlushMenuThemes`），让本进程的弹出菜单跟随系统深色，图标颜色才对得上。系统主题变了：鼠标移到托盘图标（`TrayIconEvent::Enter`）时比对 `MENU_DARK`，变了就重建。原生菜单的勾选会占掉图标位，所以两个开关不用 CheckMenuItem，改成随状态换文字和图标（`refresh_tray`：托盘点击、`toggle_monitor` 命令、保存设置后都会重建）。
 - **拖文件接住的来源**（v1.20.0）：光标线程里「拖到顶边接住」只认从文件管理器开始的拖动（防止拖窗口标题栏去最大化时误放绳）：`winx::point_is_file_source_xy` = 资源管理器 / 桌面，或起点窗口的进程名在设置 `drag_apps` 里（每行一个，`.exe` 可省，不分大小写；默认 `DEFAULT_DRAG_APPS`，settings.js 里有同一份）。诊断日志会写起点的进程名（`app=`），用户说某个文件管理器不灵时让他看日志就知道该加什么名字。拖入目标 `read_hdrop` 没有 `CF_HDROP` 时再试 `Shell IDList Array`（`read_idlist`：CIDA 里父文件夹 + 各项相对 ID 列表，`ILCombine` 后 `SHGetPathFromIDListEx`）。松手兜底问「选中项」仍只对资源管理器有效。
 - **接收窗**（v1.20.1，`winx.rs` 的 catcher 一节）：接住拖动期间（`drop_line_ex` 的 `focus = false`，以及 200 / 700 ms 两次补登记时 `CATCHING` 还在），`catcher_show(line hwnd)` 在绳子窗口的矩形上盖一个原生分层窗口（`WS_EX_LAYERED | TOPMOST | TOOLWINDOW | NOACTIVATE`，alpha 1——不能用 0 或 `WS_EX_TRANSPARENT`，否则拖动会穿过去），自己的线程 + `OleInitialize` + 消息循环，创建时 `RegisterDragDrop` 一次同一个 `FileDrop`（`tag` = `catcher`）。原因：绳子是 WebView，WebView2 子窗口会注册自己的拖放目标，经常抢走拖动，文件在 WebView2 里被吞掉（`app.js` 没听 Tauri 的拖放事件）——资源管理器靠选中项兜底掩盖了，RustyFiles（GPUI 窗口）没法兜底。`catcher_hide`：收到 drop（`set_drop_callback` 里）、松手 150 ms 后、`rollup_ex`。`reset_entered` 在放绳时只清**上一次**拖动的 enter（`ENTER_AT < DOWN_AT`），这次拖动在绳子落下前一瞬到的 enter 保留。`DragEnter` 收不到文件时日志写出对方提供的格式（`formats_of`）；回应的效果 `pick_effect` 只给复制（不允许复制时给链接），从不给移动。
@@ -76,9 +82,10 @@
   - 编辑器打勾：`Ctrl+Enter` 走 `tickLines`（`edLines` 改选中各行），单击落在 `[ ]` 方括号**里面**（不含两端）才切换；都经 `edReplace`，`Ctrl+Z` 可撤销。剪贴板文字卡的编辑模式（`editing._clip`）不启用。
 
 ## 下一轮计划
-暂无排定的内容。先处理 v1.24.0 实机试出来的问题（清单见下一节），有问题单独发 v1.24.1；仓库主人可能会带来别的用户意见，先评估、说清楚再动手。
+暂无排定的内容。先处理 v1.24.0、v1.24.1 实机试出来的问题（清单见下一节），有问题单独发 v1.24.2；仓库主人可能会带来别的用户意见，先评估、说清楚再动手。
 
 ## 实机要试的（Linux 上测不了）
+- 开机自启动（v1.24.1，注册表读写在 Wine 里试过）：升级到这一版后启动项有没有自动补上、重启后是否启动；任务管理器里禁用后，设置页的开关和说明对不对，保存别的设置后是否仍然禁用；火绒、360 拦截时的提示。
 - 手动上绳（v1.24.0）：各种来源（浏览器文字 / 图片、Word、Excel、资源管理器、微信截图）点 ＋ 能不能挂对；快捷键、托盘挂上时屏幕下方的提示条位置、字号、圆角（两屏缩放不同时也看一下）；切回自动时，切换前复制的不会挂上来；保存设置、重启后模式还在。
 - 固定绳子（v1.22.0）：别的程序能不能盖住；碰顶边浮起、移开后回到原来的叠放位置；从空白处快速划到卡片上点击；切换穿透时有没有闪烁；重启后自动放下且不抢焦点；截图后回原位；`Win+D`。
 - 双屏便签（v1.23.0，仓库主人已试，没发现问题）：两屏缩放不同时跨屏拖的位置；副屏在左边（负坐标）；拖动途中另一块屏的绳子放下时卡片跟不跟手；拔插副屏、合盖后便签和固定的绳子归不归位；剪贴板绳在副屏放下时和那边便签绳的先后；拖文件接住在副屏上；多一个窗口占多少内存。

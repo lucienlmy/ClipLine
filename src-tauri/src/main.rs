@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autostart;
 mod datadir;
 mod display;
 mod edge;
@@ -22,7 +23,6 @@ use std::sync::Mutex;
 use tauri::menu::MenuBuilder;
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
-use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt as _;
 
@@ -1905,6 +1905,9 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     // not overwrite it with a stale copy.
     s.skipped_version = SETTINGS.lock().unwrap().skipped_version.clone();
     s.seen_version = SETTINGS.lock().unwrap().seen_version.clone();
+    // Its own command (set_autostart): the settings page shows what Windows
+    // does, which is not always what is saved here.
+    s.autostart = SETTINGS.lock().unwrap().autostart;
     // Changed only by moving the data (move_data_dir), never by a plain save.
     s.data_dir = SETTINGS.lock().unwrap().data_dir.clone();
     s.old_data_dir = SETTINGS.lock().unwrap().old_data_dir.clone();
@@ -1913,6 +1916,50 @@ fn update_settings(app: AppHandle, data: String) -> Result<String, String> {
     s.pin_mon = SETTINGS.lock().unwrap().pin_mon.clone();
     s.pin_notes_mons = SETTINGS.lock().unwrap().pin_notes_mons.clone();
     commit_settings(&app, s)
+}
+
+/// "Launch at startup" as Windows sees it (`state`: on / disabled / off) and
+/// as the user asked for it (`wanted`).
+#[tauri::command]
+async fn get_autostart() -> Result<serde_json::Value, String> {
+    let wanted = SETTINGS.lock().unwrap().autostart;
+    let st = autostart::state()?;
+    Ok(serde_json::json!({ "state": st.as_str(), "wanted": wanted }))
+}
+
+/// The switch in the settings page. The wish is saved even when Windows (or
+/// security software) refuses, so the next start tries again.
+#[tauri::command]
+async fn set_autostart(app: AppHandle, on: bool) -> Result<String, String> {
+    let s = {
+        let mut s = SETTINGS.lock().unwrap();
+        s.autostart = on;
+        s.clone()
+    };
+    save_settings(&app, &s)?;
+    autostart::set(on).map_err(|e| {
+        winx::dlog(&format!("[autostart] set {on}: {e}"));
+        match (data_en(), on) {
+            (true, true) => format!("Couldn't add ClipLine to Windows' startup apps; security software may have blocked it. Allow ClipLine there, then save again. ({e})"),
+            (true, false) => format!("Couldn't remove ClipLine from Windows' startup apps. Turn it off in Task Manager → Startup apps. ({e})"),
+            (false, true) => format!("没能写入 Windows 启动项，可能被安全软件拦下了。请在安全软件里放行 ClipLine，再点一次保存。（{e}）"),
+            (false, false) => format!("没能移除 Windows 启动项，请到任务管理器的「启动应用」里禁用。（{e}）"),
+        }
+    })?;
+    Ok(settings_json(&s))
+}
+
+/// Put a lost startup entry back (see autostart.rs). Off the main thread:
+/// security software may hold the write until the user answers it.
+fn keep_autostart(s: &Settings) {
+    if !s.autostart {
+        return;
+    }
+    std::thread::spawn(|| match autostart::ensure() {
+        Ok(true) => winx::dlog("[autostart] entry was missing, put back"),
+        Ok(false) => {}
+        Err(e) => winx::dlog(&format!("[autostart] entry is missing and could not be put back: {e}")),
+    });
 }
 
 /// Save settings and apply them (hotkeys, tray, autostart…).
@@ -1931,11 +1978,13 @@ fn commit_settings(app: &AppHandle, s: Settings) -> Result<String, String> {
     apply_tray_icon(&app, &s.tray_icon);
     apply_tray_lang(&app, &s);
     request_sync(); // ropes for each screen, if that switch changed
-    let _ = if s.autostart {
-        app.autolaunch().enable()
-    } else {
-        app.autolaunch().disable()
-    };
+    // Only when it changed (an imported file): any other save must leave the
+    // entry alone, or it would undo what was turned off in Task Manager.
+    if old.autostart != s.autostart {
+        if let Err(e) = autostart::set(s.autostart) {
+            winx::dlog(&format!("[autostart] set {}: {e}", s.autostart));
+        }
+    }
     Ok(settings_json(&s))
 }
 
@@ -4527,10 +4576,6 @@ fn main() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
-        ))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|_app, shortcut, event| {
@@ -4630,6 +4675,8 @@ fn main() {
             save_text_as,
             get_settings,
             update_settings,
+            get_autostart,
+            set_autostart,
             save_state,
             load_state,
             delete_file,
@@ -4716,6 +4763,7 @@ fn main() {
             start_cursor_thread();
             start_folder_watch();
             start_update_thread(handle.clone());
+            keep_autostart(&settings);
             if note_version_seen(&handle, existed) {
                 let h = handle.clone();
                 tauri::async_runtime::spawn(async move {

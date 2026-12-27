@@ -12,7 +12,7 @@ const I = {
     flipNone: "关闭", mShift: "Shift", mCtrl: "Ctrl", mAlt: "Alt",
     secMode: "上绳方式", clipMode: "复制的内容", modeAuto: "自动上绳", modeHand: "手动上绳", clipModeSub: "自动：复制了就挂上绳。手动：复制的内容不会自己挂上来，ClipLine 也不去读剪贴板；想留的时候点剪贴板绳上方的 +，或用快捷键、托盘菜单「挂上剪贴板内容」。拖文件到顶边、截图、监听文件夹不受影响。托盘菜单里也能切换",
     secClean: "自动清理", retention: "剪贴板卡片保留", retentionSub: "超过天数的卡片自动取下（单位：天）；收藏的卡片不清理", days: "天", bagDays: "收纳袋便签保留", forever: "永久", bagDaysSub: "已完成的便签在收纳袋里保留多少天（单位：天）；绳上的便签不会被清理。收纳袋左下角也能直接改",
-    secGeneral: "常规", language: "语言", langAuto: "跟随系统", autostart: "开机自启动",
+    secGeneral: "常规", language: "语言", langAuto: "跟随系统", autostart: "开机自启动", autoDisabled: "已在任务管理器的「启动应用」里被禁用。在这里打开并保存，会重新启用", autoMissing: "启动项没有写进 Windows，可能被安全软件拦下了。请在安全软件里放行 ClipLine，再打开开关并保存",
     lineDisplay: "晾衣绳出现在", ldCursor: "跟随鼠标", ldPrimary: "主显示器", ldMon: "显示器", ldMain: "（主）", ldMissing: "（未连接）", ldSub: "跟随鼠标：在哪块屏幕顶边呼出就在哪块屏幕放下；选定的显示器未连接时改用主显示器。提醒和更新卡片也弹在这块屏幕上",
     secTheme: "主题", accent: "强调色", trBlue: "深海蓝", trRed: "徕卡红", trayIcon: "托盘图标", trayIconSub: "保存后立即生效；程序文件（exe）的图标固定为陶土橙", dataDir: "数据文件夹", openDataDir: "打开", secData: "数据", dataOld: "旧位置的数据", dataOldSub: "搬家后留下的一份，确认新位置没问题就可以删掉", dataDefault: "（默认位置）", dataMissing: "设置里的数据文件夹 {p} 打不开，这次先用默认位置", dataChange: "更改…", dataToDefault: "恢复默认", dataTrashOld: "移到回收站", dataTrashed: "已移到回收站。", dataMoving: "正在搬…", dataRestarting: "完成，正在重启…", dataBackup: "备份与恢复", dataBackupSub: "「导出设置」只存设置；「备份全部」把设置、卡片、便签、图片和附图打成一个 zip。恢复会替换现在的卡片和便签，并自动重启", dataExport: "导出设置", dataImport: "导入设置", dataBackupAll: "备份全部…", dataRestore: "从备份恢复…", dataBacking: "正在备份…", dataSaved: "已保存到 {p}", dataImported: "已导入并保存设置。", fnSettings: "设置", fnBackup: "备份", aTerra: "陶土橙", aMint: "薄荷绿", aSky: "晴空蓝", aNavy: "深海蓝", tSoft: "柔彩日常", tSilver: "经典银灰", tLinen: "棉麻木夹", tPorcelain: "奶白轻盈", tGraphite: "石墨金属",
     secSearch: "搜索", searchEng: "「用它搜索」用的搜索引擎", searchEngSub: "二维码识别结果里的「用它搜索」按钮", engBaidu: "百度", engBing: "必应", engGoogle: "谷歌", engCustom: "自定义", searchUrl: "自定义网址", searchUrlSub: "用 {q} 代表要搜索的文字，例如 https://www.sogou.com/web?query={q}", searchUrlBad: "自定义搜索：请填写以 http:// 或 https:// 开头、含 {q} 的网址", secPriv: "不记录的复制", privSecret: "跳过密码管理器复制的内容", privSecretSub: "KeePass、Bitwarden、1Password 等复制密码时会附上「请勿记录」标记，打开后 ClipLine 照办，不挂上绳", privApps: "不记录这些应用", privAppsPh: "KeePass\n网上银行\nchrome.exe", privAppsSub: "每行一个应用名：进程名（任务管理器「详细信息」里的名字）或开始菜单里的名字都行。从这些应用复制的内容不挂上绳", privPick: "从打开的窗口中添加…", privPickNone: "（没有找到别的窗口）",
@@ -53,7 +53,7 @@ const I = {
     flipNone: "Off", mShift: "Shift", mCtrl: "Ctrl", mAlt: "Alt",
     secMode: "Hanging", clipMode: "What you copy", modeAuto: "Hangs automatically", modeHand: "By hand", clipModeSub: "Automatically: every copy hangs on the line. By hand: copies don't hang by themselves and ClipLine doesn't read the clipboard; when you want to keep one, click + above the clipboard line, or use the hotkey or “Hang the clipboard” in the tray menu. Files dragged to the top edge, screenshots and watched folders are not affected. The tray menu can switch this too",
     secClean: "Auto cleanup", retention: "Keep clipboard cards", retentionSub: "Cards older than this (days) are taken down; favourites are kept", days: "days", bagDays: "Keep notes in the done bag", forever: "Forever", bagDaysSub: "How many days finished notes stay in the done bag; notes on the line are never cleaned up. Also changeable from the bag itself",
-    secGeneral: "General", language: "Language", langAuto: "Follow system", autostart: "Launch at startup",
+    secGeneral: "General", language: "Language", langAuto: "Follow system", autostart: "Launch at startup", autoDisabled: "Turned off in Task Manager → Startup apps. Turn it on here and save to enable it again", autoMissing: "The entry is missing from Windows' startup apps; security software may have blocked it. Allow ClipLine there, then turn this on and save",
     lineDisplay: "Line appears on", ldCursor: "Follow the mouse", ldPrimary: "Primary display", ldMon: "Display", ldMain: " (primary)", ldMissing: " (not connected)", ldSub: "Follow the mouse: it drops on whichever screen's top edge you use; a chosen display that is unplugged falls back to the primary one. Reminder and update cards appear on that screen too",
     secTheme: "Theme", accent: "Accent", trBlue: "Navy", trRed: "Leica red", trayIcon: "Tray icon", trayIconSub: "Applies on save; the exe icon itself stays terracotta", dataDir: "Data folder", openDataDir: "Open", secData: "Data", dataOld: "Old copy", dataOldSub: "left behind by the move; remove it once the new place works", dataDefault: " (default)", dataMissing: "The data folder in settings, {p}, can't be opened; using the default folder this time", dataChange: "Change…", dataToDefault: "Back to default", dataTrashOld: "Recycle", dataTrashed: "Sent to the recycle bin.", dataMoving: "Moving…", dataRestarting: "Done, restarting…", dataBackup: "Backup & restore", dataBackupSub: "Export settings saves just the settings; Back up all puts settings, cards, notes, pictures and attachments in one zip. Restoring replaces the current cards and notes and restarts", dataExport: "Export settings", dataImport: "Import settings", dataBackupAll: "Back up all…", dataRestore: "Restore…", dataBacking: "Backing up…", dataSaved: "Saved to {p}", dataImported: "Settings imported and saved.", fnSettings: "settings", fnBackup: "backup", aTerra: "Terracotta", aMint: "Mint", aSky: "Sky", aNavy: "Navy", tSoft: "Soft color", tSilver: "Classic silver", tLinen: "Linen & wood", tPorcelain: "Porcelain", tGraphite: "Graphite",
     secSearch: "Search", searchEng: "Search engine for “Search it”", searchEngSub: "The “Search it” button on a QR code result", engBaidu: "Baidu", engBing: "Bing", engGoogle: "Google", engCustom: "Custom", searchUrl: "Custom address", searchUrlSub: "{q} stands for the words to search, e.g. https://duckduckgo.com/?q={q}", searchUrlBad: "Custom search: enter a web address that starts with http:// or https:// and contains {q}", secPriv: "Copies not to record", privSecret: "Skip what password managers copy", privSecretSub: "KeePass, Bitwarden, 1Password and the like mark a copied password as \u201cdon't record\u201d; with this on, ClipLine honours it", privApps: "Don't record these apps", privAppsPh: "KeePass\nMy Bank\nchrome.exe", privAppsSub: "One app per line: the process name (Task Manager \u2192 Details) or the name in the Start menu. Copies from these apps are not hung on the line", privPick: "Add from open windows…", privPickNone: "(no other windows found)",
@@ -193,7 +193,7 @@ function pageGeneral(body) {
   [["auto", t("langAuto")], ["zh", "中文"], ["en", "English"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; if (draft.lang === v) o.selected = true; langSel.appendChild(o); });
   langSel.onchange = () => { draft.lang = langSel.value; LANG = pickLang(draft); render(); };
   s.appendChild(row(t("language"), langSel));
-  s.appendChild(row(t("autostart"), switchEl(draft.autostart, (v) => draft.autostart = v)));
+  s.appendChild(autoRow());
   const ldSel = document.createElement("select"); ldSel.className = "set-select";
   const ldOpts = [["cursor", t("ldCursor")], ["primary", t("ldPrimary")]];
   monitors.forEach((m) => {
@@ -218,6 +218,30 @@ function pageGeneral(body) {
   body.appendChild(s);
   body.appendChild(sectionData());
 }
+
+/* Launch at startup shows what Windows will do (src-tauri/src/autostart.rs),
+   which can differ from the saved wish: turned off in Task Manager, deleted
+   by an uninstall or by security software. Saved by its own command, and only
+   when the switch was touched, so saving other settings changes nothing. */
+let autoPick = null; // the switch as touched here, null = leave it alone
+let syncAuto = () => {};
+function autoRow() {
+  let real = !!draft.autostart, wanted = real;
+  const sw = switchEl(autoPick === null ? real : autoPick, (v) => { autoPick = v === real && v === wanted ? null : v; setErr(""); });
+  const r = row(t("autostart"), sw, " ");
+  const sub = r.querySelector(".sub"); sub.style.display = "none";
+  syncAuto = () => invoke("get_autostart").then((st) => {
+    if (!r.isConnected) return;
+    real = st.state === "on"; wanted = !!st.wanted;
+    if (autoPick === null) sw.classList.toggle("on", real);
+    sub.textContent = !wanted || real ? "" : t(st.state === "disabled" ? "autoDisabled" : "autoMissing");
+    sub.style.display = sub.textContent ? "" : "none";
+  }).catch(() => {});
+  setTimeout(() => syncAuto(), 0); // once the row is in the page
+  return r;
+}
+// Back from Task Manager: look again.
+window.addEventListener("focus", () => { if (page === "general") syncAuto(); });
 
 /* Data location, moving it, backups (src-tauri/src/datadir.rs). Moving and
    restoring ask in a native box, then restart the app. */
@@ -258,7 +282,7 @@ function sectionData() {
     btn(t("dataExport"), () => invoke("export_settings", { name: `ClipLine-${t("fnSettings")}-${stamp(false)}.json` }).then((p) => p && say(t("dataSaved").replace("{p}", p))).catch(fail)),
     btn(t("dataImport"), () => invoke("import_settings").then((js) => {
       if (!js) return;
-      draft = Object.assign(draft, JSON.parse(js)); LANG = pickLang(draft);
+      draft = Object.assign(draft, JSON.parse(js)); LANG = pickLang(draft); autoPick = null;
       document.documentElement.dataset.accent = draft.accent || "terra";
       render(); const n = document.querySelector(".data-note"); if (n) n.textContent = t("dataImported");
     }).catch(fail)),
@@ -699,9 +723,20 @@ function saveSettings() {
     const u = (draft.search_url || "").trim();
     if (!/^https?:\/\/\S+$/i.test(u) || !u.includes("{q}")) { if (page !== "clip") goPage("clip"); setErr(t("searchUrlBad")); return; }
   }
+  setErr("");
+  $("saveBtn").disabled = true; // security software may hold the startup entry until it is answered
   invoke("update_settings", { data: JSON.stringify(draft) })
-    .then((res) => { if (res) cfg = JSON.parse(res); emit("settings:changed"); try { getCurrentWindow().close(); } catch (e) {} })
-    .catch((err) => setErr(String(err)));
+    .then(async (res) => {
+      if (res) cfg = JSON.parse(res);
+      emit("settings:changed");
+      if (autoPick !== null) {
+        try { await invoke("set_autostart", { on: autoPick }); autoPick = null; }
+        catch (err) { if (page !== "general") goPage("general"); else syncAuto(); setErr(String(err)); return; }
+      }
+      try { getCurrentWindow().close(); } catch (e) {}
+    })
+    .catch((err) => setErr(String(err)))
+    .finally(() => { $("saveBtn").disabled = false; });
 }
 function cancelSettings() { emit("theme:preview", cfg.theme || "soft"); emit("accent:preview", cfg.accent || "terra"); try { getCurrentWindow().close(); } catch (e) {} }
 
