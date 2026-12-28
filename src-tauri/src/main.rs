@@ -850,6 +850,45 @@ fn wake(rope: &'static Rope, w: &tauri::WebviewWindow) {
     }
 }
 
+/// Pinned pictures and notes stay on the desktop for days, one WebView each
+/// (about 20 MB measured). One without the focus for a while gets the low
+/// memory target too; what it shows stays on screen. label → (count of
+/// focus changes, low now).
+static PIN_MEM: Lazy<Mutex<HashMap<String, (u64, bool)>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+
+/// Main thread.
+fn pin_focus(app: &AppHandle, label: &str, on: bool) {
+    let Some(w) = app.get_webview_window(label) else { return };
+    let turn = {
+        let mut m = PIN_MEM.lock().unwrap();
+        let e = m.entry(label.to_string()).or_default();
+        e.0 += 1;
+        if on && std::mem::replace(&mut e.1, false) {
+            mem::set_low(&w, false);
+        }
+        e.0
+    };
+    if on {
+        return;
+    }
+    let (app, label) = (app.clone(), label.to_string());
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(mem::AFTER_MS));
+        let app2 = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let mut m = PIN_MEM.lock().unwrap();
+            let Some(e) = m.get_mut(&label) else { return };
+            if e.0 != turn || e.1 {
+                return;
+            }
+            if let Some(w) = app2.get_webview_window(&label) {
+                e.1 = true;
+                mem::set_low(&w, true);
+            }
+        });
+    });
+}
+
 fn catcher_over(w: &tauri::WebviewWindow) {
     #[cfg(target_os = "windows")]
     if let Ok(h) = w.hwnd() {
@@ -3211,6 +3250,10 @@ async fn open_pin(
     let _ = win.show();
     if saved.is_none() {
         let _ = win.set_focus();
+    } else {
+        // Put back at startup, never focused: no event would start the clock.
+        let (app2, l) = (app.clone(), label.clone());
+        let _ = app.run_on_main_thread(move || pin_focus(&app2, &l, false));
     }
     Ok(label)
 }
@@ -4747,6 +4790,15 @@ fn main() {
                 if let Some(rope) = ROPES.iter().find(|r| r.label == w.label()) {
                     api.prevent_close();
                     stow(rope);
+                }
+            }
+            if w.label().starts_with("pin") {
+                match e {
+                    tauri::WindowEvent::Focused(on) => pin_focus(w.app_handle(), w.label(), *on),
+                    tauri::WindowEvent::Destroyed => {
+                        PIN_MEM.lock().unwrap().remove(w.label());
+                    }
+                    _ => {}
                 }
             }
             if let tauri::WindowEvent::Destroyed = e {
