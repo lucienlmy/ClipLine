@@ -6,7 +6,7 @@
 
 <p align="center">
   一根晾衣绳，穿起剪贴板、便签和截图 —— Windows 版<br/>
-  <a href="https://github.com/sjzy137/ClipLine/releases/latest"><b>⬇ 下载最新版</b></a> · 免安装 · 4 MB 左右 · 不上传数据 · 无广告
+  <a href="https://github.com/sjzy137/ClipLine/releases/latest"><b>⬇ 下载最新版</b></a> · 免安装 · 6 MB 左右 · 不上传数据 · 无广告
 </p>
 
 <p align="center">
@@ -119,4 +119,4 @@ ClipLine **永久免费**：源码开放、无广告、无账号、不上传数�
 
 ---
 
-<sub>English: ClipLine is a lightweight Windows clipboard manager and sticky-notes app with a clothesline metaphor — cards hang on a rope that drops from the top edge of the screen. Includes region screenshots with annotation and offline OCR, Markdown notes with to-do lists and reminders, multi-monitor support and built-in updates. Portable single exe (~4 MB), no accounts, nothing uploaded. Interface in Chinese and English; see <a href="CHANGELOG.en.md">CHANGELOG.en.md</a>. Built with Tauri (Rust + WebView2).</sub>
+<sub>English: ClipLine is a lightweight Windows clipboard manager and sticky-notes app with a clothesline metaphor — cards hang on a rope that drops from the top edge of the screen. Includes region screenshots with annotation and offline OCR, Markdown notes with to-do lists and reminders, multi-monitor support and built-in updates. Portable single exe (~6 MB), no accounts, nothing uploaded. Interface in Chinese and English; see <a href="CHANGELOG.en.md">CHANGELOG.en.md</a>. Built with Tauri (Rust + WebView2).</sub>
