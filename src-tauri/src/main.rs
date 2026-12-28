@@ -563,6 +563,15 @@ fn place_window(w: &tauri::WebviewWindow, x: i32, y: i32, pw: u32, ph: u32) {
     let _ = w.set_position(PhysicalPosition::new(x, y));
 }
 
+/// Bring a window that is already open back in front of the user. `show` and
+/// `set_focus` alone leave a minimized one minimized (Win+D, Win+M), so asking
+/// for Settings again seemed to do nothing.
+fn bring_up(w: &tauri::WebviewWindow) {
+    let _ = w.unminimize();
+    let _ = w.show();
+    let _ = w.set_focus();
+}
+
 /// Where a reminder / update card goes: the line's monitor while it is down,
 /// otherwise the monitor the line would drop on now.
 fn card_monitor() -> Option<display::Mon> {
@@ -2690,9 +2699,7 @@ async fn open_collage(app: AppHandle, paths: Option<Vec<String>>) -> Result<(), 
         if !paths.is_empty() {
             let _ = app.emit("collage:add", paths);
         }
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
+        bring_up(&w);
         return Ok(());
     }
     *COLLAGE_INIT.lock().unwrap() = paths;
@@ -2823,9 +2830,7 @@ async fn ocr_to_line(app: AppHandle, path: String) -> Result<(), String> {
     *OCR_VIEW.lock().unwrap() = Some(OcrView { id, path, job: Some(job) });
     if let Some(w) = app.get_webview_window("ocr") {
         let _ = app.emit_to("ocr", "ocr:data", ());
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
+        bring_up(&w);
         return Ok(());
     }
     let en = tray_is_en(&SETTINGS.lock().unwrap().clone());
@@ -3238,8 +3243,7 @@ async fn open_pin(
         .filter(|l| l.starts_with("pin") && l.len() < 40)
         .unwrap_or_else(|| format!("pin{}", now_ms()));
     if let Some(w) = app.get_webview_window(&label) {
-        let _ = w.show();
-        let _ = w.set_focus();
+        bring_up(&w);
         return Ok(label);
     }
     let kind = spec.get("kind").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -3341,8 +3345,7 @@ fn pin_open_note(app: AppHandle, id: String) {
 /// synchronous command handler: on Windows that deadlocks the main thread.
 fn create_settings_window(app: &AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("settings") {
-        let _ = w.show();
-        let _ = w.set_focus();
+        bring_up(&w);
         return Ok(());
     }
     tauri::WebviewWindowBuilder::new(
@@ -3560,8 +3563,7 @@ fn open_release_page(app: AppHandle) -> Result<(), String> {
 /// Show the update card (bottom-right). `check`: also run a check now.
 async fn show_update_window(app: &AppHandle, check: bool) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("update") {
-        let _ = w.show();
-        let _ = w.set_focus();
+        bring_up(&w);
     } else {
         let (lw, lh) = (380.0_f64, 330.0_f64);
         let win = tauri::WebviewWindowBuilder::new(app, "update", tauri::WebviewUrl::App("update.html".into()))

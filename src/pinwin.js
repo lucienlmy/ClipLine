@@ -16,6 +16,8 @@ const PW = (() => {
     if (!w) return;
     try {
       const p = await w.outerPosition(), s = await w.innerSize();
+      // Minimized (Win+D) it sits at -32000 with no size: keep the last place.
+      if (await w.isMinimized()) return;
       await T.event.emit("pin:geom", { label, x: p.x, y: p.y, w: s.width, h: s.height, top });
     } catch (e) {}
   }

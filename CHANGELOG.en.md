@@ -2,6 +2,12 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.26.2 · 2026-12-28
+
+### 🐞 Fixed
+- **After `Win+D`, "Settings" in the tray menu seemed to do nothing**: the open Settings window had been minimized to the taskbar, and asking for it again left it there. It now comes back in front, maximized if it was before. The same goes for opening Settings from the update history.
+- A desktop pin that gets minimized no longer saves a wrong position, so it returns to its place after a restart.
+
 ## v1.26.1 · 2026-12-28
 
 ### 🔍 Text previews float too

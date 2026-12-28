@@ -107,6 +107,11 @@
 
 v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两处改进，加上用户报的日期叠滚动抽搐（2026-12-28）。实机试出来的问题优先。
 
+v1.26.2 修了用户报的 `Win+D` 之后设置打不开（2026-12-28）。
+
+### 待仓库主人定：便签在浮窗里编辑
+2026-12-28 他提出：点「编辑」弹出的窗口也要能像放大镜浮窗那样拖动。现状：编辑器是绳子窗口里的一层（`#editor`），绳子窗口置顶、横贯全屏并拉长到任务栏，所以挪不动，还挡着下面的程序；桌面上的便签双击也是回到绳子上编辑。建议：`pinnote.html` 加编辑状态，点「编辑」和双击浮窗都在浮窗里改；编辑器的纯文字部分（`edReplace`、`edLines`、`runTool`、回车续列表、打勾）从 `app.js` 抽成共用文件；存盘仍只由主窗口做。不建议只让 `#editor` 在绳子窗口里能拖：绳子还得一直放着，下面的程序还是点不到。
+
 ### 还可以做
 - `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
 
@@ -138,6 +143,7 @@ v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两
 13. `pinnote.html` 拖动窗口用 `startDragging()`，**不用 `data-tauri-drag-region`**：后者双击会最大化窗口，而双击便签浮窗是「打开编辑器」。
 14. `update_settings` 不接收前端传来的 `skipped_version` / `seen_version`（防止早开的设置窗口拿旧值覆盖）；设置里「恢复提醒」要走单独的 `clear_skipped_update`。
 15. **浮层打开时滚轮不能翻绳子的页**：`window` 的 wheel 处理用 `sheetOpen()` 判断，新加浮层记得放进 `sheetOpen()`。v1.26.1 之前漏了 `#stackPop`：每滚一格都 `render()`，`refreshGroup` 清空重建展开的列表，浏览器的滚动锚定再把位置往回拉（越往下拉得越多）。重建可滚动的列表时自己记住并放回 `scrollTop`，并给它 `overflow-anchor: none`；内容没变就别重建（`groupSig`）。
+16. **把已经开着的窗口调出来一律用 `bring_up`**（v1.26.2）：`show` + `set_focus` 不会还原最小化的窗口（`Win+D`、`Win+M`），焦点给了它，人却看不见。要先 `unminimize`。最小化时窗口在 (-32000, -32000)，按窗口位置存盘的地方要先看 `isMinimized`（`pinwin.js` 的 `geom`）。
 
 ## 在 Linux 上检查 Windows 代码
 ```bash
@@ -151,6 +157,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 要在页面里触发动作，给临时分支的 `app.js` 末尾加几句 `setTimeout`（页面加载要十几秒，等目标窗口出现再动手，别按固定时间）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 开远程调试端口在这里连不上。`data.json` / `settings.json` 可以事先写好，窗口位置用 `EnumWindows` 读，拖动用 `mouse_event`。
 2026-12-28 浮窗实测（v1.26.1，100% 缩放）：v1.26.0 沿透明部分外沿有一圈系统边框，v1.26.1 没有了；文字浮窗按顶部能拖、右边缘能拉宽、文字能划选（窗口不动）、再点放大镜不多开、`Esc` 关闭。
 2026-12-28 截图实测：v1.25.0 按键后 1.0～1.8 秒出画面，中间约 60 ms 全黑；v1.26.0 定格 29～81 ms，没有黑帧，约 0.6 秒（首次 2.4 秒）后交接给截图界面。
+2026-12-28 `Win+D` 实测（v1.26.2，`keybd_event` 发 Win+D）：设置窗口会被最小化，v1.26.1 再开仍是缩着的，v1.26.2 还原到原位（最大化的恢复最大化）；置顶的更新卡片、桌面浮窗不受 `Win+D` 影响；没固定的绳子在 `Win+D` 之后碰顶边照常放下。要触发页面动作，可以在临时分支里让 `clip:add` 认特定文字（如 `T:settings`），PowerShell 用 `Set-Clipboard` 发，比固定时间的 `setTimeout` 可靠。
 
 ## 发布
 - 改 `src-tauri/tauri.conf.json` 和 `Cargo.toml` 的版本号（`Cargo.lock` 里 clipline 的版本跟着变），重写 `RELEASE_NOTES.md`（写法见下一条），并在 `CHANGELOG.md` 和 `CHANGELOG.en.md` 最上面各加一节 `## vX.Y.Z · 日期`——「已更新」卡片按版本号找这一节，找不到就显示「没有写更新说明」。
