@@ -31,7 +31,10 @@ mod imp {
         SM_YVIRTUALSCREEN,
     };
 
-    pub fn capture_virtual_screen() -> Result<Capture, String> {
+    /// `raw` gets the picture as soon as it exists — BGRA pixels, its place
+    /// `[x, y, w, h]` on the virtual desktop, the windows — so that it can go
+    /// back on screen before anything slower happens (freeze.rs).
+    pub fn capture_virtual_screen(raw: impl FnOnce(&[u8], [i32; 4], &[[i32; 4]])) -> Result<Capture, String> {
         unsafe {
             let x = GetSystemMetrics(SM_XVIRTUALSCREEN);
             let y = GetSystemMetrics(SM_YVIRTUALSCREEN);
@@ -76,6 +79,7 @@ mod imp {
             if !ok || lines == 0 {
                 return Err("截屏失败".into());
             }
+            raw(&buf, [x, y, w, h], &wins);
             // BGRA -> RGBA, opaque
             for px in buf.chunks_exact_mut(4) {
                 px.swap(0, 2);
@@ -243,7 +247,7 @@ mod imp {
 #[cfg(not(target_os = "windows"))]
 mod imp {
     use super::Capture;
-    pub fn capture_virtual_screen() -> Result<Capture, String> {
+    pub fn capture_virtual_screen(_raw: impl FnOnce(&[u8], [i32; 4], &[[i32; 4]])) -> Result<Capture, String> {
         Err("截图仅支持 Windows".into())
     }
     pub fn ocr_file(_path: &str) -> Result<String, String> {

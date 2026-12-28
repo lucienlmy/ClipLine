@@ -5,6 +5,7 @@ mod datadir;
 mod display;
 mod edge;
 mod flash;
+mod freeze;
 mod mem;
 mod native;
 mod ocrtext;
@@ -816,6 +817,7 @@ fn emit_files(rope: &Rope, kind: &str, paths: Vec<String>) {
 /// (mem.rs). Main thread.
 fn put_away(rope: &'static Rope, w: &tauri::WebviewWindow) {
     let _ = w.hide();
+    freeze::cloak(rope.hwnd(), false); // see `hide_for_shot`
     if rope.low.load(Ordering::Relaxed) || rope.resting.swap(true, Ordering::Relaxed) {
         return;
     }
@@ -842,6 +844,7 @@ fn put_away(rope: &'static Rope, w: &tauri::WebviewWindow) {
 
 /// Back to normal before the rope shows. Main thread.
 fn wake(rope: &'static Rope, w: &tauri::WebviewWindow) {
+    freeze::cloak(rope.hwnd(), false); // see `hide_for_shot`
     if rope.low.swap(false, Ordering::Relaxed) {
         mem::set_low(w, false);
     }
@@ -909,14 +912,23 @@ fn stow(rope: &'static Rope) {
 
 /// Out of the picture for a screenshot. A pinned line comes back to the same
 /// place by itself once the capture is over (see the cursor thread).
-fn hide_for_shot(rope: &'static Rope) {
+///
+/// Returns whether it was on screen. It is taken off at once (cloaked) and
+/// rolls up unseen; waiting for the animation cost a quarter of a second
+/// before every capture. `put_away` / `wake` undo the cloak.
+fn hide_for_shot(rope: &'static Rope) -> bool {
+    let seen = freeze::visible(rope.hwnd());
     {
         let mut st = rope.st.lock().unwrap();
         if st.rest() {
             st.z = zorder::z_above(rope.hwnd());
         }
     }
+    if seen {
+        freeze::cloak(rope.hwnd(), true);
+    }
     rollup_hard(rope, true);
+    seen
 }
 
 /// The monitor the pinned line belongs on. The main one falls back to the
@@ -2188,6 +2200,37 @@ static SHOOTING: AtomicBool = AtomicBool::new(false);
 /// stalled the whole desktop, pointer included.
 static SHOT_MONS: Lazy<Mutex<HashMap<String, [i32; 4]>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
+/// Each overlay's background, being encoded since the capture was made (the
+/// overlay takes longer to start than that): label → JPEG data URL.
+type ShotJpeg = tauri::async_runtime::JoinHandle<Result<String, String>>;
+static SHOT_JPEG: Lazy<Mutex<HashMap<String, ShotJpeg>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+
+/// Overlay windows that have loaded, and those that have painted what the
+/// frozen picture showed (freeze.rs).
+static SHOT_LOADED: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::new()));
+static SHOT_PAINTED: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::new()));
+/// What the user did on the frozen picture; taken once for all overlays.
+static SHOT_EARLY: Lazy<Mutex<Option<freeze::Handover>>> = Lazy::new(|| Mutex::new(None));
+
+/// The overlay windows' handles, and whether they are still being created.
+static SHOT_HWNDS: Lazy<Mutex<Vec<isize>>> = Lazy::new(|| Mutex::new(Vec::new()));
+static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
+
+/// Esc or a right click on the frozen picture. Whatever the overlays show by
+/// now must not flash up when the picture goes.
+fn shot_cancelled_early() {
+    for h in SHOT_HWNDS.lock().unwrap().iter() {
+        freeze::cloak(*h, true);
+    }
+    freeze::hide();
+    // While windows are still being created `start_shot_after` closes them.
+    if !SHOT_BUILDING.load(Ordering::SeqCst) {
+        if let Some(app) = APP.get() {
+            close_shot(app);
+        }
+    }
+}
+
 fn is_shot_label(l: &str) -> bool {
     l.starts_with("shot-")
 }
@@ -2201,6 +2244,12 @@ fn close_shot(app: &AppHandle) {
     *shot_lock() = None;
     SHOOTING.store(false, Ordering::Relaxed);
     SHOT_MONS.lock().unwrap().clear();
+    SHOT_JPEG.lock().unwrap().clear();
+    SHOT_LOADED.lock().unwrap().clear();
+    SHOT_PAINTED.lock().unwrap().clear();
+    SHOT_HWNDS.lock().unwrap().clear();
+    *SHOT_EARLY.lock().unwrap() = None;
+    freeze::hide();
     for w in shot_windows(app) {
         let _ = w.close();
     }
@@ -2213,18 +2262,51 @@ fn shot_region(label: &str) -> Option<[i32; 4]> {
 /// Hide the line, freeze the desktop, open the selection overlays.
 #[tauri::command]
 async fn start_shot(app: AppHandle) -> Result<(), String> {
+    start_shot_after(app, false).await
+}
+
+/// `menu`: from the tray, whose menu fades out for a moment. Otherwise the
+/// capture is made right away.
+async fn start_shot_after(app: AppHandle, menu: bool) -> Result<(), String> {
     if let Some(w) = shot_windows(&app).into_iter().next() {
         let _ = w.set_focus();
         return Ok(());
     }
-    SHOOTING.store(true, Ordering::Relaxed);
-    ROPES.iter().for_each(hide_for_shot);
-    // let the line and any menu finish disappearing
-    tokio_sleep(280).await;
-    let cap = match tauri::async_runtime::spawn_blocking(shot::capture_virtual_screen).await {
+    if SHOOTING.swap(true, Ordering::Relaxed) {
+        return Ok(()); // the hotkey again, before the overlay is there
+    }
+    SHOT_BUILDING.store(true, Ordering::SeqCst);
+    let r = open_shot(&app, menu).await;
+    SHOT_BUILDING.store(false, Ordering::SeqCst);
+    if r.is_err() || freeze::cancelled() {
+        close_shot(&app);
+    }
+    r
+}
+
+async fn open_shot(app: &AppHandle, menu: bool) -> Result<(), String> {
+    let t0 = std::time::Instant::now();
+    let seen = ROPES.iter().fold(false, |any, r| hide_for_shot(r) | any);
+    if menu {
+        tokio_sleep(280).await;
+    }
+    let rgb = accent_rgb(&SETTINGS.lock().unwrap().accent);
+    let scale = native::cursor_pos().and_then(|(x, y)| display::at(x, y)).map_or(1.0, |m| m.scale);
+    let cap = tauri::async_runtime::spawn_blocking(move || {
+        if seen {
+            freeze::settle();
+        }
+        shot::capture_virtual_screen(|bgra, at, wins| {
+            let mons = display::list().iter().map(|m| [m.x, m.y, m.w, m.h]).collect();
+            let up = freeze::show(bgra, at, mons, wins.to_vec(), rgb, (2.0 * scale).round() as i32, shot_cancelled_early);
+            winx::dlog(&format!("shot: frozen={up} after {} ms", t0.elapsed().as_millis()));
+        })
+    })
+    .await;
+    let cap = match cap {
         Ok(Ok(c)) => c,
-        Ok(Err(e)) => { SHOOTING.store(false, Ordering::Relaxed); return Err(e); }
-        Err(e) => { SHOOTING.store(false, Ordering::Relaxed); return Err(e.to_string()); }
+        Ok(Err(e)) => return Err(e),
+        Err(e) => return Err(e.to_string()),
     };
     let (cx, cy, cw, ch) = (cap.x, cap.y, cap.img.width() as i32, cap.img.height() as i32);
     *shot_lock() = Some(cap);
@@ -2240,20 +2322,30 @@ async fn start_shot(app: AppHandle) -> Result<(), String> {
     if regions.is_empty() {
         regions.push((cx, cy, [0, 0, cw, ch]));
     }
+    // All of them before the first window: the pages count each other.
+    for (i, (_, _, r)) in regions.iter().enumerate() {
+        let (label, r) = (format!("shot-{i}"), *r);
+        SHOT_MONS.lock().unwrap().insert(label.clone(), r);
+        SHOT_JPEG.lock().unwrap().insert(label, tauri::async_runtime::spawn_blocking(move || shot_jpeg(r)));
+    }
     let cursor = native::cursor_pos();
     let mut focus: Option<tauri::WebviewWindow> = None;
     for (i, (sx, sy, r)) in regions.iter().enumerate() {
+        if freeze::cancelled() {
+            return Ok(());
+        }
         let label = format!("shot-{i}");
-        SHOT_MONS.lock().unwrap().insert(label.clone(), *r);
-        let mut builder = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("shot.html".into()));
+        let mut builder = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("shot.html".into()));
         // Software rendering for the overlay only: GPU-composited, the
         // full-screen overlay froze the whole desktop (pointer included) on
         // some machines once a frame was drawn. Other browser arguments need
         // their own WebView2 data folder; keep wry's default flags too.
+        // (No occlusion check: the overlay has to paint while the frozen
+        // picture still covers it.)
         if let Ok(dir) = app.path().app_local_data_dir() {
             builder = builder
                 .data_directory(dir.join("EBWebView-shot"))
-                .additional_browser_args("--disable-gpu --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection");
+                .additional_browser_args("--disable-gpu --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion");
         }
         let win = match builder
             .title("ClipLine 截图")
@@ -2266,8 +2358,15 @@ async fn start_shot(app: AppHandle) -> Result<(), String> {
             .build()
         {
             Ok(w) => w,
-            Err(e) => { close_shot(&app); return Err(e.to_string()); }
+            Err(e) => return Err(e.to_string()),
         };
+        // Showing and focusing a window puts it in front of the frozen
+        // picture; it is still empty (black) then, so nobody may see that.
+        #[cfg(target_os = "windows")]
+        if let Ok(h) = win.hwnd() {
+            freeze::cloak(h.0 as isize, true);
+            SHOT_HWNDS.lock().unwrap().push(h.0 as isize);
+        }
         place_window(&win, *sx, *sy, r[2] as u32, r[3] as u32);
         let _ = win.show();
         let under = cursor.map_or(i == 0, |(px, py)| px >= *sx && px < sx + r[2] && py >= *sy && py < sy + r[3]);
@@ -2278,7 +2377,69 @@ async fn start_shot(app: AppHandle) -> Result<(), String> {
     if let Some(w) = focus {
         let _ = w.set_focus();
     }
+    // After all of the above (same queue): the picture back in front, and
+    // the overlays really on screen behind it, where they go on loading.
+    let _ = app.run_on_main_thread(move || {
+        freeze::raise();
+        // (under the lock: a cancel right now cloaks them after this)
+        let wins = SHOT_HWNDS.lock().unwrap();
+        if !freeze::cancelled() {
+            for h in wins.iter() {
+                freeze::cloak(*h, false);
+            }
+        }
+        drop(wins);
+        winx::dlog(&format!("shot: overlay windows up after {} ms", t0.elapsed().as_millis()));
+    });
     Ok(())
+}
+
+/// An overlay page has its picture: what did the user do on the frozen one
+/// in the meantime? Waits for the other monitors' pages (so that all of them
+/// take over together) and for a drag that is still going on.
+/// Returns the pointer and the selection in this overlay's pixels.
+#[tauri::command]
+async fn shot_handover(window: tauri::WebviewWindow) -> serde_json::Value {
+    let app = window.app_handle().clone();
+    SHOT_LOADED.lock().unwrap().insert(window.label().to_string());
+    let t0 = std::time::Instant::now();
+    let h = loop {
+        if !SHOOTING.load(Ordering::Relaxed) {
+            return serde_json::Value::Null;
+        }
+        let all = SHOT_LOADED.lock().unwrap().len() >= SHOT_MONS.lock().unwrap().len();
+        if all || t0.elapsed().as_millis() > 2500 {
+            let mut early = SHOT_EARLY.lock().unwrap();
+            if early.is_none() {
+                *early = freeze::take();
+            }
+            if let Some(h) = *early {
+                break h;
+            }
+        }
+        tokio_sleep(8).await;
+    };
+    if h.cancelled {
+        close_shot(&app);
+        return serde_json::Value::Null;
+    }
+    let Some([rx, ry, rw, rh]) = shot_region(window.label()) else { return serde_json::Value::Null };
+    let here = |x: i32, y: i32| x >= rx && y >= ry && x < rx + rw && y < ry + rh;
+    let cur = here(h.cur.0, h.cur.1).then(|| [h.cur.0 - rx, h.cur.1 - ry]);
+    let sel = h.sel.filter(|s| here(s[0], s[1])).map(|s| [s[0] - rx, s[1] - ry, s[2], s[3]]);
+    serde_json::json!({ "cur": cur, "sel": sel, "other": h.sel.is_some() && sel.is_none() })
+}
+
+/// This overlay shows the same as the frozen picture now; with the last one
+/// the picture goes away.
+#[tauri::command]
+async fn shot_painted(window: tauri::WebviewWindow) {
+    SHOT_PAINTED.lock().unwrap().insert(window.label().to_string());
+    if SHOT_PAINTED.lock().unwrap().len() >= SHOT_MONS.lock().unwrap().len() {
+        let _ = tauri::async_runtime::spawn_blocking(freeze::settle).await;
+        freeze::hide();
+        winx::dlog("shot: handed over");
+    }
 }
 
 async fn tokio_sleep(ms: u64) {
@@ -2301,25 +2462,27 @@ async fn shot_focus(window: tauri::WebviewWindow) {
 #[tauri::command]
 async fn get_shot_image(window: tauri::WebviewWindow) -> Result<String, String> {
     let r = shot_region(window.label()).ok_or("没有截图")?;
-    tauri::async_runtime::spawn_blocking(move || {
-        use base64::Engine;
-        // copy the pixels and let go of the lock before the slow encode
-        let img = shot_lock()
-            .as_ref()
-            .map(|c| image::imageops::crop_imm(&c.img, r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32).to_image())
-            .ok_or("没有截图")?;
-        let rgb = image::DynamicImage::ImageRgba8(img).to_rgb8();
-        let mut buf = Vec::new();
-        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 88)
-            .encode_image(&rgb)
-            .map_err(|e| e.to_string())?;
-        Ok::<String, String>(format!(
-            "data:image/jpeg;base64,{}",
-            base64::engine::general_purpose::STANDARD.encode(&buf)
-        ))
-    })
-    .await
+    let ready = SHOT_JPEG.lock().unwrap().remove(window.label());
+    match ready {
+        Some(j) => j.await,
+        None => tauri::async_runtime::spawn_blocking(move || shot_jpeg(r)).await,
+    }
     .map_err(|e| e.to_string())?
+}
+
+fn shot_jpeg(r: [i32; 4]) -> Result<String, String> {
+    use base64::Engine;
+    // copy the pixels and let go of the lock before the slow encode
+    let img = shot_lock()
+        .as_ref()
+        .map(|c| image::imageops::crop_imm(&c.img, r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32).to_image())
+        .ok_or("没有截图")?;
+    let rgb = image::DynamicImage::ImageRgba8(img).to_rgb8();
+    let mut buf = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 88)
+        .encode_image(&rgb)
+        .map_err(|e| e.to_string())?;
+    Ok(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(&buf)))
 }
 
 /// Where to snap in this overlay, in pixels of its own background image:
@@ -2840,9 +3003,9 @@ async fn shot_desktop(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
     SHOOTING.store(true, Ordering::Relaxed); // the line stays up meanwhile
-    ROPES.iter().for_each(hide_for_shot);
-    tokio_sleep(280).await; // the line and the tray menu out of the picture
-    let cap = tauri::async_runtime::spawn_blocking(shot::capture_virtual_screen).await;
+    ROPES.iter().for_each(|r| { hide_for_shot(r); });
+    tokio_sleep(280).await; // the tray menu out of the picture
+    let cap = tauri::async_runtime::spawn_blocking(|| shot::capture_virtual_screen(|_, _, _| {})).await;
     SHOOTING.store(false, Ordering::Relaxed);
     let cap = cap.map_err(|e| e.to_string())??;
     let item = tauri::async_runtime::spawn_blocking(move || native::save_rgba_card(cap.img))
@@ -4133,7 +4296,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "shot" => {
                 let a = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    let _ = start_shot(a).await;
+                    let _ = start_shot_after(a, true).await;
                 });
             }
             "shotdesk" => {
@@ -4666,6 +4829,8 @@ fn main() {
             attach_gc,
             start_shot,
             get_shot_image,
+            shot_handover,
+            shot_painted,
             get_shot_region,
             shot_focus,
             get_shot_windows,

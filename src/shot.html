@@ -119,10 +119,38 @@
 
   invoke("get_shot_region").then((r) => { if (r) region = r; }).catch(() => {});
   invoke("get_shot_image").then((src) => {
-    bg.onload = () => { natW = bg.naturalWidth; natH = bg.naturalHeight; updateHover(); };
+    bg.onload = async () => {
+      natW = bg.naturalWidth; natH = bg.naturalHeight;
+      await Promise.race([Promise.all([bg.decode().catch(() => {}), snaps]), sleep(1500)]);
+      takeOver();
+    };
+    bg.onerror = () => failed("image");
     bg.src = src;
-  }).catch((e) => { hint.textContent = t("fail") + e; setTimeout(cancel, 1500); });
-  invoke("get_shot_windows").then((w) => { wins = w || []; updateHover(); }).catch(() => {});
+  }).catch(failed);
+  const snaps = invoke("get_shot_windows").then((w) => { wins = w || []; updateHover(); }).catch(() => {});
+
+  /* Until now a native window has covered this one with the same picture
+     (freeze.rs), and the user may already have selected something there.
+     Go on from that, paint it, and only then let the picture go. */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const painted = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(150)]);
+  async function takeOver() {
+    log("loaded");
+    const h = await invoke("shot_handover").catch(() => null);
+    if (!h) return;   // cancelled
+    if (h.cur) mouse = { x: h.cur[0] / sx(), y: h.cur[1] / sy() };
+    if (h.other) others = true;
+    if (h.sel) setSelection(fromImg(h.sel), true);
+    else hint.style.display = others ? "none" : "block";
+    if (h.cur) updateHover(); else drawHover();
+    await painted();
+    invoke("shot_painted").catch(() => {});
+  }
+  function failed(e) {
+    hint.textContent = t("fail") + e;
+    painted().then(() => invoke("shot_painted")).catch(() => {});
+    setTimeout(cancel, 1500);
+  }
 
   const sx = () => (natW || window.innerWidth) / window.innerWidth;
   const sy = () => (natH || window.innerHeight) / window.innerHeight;
