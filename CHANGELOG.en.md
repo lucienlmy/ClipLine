@@ -2,6 +2,18 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.26.1 · 2026-12-28
+
+### 🔍 Text previews float too
+- The magnifier on a text, link or colour card now opens a **floating window**, as it does for pictures: move it, resize it, keep it on top, close it with `Esc`. It used to be a layer under the line that couldn't be moved.
+- The window is sized to fit the text. The text can be selected and copied; drag by the strip at the top or the space around the text.
+- Clicking the magnifier again brings up the window that is already open instead of opening another. Pictures work the same way.
+- As with picture previews, a window you leave open comes back after a restart.
+
+### 📌 Tidier desktop pins
+- The system border around pinned windows is gone. It ran above the pin and framed the transparent part too; now the frame sits below the pin's head.
+- The transparent strip above the frame is smaller, and the shadow is no longer cut off in a square.
+
 ## v1.26.0 · 2026-12-28
 
 ### 🔎 A window for recognised text

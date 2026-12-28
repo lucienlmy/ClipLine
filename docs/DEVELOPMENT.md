@@ -35,7 +35,7 @@
 - **拖文件接住的来源**（v1.20.0）：光标线程里「拖到顶边接住」只认从文件管理器开始的拖动（防止拖窗口标题栏去最大化时误放绳）：`winx::point_is_file_source_xy` = 资源管理器 / 桌面，或起点窗口的进程名在设置 `drag_apps` 里（每行一个，`.exe` 可省，不分大小写；默认 `DEFAULT_DRAG_APPS`，settings.js 里有同一份）。诊断日志会写起点的进程名（`app=`），用户说某个文件管理器不灵时让他看日志就知道该加什么名字。拖入目标 `read_hdrop` 没有 `CF_HDROP` 时再试 `Shell IDList Array`（`read_idlist`：CIDA 里父文件夹 + 各项相对 ID 列表，`ILCombine` 后 `SHGetPathFromIDListEx`）。松手兜底问「选中项」仍只对资源管理器有效。
 - **接收窗**（v1.20.1，`winx.rs` 的 catcher 一节）：接住拖动期间（`drop_line_ex` 的 `focus = false`，以及 200 / 700 ms 两次补登记时 `CATCHING` 还在），`catcher_show(line hwnd)` 在绳子窗口的矩形上盖一个原生分层窗口（`WS_EX_LAYERED | TOPMOST | TOOLWINDOW | NOACTIVATE`，alpha 1——不能用 0 或 `WS_EX_TRANSPARENT`，否则拖动会穿过去），自己的线程 + `OleInitialize` + 消息循环，创建时 `RegisterDragDrop` 一次同一个 `FileDrop`（`tag` = `catcher`）。原因：绳子是 WebView，WebView2 子窗口会注册自己的拖放目标，经常抢走拖动，文件在 WebView2 里被吞掉（`app.js` 没听 Tauri 的拖放事件）——资源管理器靠选中项兜底掩盖了，RustyFiles（GPUI 窗口）没法兜底。`catcher_hide`：收到 drop（`set_drop_callback` 里）、松手 150 ms 后、`rollup_ex`。`reset_entered` 在放绳时只清**上一次**拖动的 enter（`ENTER_AT < DOWN_AT`），这次拖动在绳子落下前一瞬到的 enter 保留。`DragEnter` 收不到文件时日志写出对方提供的格式（`formats_of`）；回应的效果 `pick_effect` 只给复制（不允许复制时给链接），从不给移动。
 - 默认名单的升级（v1.20.1）：设置 `drag_apps_seen` 记着已经给过的默认项（小写、去 .exe），旧设置里没有这个字段时按 v1.20.0 的默认算（`drag_apps_v120`）。`load_settings` 里 `drag_apps_fill` 把没给过的默认项加到 `drag_apps` 末尾并立即保存；用户删掉的不会再加。`update_settings` 不接收它。以后往 `DEFAULT_DRAG_APPS` 加程序（两处：main.rs 和 settings.js），老用户升级就会自动补上。
-- **钉到桌面**（`main.rs` 的 `open_pin`、`src/pinwin.js`、`pin.html` / `pinnote.html`、`app.js` 的「desktop pins」一节）：每个钉住的窗口标签 `pin<毫秒>`，内容由 `PIN_SPECS`（标签 → spec）交给页面，`get_pin` 取：`{kind:"image", path, w, h}` 走 `pin.html`，`{kind:"text", text, ref}` / `{kind:"note", ref}` 走 `pinnote.html`；spec 里 Rust 另加 `top`，按存下的位置还原时再加 `restored`（图片窗口据此不按原图尺寸重设大小）。`pin_image`（图片预览、截图「钉在桌面」）也走 `open_pin`。清单存在 `data.json` 的 `state.desk`（`[{id: 标签, spec, x, y, w, h, top}]`，物理像素），由绳子窗口维护；窗口自己用 `pinwin.js` 报告：`pin:hello`（打开，不在清单里就加上——所以 Rust 直接打开的钉图也会被记住）、`pin:geom`（移动 / 改大小 / 切置顶，400 ms 合并）、`pin:bye`（用户关掉，删掉）。**用户关闭一律走 `PW.close()`**；程序退出时窗口直接销毁、不发 `bye`，所以重启能还原。启动时 `restoreDesk` 逐个 `open_pin(label, geom)`，位置已不在任何显示器上就居中，图片文件没了就删掉这条；还原时不抢焦点。文字卡是快照（存 `text`），便签是活的：`save()` 末尾 `syncPins()` 把内容有变的便签发 `pin:data {label, body, bg, ink, lang}`（`deskSent` 记上次发的，避免重复），便签不在了发 `gone`，浮窗自己取下；浮窗打勾复用 `remind:toggle`，双击走 `pin_open_note` → `pin:edit`。同一张便签只钉一份。绳上卡片有 `spec.ref` 指向它时加 `.desk-mark` 小圆点。
+- **钉到桌面**（`main.rs` 的 `open_pin`、`src/pinwin.js`、`pin.html` / `pinnote.html`、`app.js` 的「desktop pins」一节）：每个钉住的窗口标签 `pin<毫秒>`，内容由 `PIN_SPECS`（标签 → spec）交给页面，`get_pin` 取：`{kind:"image", path, w, h}` 走 `pin.html`，`{kind:"text", text, ref}` / `{kind:"note", ref}` 走 `pinnote.html`；spec 里 Rust 另加 `top`，按存下的位置还原时再加 `restored`（图片窗口据此不按原图尺寸重设大小）。`pin_image`（便签附图、截图「钉在桌面」）也走 `open_pin`。放大镜 `openPreview`（v1.26.1）对文字、图片都开这种窗口：spec 带 `ref`，`state.desk` 里已有同一张卡、内容没变的就把那扇调到前面；文字的窗口大小由 `previewSize` 在绳子页面里量好放进 `spec.w/h`（字体、边距和 `pinnote.html` 一致，改一边要改另一边），链接卡的备注放 `spec.note`。窗口一律 `.shadow(false)`：透明窗口开着它，Windows 会沿窗口外沿（包括图钉旁边的透明部分）画边框和阴影；阴影由页面自己画，不能超出 `body` 的留白，否则会被截成方框。留白在 `pin.html`（上 12 左右 6 下 8，`applySize` 和 Rust 里的 +12 / +20 对应）和 `pinnote.html`（上 12 左右 8 下 10）。清单存在 `data.json` 的 `state.desk`（`[{id: 标签, spec, x, y, w, h, top}]`，物理像素），由绳子窗口维护；窗口自己用 `pinwin.js` 报告：`pin:hello`（打开，不在清单里就加上——所以 Rust 直接打开的钉图也会被记住）、`pin:geom`（移动 / 改大小 / 切置顶，400 ms 合并）、`pin:bye`（用户关掉，删掉）。**用户关闭一律走 `PW.close()`**；程序退出时窗口直接销毁、不发 `bye`，所以重启能还原。启动时 `restoreDesk` 逐个 `open_pin(label, geom)`，位置已不在任何显示器上就居中，图片文件没了就删掉这条；还原时不抢焦点。文字卡是快照（存 `text`），便签是活的：`save()` 末尾 `syncPins()` 把内容有变的便签发 `pin:data {label, body, bg, ink, lang}`（`deskSent` 记上次发的，避免重复），便签不在了发 `gone`，浮窗自己取下；浮窗打勾复用 `remind:toggle`，双击走 `pin_open_note` → `pin:edit`。同一张便签只钉一份。绳上卡片有 `spec.ref` 指向它时加 `.desk-mark` 小圆点。
 - **便签附图**（`app.js` 的「note attachments」一节，Rust `attach_save` / `attach_pick` / `attach_gc`）：`note.att = [{path, w, h, thumb}]`，文件在数据目录的 `attachments/`（和剪贴板图片卡分开，清理互不影响），超过 2560 像素的长边缩小，`thumb` 是 160 像素的 PNG data URL。来源：编辑器粘贴图片（剪贴板里同时有文字时按文字粘贴）、底部「附图」选文件、编辑器打开时拖进来的图片（`files:drop` 里先截走）。每张最多 9 张（`ATT_MAX`）。图片不进 Markdown 正文。卡片 `.att-chip`、阅读视图 `.rd-att`，点开走 `pin_image`。不在各删除路径上删文件，而是 `attachGc`（启动 20 秒后、之后每 6 小时）把 `notes` + `done` + 正在编辑的 + 桌面钉图引用到的路径交给 `attach_gc`，删掉其余 10 分钟以前的文件（撤销、编辑中的不会误删）。只有图片没有文字的便签关闭编辑器时也保留。
 - **钉图**（`pin.html`）：拖动改用 `startDragging()`（`data-tauri-drag-region` 双击会最大化，双击现在是缩略模式）。`view = {rot, flipH, flipV, opacity}` 存进 spec：`PW.saveSpec(patch)` 发 `pin:spec`，主窗口并进 `state.desk[].spec`，重启还原。旋转 90 / 270 时 `<img>` 宽高对调再 CSS 转，窗口按转后的宽高算。右键是原生菜单（`window.__TAURI__.menu`，权限 `core:menu:default`），不会被小窗口截掉。复制 / 另存为走 `pin_export`，按转向、翻转处理后再写剪贴板 / 存 PNG、JPEG。
 - 截图：工具条「二维码」`Q` → `finish_shot` 的 `qr` 动作 → `qr_to_line(path, anchor)`（rqrr 离线识别，`decode_qr` 大图没找到时再缩一半试；`anchor` 是选区在桌面上的物理像素矩形，图片卡右键调用时不传，用光标位置）。识别到内容先发 `qr:done {texts}`，`app.js` 的 `onQrDone` 每段挂一张卡（**不复制、不放下绳子**），再 `open_qr_window` 开结果小窗 `qr.html`（标签 `qr`，同时只开一个，已开就发 `qr:data` 让页面重取）。数据放在 `QR_VIEW`，页面 `qr_get` 取；页面排好版量出自然高度后调 `qr_fit(h)`，Rust 按锚点水平居中、优先放下方、放不下放上方、都不行盖在中间，夹在那块屏的工作区里再显示（最高 3/4 屏，内容滚动）。小窗：复制全部 / 打开链接（`linkOf` 只认 http(s) 和 www.，QR 里别的协议不一键打开）/ 用它搜索（设置 `search_engine` = baidu | bing | google | custom，`search_url` 带 `{q}`；`ENGINES` 表在 `qr.html` 里，和 `settings.js` 的 `sectionSearch` 对应，自定义网址的校验在 `saveSettings`，无效时 `qr.html` 退回百度）；多码时每块各有按钮。打开链接 / 搜索后自动关；失去焦点（显示 500 ms 之后）也关，免得置顶窗口盖住刚打开的浏览器。截图界面按 `D` 用整张截图（`finish_shot` 传超大宽高，Rust 会夹回去）；托盘「截取整个桌面」走 `shot_desktop`，不开选区界面。
@@ -105,12 +105,13 @@
 ## 下一轮计划
 2026-12-28 看过 [ShareTo](https://github.com/weidaozhong/ShareTo)（晒图，C# / WPF，Apache-2.0，图标和名称不授权）之后定的，只借鉴思路，图形全部自己画。
 
-v1.25.0、v1.26.0 已按计划做完（2026-12-28）。实机试出来的问题优先。
+v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两处改进（2026-12-28）。实机试出来的问题优先。
 
 ### 还可以做
 - `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
 
 ## 实机要试的（Linux 上测不了）
+- 桌面浮窗（v1.26.1）：125% / 150% 缩放下边框、图钉和阴影；从旧版升级时已经钉着的图片，下沿有没有多出一条底色；拖边缘改大小（没有系统边框后，手柄在窗口最外 4 像素左右）。
 - 内存：v1.24.1 合计 185 MB。v1.25.0 实测（2026-12-28，资源监视工具 Argus）：刚启动 136、放下绳子 145、收起 10 秒后 130、截完图一阵后（绳子放着）151 MB；绳子页面收起后 26.5 → 13.1；截图那组进程关掉后完全退出。当时有一张便签钉在桌面，约 20 MB，v1.26.0 起没有焦点 8 秒后也调低。v1.26.0 实测（2026-12-28，仓库主人口述）：刚启动、截完图后都在 100 MB 以内。
 - 截图（v1.26.0，仓库主人单屏已试，流畅；他手边没有双屏，下面双屏的只能等用户反馈）：两屏缩放不同时，定格画面和截图界面交接的一瞬有没有错位；机械硬盘或刚开机时，加载期间的框选；全屏游戏 / 视频上按快捷键。
 - 取字窗口（v1.26.0）：中文截图、手机照片上词框准不准，竖排文字怎样。
@@ -146,6 +147,8 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 
 ## 在 GitHub 的 Windows 机器上实跑
 窗口先后、闪黑、耗时这些 Linux 上测不了的，可以推一个临时分支，工作流 `on: push: branches: [临时分支]`，`tauri build --no-bundle` 之后用 PowerShell 启动程序、`keybd_event` 按快捷键、`CopyFromScreen` 连续截屏量亮度，同时读 `clipline-debug.log`。机器有真桌面，能截屏、能发按键，带 WebView2 和英文 OCR；没有中文 OCR，只有一块 1024×768 的屏。产物下载不了时，把截图转成 base64 打进日志。用完删掉分支。
+要在页面里触发动作，给临时分支的 `app.js` 末尾加几句 `setTimeout`（页面加载要十几秒，等目标窗口出现再动手，别按固定时间）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 开远程调试端口在这里连不上。`data.json` / `settings.json` 可以事先写好，窗口位置用 `EnumWindows` 读，拖动用 `mouse_event`。
+2026-12-28 浮窗实测（v1.26.1，100% 缩放）：v1.26.0 沿透明部分外沿有一圈系统边框，v1.26.1 没有了；文字浮窗按顶部能拖、右边缘能拉宽、文字能划选（窗口不动）、再点放大镜不多开、`Esc` 关闭。
 2026-12-28 截图实测：v1.25.0 按键后 1.0～1.8 秒出画面，中间约 60 ms 全黑；v1.26.0 定格 29～81 ms，没有黑帧，约 0.6 秒（首次 2.4 秒）后交接给截图界面。
 
 ## 发布
@@ -209,6 +212,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - **便签「复制内容」复制 Markdown 原文**：粘回便签还是原样；要纯文本的话打开阅读视图选中复制。
 - **钉到桌面 = 多一个视图，原卡留在绳上**：钉住不是搬走，绳上的卡照常复制、排序、清理；文字卡钉出去存快照，免得剪贴板清理把桌面上的浮窗带走；便签钉出去是同步的，因为便签本来就会改。
 - **钉住的窗口默认置顶，可在窗口上关掉**：不做「贴在桌面层」（像 Windows 便笺那样在所有窗口下面）——Win+D、虚拟桌面切换时在桌面层的窗口表现不稳定。
+- **放大镜 = 打开一扇桌面浮窗，不另做一种「预览窗」**（v1.26.1）：图片一直是这样，文字以前是绳子里的一层，挪不动。两种窗口长得一样、行为却不同（一个重启还在、一个不在）更难懂，所以预览和钉住完全相同。文字要能选中，所以不能像图片那样按哪里都拖。
 - **拉下夹子钉住，不用另一种拖法**：按住正文拖已经是「拖出到别的程序 / 存成文件」，夹子原来只做左右排序，往下拉正好空着，也最像把卡片从绳上摘下来。
 - **更新卡片里的说明来自 GitHub 发布页，「已更新」卡片的说明来自程序自带的 CHANGELOG**：前者是还没装上的新版本，只能联网取；后者是已经装上的版本，用自带的。
 - **不调用 Windows 11 截图工具的识别引擎（oneocr.dll）**（2026-12-28 评估）：没有公开接口，用法是别人逆向出来的，还要内置模型密钥、复制微软的文件，有授权风险，截图工具一更新也可能失效。以后要提高准确率，考虑把开源的 PP-OCRv5（Apache-2.0，约 20 MB，另需运行库）做成可选下载。
