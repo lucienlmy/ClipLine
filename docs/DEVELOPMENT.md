@@ -144,6 +144,10 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 ```
 拉源码的做法：`git clone --depth 1 --branch <rustc 版本号> --filter=blob:none --sparse https://github.com/rust-lang/rust.git`，`git sparse-checkout set library`；`library/backtrace` 是子模块，要按 `git ls-tree HEAD library/backtrace` 给出的提交号从 `rust-lang/backtrace-rs` 单独拉下来放进去；最后把 `library` 链接到 `$(rustc --print sysroot)/lib/rustlib/src/rust/library`。
 
+## 在 GitHub 的 Windows 机器上实跑
+窗口先后、闪黑、耗时这些 Linux 上测不了的，可以推一个临时分支，工作流 `on: push: branches: [临时分支]`，`tauri build --no-bundle` 之后用 PowerShell 启动程序、`keybd_event` 按快捷键、`CopyFromScreen` 连续截屏量亮度，同时读 `clipline-debug.log`。机器有真桌面，能截屏、能发按键，带 WebView2 和英文 OCR；没有中文 OCR，只有一块 1024×768 的屏。产物下载不了时，把截图转成 base64 打进日志。用完删掉分支。
+2026-12-28 截图实测：v1.25.0 按键后 1.0～1.8 秒出画面，中间约 60 ms 全黑；v1.26.0 定格 29～81 ms，没有黑帧，约 0.6 秒（首次 2.4 秒）后交接给截图界面。
+
 ## 发布
 - 改 `src-tauri/tauri.conf.json` 和 `Cargo.toml` 的版本号（`Cargo.lock` 里 clipline 的版本跟着变），重写 `RELEASE_NOTES.md`（写法见下一条），并在 `CHANGELOG.md` 和 `CHANGELOG.en.md` 最上面各加一节 `## vX.Y.Z · 日期`——「已更新」卡片按版本号找这一节，找不到就显示「没有写更新说明」。
 - `RELEASE_NOTES.md` **只写这一个版本**，每次整份重写，不往下累加：开头是下载说明和链接（用完整网址，发布页上相对链接打不开），然后一个 `## vX.Y.Z 更新内容`，下面最多五六条、每条一两句；细节放 `CHANGELOG.md`。程序里的更新卡片也显示这份内容：从第一个 `##` 标题开始，只认标题、列表、粗体、行内代码，所以链接和表格一律放在标题之前。
