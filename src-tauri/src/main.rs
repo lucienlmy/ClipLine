@@ -2792,24 +2792,87 @@ async fn save_collage(app: AppHandle, data: String, action: String) -> Result<Op
     Ok(Some(path))
 }
 
-/// OCR an image file; returns the text.
-#[tauri::command]
-async fn ocr_image(path: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || shot::ocr_file(&path))
-        .await
-        .map_err(|e| e.to_string())?
+/// What the text window (ocr.html) shows: the picture, and the recognition
+/// that was started together with the window. `id` = the card on the line
+/// that holds the text.
+struct OcrView {
+    id: String,
+    path: String,
+    job: Option<tauri::async_runtime::JoinHandle<Result<ocrtext::Page, String>>>,
 }
+static OCR_VIEW: Lazy<Mutex<Option<OcrView>>> = Lazy::new(|| Mutex::new(None));
 
-/// OCR, then show the result on the line (as an editable text card).
+/// Recognise the text in a picture and show both side by side in the text
+/// window. The text is also hung on the line as a card and copied
+/// ("ocr:done"); corrections made in the window go into that card
+/// ("ocr:text", from the page).
 #[tauri::command]
 async fn ocr_to_line(app: AppHandle, path: String) -> Result<(), String> {
-    let r = ocr_image(path).await;
-    drop_line(Deck::Clipboard, true);
-    let _ = match r {
-        Ok(text) => app.emit("ocr:done", serde_json::json!({ "text": text })),
-        Err(e) => app.emit("ocr:done", serde_json::json!({ "error": e })),
+    rollup_all();
+    let id = format!("o{}", now_ms());
+    let job = {
+        let (app, id, path) = (app.clone(), id.clone(), path.clone());
+        tauri::async_runtime::spawn_blocking(move || {
+            let r = shot::ocr_file(&path);
+            if let Ok(p) = &r {
+                let _ = app.emit("ocr:done", serde_json::json!({ "id": id, "text": p.text() }));
+            }
+            r
+        })
     };
+    *OCR_VIEW.lock().unwrap() = Some(OcrView { id, path, job: Some(job) });
+    if let Some(w) = app.get_webview_window("ocr") {
+        let _ = app.emit_to("ocr", "ocr:data", ());
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let en = tray_is_en(&SETTINGS.lock().unwrap().clone());
+    let (lw, lh) = (1040.0, 660.0);
+    let w = tauri::WebviewWindowBuilder::new(&app, "ocr", tauri::WebviewUrl::App("ocr.html".into()))
+        .title(if en { "Text in picture — ClipLine" } else { "识别文字 — ClipLine" })
+        .resizable(true)
+        .visible(false)
+        .inner_size(lw, lh)
+        .min_inner_size(640.0, 380.0)
+        .center()
+        .build()
+        .map_err(|e| e.to_string())?;
+    // On the monitor the pointer is on: that is where the picture came from.
+    if let Some(m) = native::cursor_pos().and_then(|(x, y)| display::at(x, y)) {
+        let (pw, ph) = (((lw * m.scale) as i32).min(m.ww), ((lh * m.scale) as i32).min(m.wh - (40.0 * m.scale) as i32));
+        let (x, y) = (m.wx + (m.ww - pw) / 2, m.wy + (m.wh - ph) / 3);
+        place_window(&w, x, y, pw.max(1) as u32, ph.max(1) as u32);
+    }
+    let _ = w.show();
+    let _ = w.set_focus();
     Ok(())
+}
+
+/// The picture to show (the text comes from `ocr_wait`).
+#[tauri::command]
+fn ocr_get() -> serde_json::Value {
+    match OCR_VIEW.lock().unwrap().as_ref() {
+        Some(v) => serde_json::json!({ "id": v.id, "path": v.path }),
+        None => serde_json::Value::Null,
+    }
+}
+
+/// The recognised words, once they are there.
+#[tauri::command]
+async fn ocr_wait(id: String) -> Result<ocrtext::Page, String> {
+    let (path, job) = {
+        let mut g = OCR_VIEW.lock().unwrap();
+        let v = g.as_mut().filter(|v| v.id == id).ok_or("")?;
+        (v.path.clone(), v.job.take())
+    };
+    match job {
+        Some(j) => j.await,
+        // (the page was reloaded)
+        None => tauri::async_runtime::spawn_blocking(move || shot::ocr_file(&path)).await,
+    }
+    .map_err(|e| e.to_string())?
 }
 
 // ---------------------------------------------------------------------------
@@ -4898,8 +4961,9 @@ fn main() {
             collage_pick,
             save_collage,
             image_thumb,
-            ocr_image,
             ocr_to_line,
+            ocr_get,
+            ocr_wait,
             path_info,
             dbg_log,
             rollup_now,

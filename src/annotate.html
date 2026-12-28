@@ -237,8 +237,7 @@
   $("cancel").onclick = () => { if (ops.length && !confirm("放弃这些标注？")) return; closeSelf(); };
   $("ocr").onclick = async () => {
     if (!path) return;
-    toast("正在识别…");
-    try { await invoke("ocr_to_line", { path }); toast("识别结果已挂上绳"); } catch (e) { toast("识别失败：" + e); }
+    try { await invoke("ocr_to_line", { path }); } catch (e) { toast("识别失败：" + e); }
   };
 
   document.addEventListener("keydown", (e) => {

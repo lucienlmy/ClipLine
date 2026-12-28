@@ -34,8 +34,72 @@ fn full(c: char) -> Option<char> {
     })
 }
 
+/// A recognised word and where it is in the picture, `[x, y, w, h]` in the
+/// picture's own pixels.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub struct Word {
+    pub t: String,
+    pub r: [f32; 4],
+    /// A space goes before it.
+    pub sp: bool,
+}
+
+/// Everything read from a picture.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub struct Page {
+    pub w: u32,
+    pub h: u32,
+    pub lines: Vec<Vec<Word>>,
+}
+
+impl Page {
+    pub fn text(&self) -> String {
+        let line = |l: &Vec<Word>| l.iter().map(|w| if w.sp { format!(" {}", w.t) } else { w.t.clone() }).collect::<String>();
+        self.lines.iter().map(line).collect::<Vec<_>>().join("\n")
+    }
+}
+
+/// The words of one line as recognised → with tidied punctuation and the
+/// spaces that belong between them (none between Chinese characters).
+pub fn tidy_line(words: Vec<(String, [f32; 4])>) -> Vec<Word> {
+    let mut line = String::new();
+    let mut of: Vec<usize> = Vec::new(); // character of the line → its word
+    for (i, (t, _)) in words.iter().enumerate() {
+        if let (Some(a), Some(b)) = (line.chars().last(), t.chars().next()) {
+            if !(is_cjk(a) || is_cjk(b)) {
+                line.push(' ');
+                of.push(i);
+            }
+        }
+        line.push_str(t);
+        of.extend(std::iter::repeat(i).take(t.chars().count()));
+    }
+    let mut out: Vec<Word> = words.into_iter().map(|(_, r)| Word { r, ..Default::default() }).collect();
+    let mut space = false;
+    for (i, c) in marks(&line) {
+        let w = &mut out[of[i]];
+        if c == ' ' && w.t.is_empty() {
+            space = true;
+        } else {
+            w.sp |= std::mem::take(&mut space);
+            w.t.push(c);
+        }
+    }
+    out.retain(|w| !w.t.is_empty());
+    if let Some(w) = out.first_mut() {
+        w.sp = false;
+    }
+    out
+}
+
 /// One line of recognised text.
-pub fn punctuate(line: &str) -> String {
+#[cfg(test)]
+fn punctuate(line: &str) -> String {
+    marks(line).into_iter().map(|(_, c)| c).collect()
+}
+
+/// The tidied characters, each with its place in `line`.
+fn marks(line: &str) -> Vec<(usize, char)> {
     let src: Vec<char> = line.chars().collect();
     let mut out = src.clone();
     let prev = |i: usize| src[..i].iter().rev().copied().find(|c| *c != ' ');
@@ -88,7 +152,7 @@ pub fn punctuate(line: &str) -> String {
     }
 
     // No space on either side of a mark that is full-width now.
-    let mut text = String::with_capacity(line.len() + 8);
+    let mut text = Vec::with_capacity(src.len());
     for i in 0..src.len() {
         if src[i] == ' ' {
             let left = out[..i].iter().zip(&src[..i]).rev().find(|(_, s)| **s != ' ');
@@ -98,7 +162,7 @@ pub fn punctuate(line: &str) -> String {
                 continue;
             }
         }
-        text.push(out[i]);
+        text.push((i, out[i]));
     }
     text
 }
@@ -126,6 +190,18 @@ mod tests {
         assert_eq!(p("(一)总体要求"), "（一）总体要求");
         assert_eq!(p("续上行内容)"), "续上行内容）");
         assert_eq!(p(":) ok"), ":) ok");
+    }
+
+    #[test]
+    fn words_keep_their_place() {
+        let words = |v: &[&str]| v.iter().enumerate().map(|(i, t)| (t.to_string(), [i as f32, 0.0, 1.0, 1.0])).collect();
+        let l = super::tidy_line(words(&["使", "用", "Word", ",", "然", "后", "(", "Save", "As", ")", "."]));
+        let page = super::Page { w: 1, h: 1, lines: vec![l.clone(), super::tidy_line(words(&["Hello,", "world."]))] };
+        assert_eq!(page.text(), "使用Word，然后（Save As）。\nHello, world.");
+        assert_eq!(l.iter().map(|w| w.r[0] as i32).collect::<Vec<_>>(), (0..11).collect::<Vec<_>>());
+        assert_eq!(l[8].t, "As");
+        assert!(l[8].sp && !l[7].sp);
+        assert!(super::tidy_line(Vec::new()).is_empty());
     }
 
     #[test]

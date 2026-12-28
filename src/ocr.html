@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<title>识别文字 — ClipLine</title>
+<script src="look.js"></script>
+<script src="icons.js"></script>
+<script src="ocrsel.js"></script>
+<style>
+  :root { --ink: #2b2a27; --soft: #6b6862; --bg: #f3f1ec; --panel: #fffdf9; --line: rgba(0,0,0,0.08); --chip: rgba(0,0,0,0.05); --chip-h: rgba(0,0,0,0.09); }
+  html.dark { --ink: #ecebe8; --soft: #a3a09a; --bg: #1c1d20; --panel: #26272b; --line: rgba(255,255,255,0.08); --chip: rgba(255,255,255,0.06); --chip-h: rgba(255,255,255,0.12); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    user-select: none; -webkit-user-select: none; overflow: hidden; }
+  button { font: inherit; color: inherit; }
+  #app { display: flex; height: 100vh; }
+  .side { display: flex; flex-direction: column; min-width: 0; }
+  #left { flex: 1 1 56%; }
+  #right { flex: 1 1 44%; background: var(--panel); border-left: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; flex: none; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tip { color: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .grow { flex: 1; }
+  .act { border: none; border-radius: 999px; height: 30px; padding: 0 13px; cursor: pointer; background: var(--chip); display: inline-flex; align-items: center; gap: 5px; flex: none; }
+  .act:hover:not(:disabled) { background: var(--chip-h); }
+  .act.primary { background: var(--clay); color: var(--on-clay); }
+  .act.primary:hover:not(:disabled) { background: var(--clay); filter: brightness(1.06); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  .act.sq { width: 30px; padding: 0; justify-content: center; font-size: 16px; line-height: 1; }
+  #zoom { min-width: 40px; text-align: center; color: var(--soft); font-variant-numeric: tabular-nums; cursor: pointer; border: none; background: transparent; padding: 0; }
+  #view { flex: 1; overflow: auto; display: flex; min-height: 0; }
+  #view::-webkit-scrollbar, #text::-webkit-scrollbar { width: 10px; height: 10px; }
+  #view::-webkit-scrollbar-thumb, #text::-webkit-scrollbar-thumb { background: rgba(127,127,127,0.35); border-radius: 9px; border: 2px solid transparent; background-clip: content-box; }
+  #view::-webkit-scrollbar-corner { background: transparent; }
+  #pic { position: relative; margin: auto; flex: none; line-height: 0; box-shadow: 0 2px 14px rgba(0,0,0,0.16); touch-action: none; }
+  #pic img { width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+  #pic.text { cursor: text; }
+  #marks { position: absolute; inset: 0; pointer-events: none; }
+  #marks i { position: absolute; border-radius: 2px; }
+  /* over the picture, whatever its colours: tinted and framed */
+  #marks i.sel { background: rgba(var(--clay-rgb), 0.34); box-shadow: 0 0 0 1px rgba(var(--clay-rgb), 0.55); }
+  #marks i.cur { box-shadow: 0 2px 0 0 var(--clay); }
+  #text { flex: 1; min-height: 0; border: none; outline: none; resize: none; background: transparent; color: var(--ink); font: 15px/1.75 "Segoe UI", "Microsoft YaHei", sans-serif;
+    padding: 14px 16px; user-select: text; -webkit-user-select: text; box-sizing: border-box; width: 100%; }
+  #text::selection { background: rgba(var(--clay-rgb), 0.34); }
+  #foot { height: 48px; border-top: 1px solid var(--line); border-bottom: none; }
+  #state { color: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #ghost { position: absolute; visibility: hidden; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; left: 0; top: 0; height: auto; }
+</style>
+</head>
+<body>
+  <div id="app">
+    <section class="side" id="left">
+      <div class="bar"><span class="tip" id="how"></span><span class="grow"></span>
+        <button class="act sq" id="out">−</button><button id="zoom"></button><button class="act sq" id="in">+</button></div>
+      <div id="view"><div id="pic" hidden><img id="img" alt="" draggable="false" /><div id="marks"></div></div></div>
+    </section>
+    <section class="side" id="right">
+      <div class="bar"><span class="tip" id="count"></span><span class="grow"></span><button class="act" id="join" data-ico="text" disabled><span></span></button></div>
+      <textarea id="text" spellcheck="false" disabled></textarea>
+      <div class="bar" id="foot"><span id="state"></span><span class="grow"></span>
+        <button class="act" id="copySel" disabled><span></span></button><button class="act primary" id="copyAll" data-ico="copy" disabled><span></span></button></div>
+    </section>
+  </div>
+<script>
+  const T = window.__TAURI__, invoke = T.core.invoke, S = window.OCRSEL;
+  const $ = (id) => document.getElementById(id);
+  const view = $("view"), pic = $("pic"), img = $("img"), marks = $("marks"), ta = $("text");
+  const L = {
+    zh: { how: "在图上划选文字，双击选词", join: "合并段落", joinT: "把因为排版断开的行接回成段（Ctrl+Z 撤销）", copySel: "复制选中", copyAll: "复制全部",
+      busy: "正在识别…", none: "没有识别到文字", fail: "识别失败：", noPic: "图片打不开", got: "已复制全部，也挂了一张卡；在这里改错，卡片会跟着改",
+      copied: "已复制 {n}", zi: "{n} 字", word: "{n} 词", fit: "适合窗口" },
+    en: { how: "Drag over the text to select, double-click a word", join: "Join lines", joinT: "Turn lines that only wrapped back into paragraphs (Ctrl+Z to undo)", copySel: "Copy selection", copyAll: "Copy all",
+      busy: "Recognising…", none: "No text found", fail: "Couldn't read it: ", noPic: "Couldn't open the picture", got: "All copied, and hung on the line; corrections here go into that card",
+      copied: "Copied {n}", zi: "{n} CJK characters", word: "{n} words", fit: "Fit to window" },
+  };
+  let lang = "zh";
+  const t = (k) => (L[lang] || L.zh)[k];
+  /* Counted the way each script is read: Chinese by character, the rest by word. */
+  function count(s) {
+    const CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/g;
+    const zi = (s.match(CJK) || []).length;
+    const words = (s.replace(CJK, " ").match(/[\p{L}\p{N}]+(?:['’.\-][\p{L}\p{N}]+)*/gu) || []).length;
+    const parts = [];
+    if (zi) parts.push(t("zi").replace("{n}", zi));
+    if (words || !zi) parts.push(t("word").replace("{n}", words));
+    return parts.join(" · ");
+  }
+
+  let id = "", page = S.build({ lines: [] }), W = 1, H = 1;
+  let text = "", src = [];          // the text on the right, and where each character came from
+  let sel = null;                   // selected on the picture: recognised characters [a, b)
+  let known = new Map();            // texts seen before → their `src` (undo, redo)
+
+  function label() {
+    $("how").textContent = t("how"); $("join").lastElementChild.textContent = t("join"); $("join").title = t("joinT");
+    $("copySel").lastElementChild.textContent = t("copySel"); $("copyAll").lastElementChild.textContent = t("copyAll"); $("zoom").title = t("fit");
+  }
+  const say = (s) => { $("state").textContent = s; $("state").title = s; };
+  function buttons() {
+    $("copyAll").disabled = !text.trim(); $("join").disabled = !text.includes("\n");
+    $("copySel").disabled = ta.selectionStart === ta.selectionEnd;
+    $("count").textContent = text ? count(text) : "";
+  }
+
+  /* ---------- the picture ---------- */
+  let zoom = 0;   // 0 = fit, else CSS pixels per picture pixel
+  function fitScale() {
+    // Small captures are shown somewhat enlarged, long ones as wide as the
+    // pane: reading matters more than seeing all of it at once.
+    const w = (view.clientWidth - 32) / W, h = (view.clientHeight - 32) / H;
+    return Math.max(Math.min(w, h, 1.5), Math.min(w, 1 / (window.devicePixelRatio || 1)));
+  }
+  function size() {
+    const k = zoom || fitScale();
+    pic.style.width = Math.max(1, Math.round(W * k)) + "px"; pic.style.height = Math.max(1, Math.round(H * k)) + "px";
+    $("zoom").textContent = Math.round(k * (window.devicePixelRatio || 1) * 100) + "%";
+    return k;
+  }
+  function zoomTo(k, cx, cy) {
+    const r = pic.getBoundingClientRect(), v = view.getBoundingClientRect();
+    if (cx === undefined) { cx = v.left + v.width / 2; cy = v.top + v.height / 2; }
+    const fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
+    zoom = Math.min(8, Math.max(0.05, k)); size();
+    const n = pic.getBoundingClientRect();
+    view.scrollLeft += n.left + fx * n.width - cx; view.scrollTop += n.top + fy * n.height - cy;
+  }
+  const scale = () => pic.getBoundingClientRect().width / W;
+  $("in").onclick = () => zoomTo(scale() * 1.25);
+  $("out").onclick = () => zoomTo(scale() / 1.25);
+  $("zoom").onclick = () => { zoom = 0; size(); };
+  view.addEventListener("wheel", (e) => { if (e.ctrlKey) { e.preventDefault(); zoomTo(scale() * Math.exp(-e.deltaY / 500), e.clientX, e.clientY); } }, { passive: false });
+  new ResizeObserver(() => { if (!pic.hidden && !zoom) size(); }).observe(view);
+
+  function box(cls, r, pad) {
+    const el = document.createElement("i"); el.className = cls;
+    const p = r.h * pad;
+    Object.assign(el.style, { left: (r.x - p) / W * 100 + "%", top: (r.y - p) / H * 100 + "%", width: (r.w + 2 * p) / W * 100 + "%", height: (r.h + 2 * p) / H * 100 + "%" });
+    marks.appendChild(el); return el;
+  }
+  let line = -1;    // the line of the picture the caret is in
+  function drawMarks() {
+    marks.textContent = "";
+    if (sel) S.boxes(page, sel[0], sel[1]).forEach((r) => box("sel", r, 0.1));
+    else if (line >= 0) box("cur", page.lines[line], 0.1).scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  /* ---------- selecting on the picture ---------- */
+  let from = -1, unit = null;
+  const at = (e, near) => { const r = pic.getBoundingClientRect(), k = r.width / W; return S.wordAt(page, (e.clientX - r.left) / k, (e.clientY - r.top) / k, near); };
+  function select(r) {
+    sel = r; line = -1; drawMarks();
+    const p = r && S.locate(src, r[0], r[1], text);
+    if (p) { ta.setSelectionRange(p[0], p[1]); reveal(p[0]); } else ta.setSelectionRange(0, 0);
+    buttons();
+  }
+  /* Scroll the text so that a character is in view (a textarea only does
+     that for the caret, and only while typing). */
+  function reveal(i) {
+    const g = document.createElement("div"); g.id = "ghost";
+    const c = getComputedStyle(ta);
+    Object.assign(g.style, { font: c.font, padding: c.padding, width: ta.clientWidth + "px", boxSizing: "border-box" });
+    g.textContent = ta.value.slice(0, i) + "​"; document.body.appendChild(g);
+    const y = g.offsetHeight - 14; g.remove();
+    if (y < ta.scrollTop + 30 || y > ta.scrollTop + ta.clientHeight - 10) ta.scrollTop = Math.max(0, y - ta.clientHeight / 2);
+  }
+  let taps = 0, tap = { t: 0, x: 0, y: 0 };   // (pointer events do not count clicks)
+  pic.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !page.words.length) return;
+    e.preventDefault();
+    const w = at(e, true);
+    taps = e.timeStamp - tap.t < 450 && Math.abs(e.clientX - tap.x) + Math.abs(e.clientY - tap.y) < 6 ? taps + 1 : 1;
+    tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (e.shiftKey && sel && w >= 0) {
+      from = page.words.findIndex((x) => x.b > sel[0]); unit = null; grow(w);
+    } else if (w >= 0 && taps === 2) {
+      unit = S.wholeWord(page, w); from = w; select(unit);
+    } else if (w >= 0 && taps >= 3) {
+      const l = page.lines[page.words[w].line]; unit = [l.a, l.b]; from = w; select(unit);
+    } else {
+      // A drag may begin beside the text; a click there clears the selection.
+      from = at(e); unit = null; select(null);
+      if (w < 0) from = -2 - from;
+    }
+    try { pic.setPointerCapture(e.pointerId); } catch (x) {}
+    down = { x: e.clientX, y: e.clientY }; moved = false;
+  });
+  let down = null, moved = false;
+  function grow(w) {
+    let r = S.range(page, from, w);
+    if (unit) { const u = S.wholeWord(page, w); r = [Math.min(unit[0], u[0]), Math.max(unit[1], u[1])]; }
+    if (!sel || r[0] !== sel[0] || r[1] !== sel[1]) select(r);
+  }
+  pic.addEventListener("pointermove", (e) => {
+    if (!down) { pic.classList.toggle("text", page.words.length > 0 && at(e, true) >= 0); return; }
+    if (!moved && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) < 4) return;
+    moved = true;
+    if (from <= -2) from = -2 - from;
+    grow(at(e));
+    const v = view.getBoundingClientRect();
+    if (e.clientY < v.top + 20) view.scrollTop -= 14; else if (e.clientY > v.bottom - 20) view.scrollTop += 14;
+    if (e.clientX < v.left + 20) view.scrollLeft -= 14; else if (e.clientX > v.right - 20) view.scrollLeft += 14;
+  });
+  const up = () => {
+    if (!down) return;
+    // A single click on a word: put the caret there on the right.
+    if (!moved && !sel && from >= 0) {
+      const w = page.words[from], p = S.locate(src, w.a, w.b);
+      if (p) { ta.focus({ preventScroll: true }); ta.setSelectionRange(p[0], p[0]); reveal(p[0]); caret(); }
+    } else if (sel) ta.focus({ preventScroll: true });   // the selection shows, Ctrl+C and typing work
+    if (moved) tap.t = 0;
+    down = null; buttons();
+  };
+  pic.addEventListener("pointerup", up); pic.addEventListener("pointercancel", up);
+
+  /* ---------- the text ---------- */
+  let told = 0, sent = "";
+  function tell() { clearTimeout(told); if (id && text !== sent && text.trim()) { sent = text; T.event.emit("ocr:text", { id, text }).catch(() => {}); } }
+  function took(s) { known.set(text, src); src = s; text = ta.value; known.set(text, src); if (known.size > 60) known.delete(known.keys().next().value); }
+  ta.addEventListener("input", () => {
+    const now = ta.value;
+    took(known.get(now) || S.carry(text, src, now, ta.selectionEnd));
+    sel = null; caret(); buttons();
+    clearTimeout(told); told = setTimeout(tell, 500);
+  });
+  /* The caret moved by hand: underline that line in the picture. */
+  function caret() {
+    const o = S.origin(text, src, ta.selectionStart);
+    const l = o < 0 ? -1 : page.lines.findIndex((x) => o >= x.a && o < x.b);
+    sel = null; line = l; drawMarks(); buttons();
+  }
+  ta.addEventListener("pointerup", () => setTimeout(() => {
+    if (ta.selectionStart === ta.selectionEnd) return caret();
+    // Selected on the right: show the same on the left.
+    const o = src.slice(ta.selectionStart, ta.selectionEnd).filter((x) => x >= 0);
+    line = -1; sel = o.length ? [Math.min(...o), Math.max(...o) + 1] : null; drawMarks(); buttons();
+  }, 0));
+  ta.addEventListener("keyup", (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key) && !e.shiftKey) caret(); else buttons(); });
+
+  $("join").onclick = () => {
+    const j = S.join(page, text, src);
+    if (j.text === text) return;
+    known.set(j.text, j.src);
+    ta.blur(); ta.focus(); ta.select();   // (blur: a step of its own to undo)
+    // (through the editing command, so that Ctrl+Z takes it back)
+    if (!document.execCommand("insertText", false, j.text)) { ta.value = j.text; ta.dispatchEvent(new Event("input")); }
+    ta.setSelectionRange(0, 0); ta.scrollTop = 0; sel = null; line = -1; drawMarks(); buttons();
+  };
+  const copy = (s) => { if (s) { invoke("copy_text", { text: s }).catch(() => {}); say(t("copied").replace("{n}", count(s))); } };
+  $("copyAll").onclick = () => copy(text);
+  // keep the selection visible: the button must not take the focus
+  ["copySel", "copyAll", "join"].forEach((b) => $(b).addEventListener("mousedown", (e) => e.preventDefault()));
+  $("copySel").onclick = () => copy(ta.value.slice(ta.selectionStart, ta.selectionEnd));
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (e.key === "Escape") { if (sel || ta.selectionStart !== ta.selectionEnd) select(null); else { tell(); T.window.getCurrentWindow().close(); } return; }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (k === "c" && ta.selectionStart !== ta.selectionEnd) { e.preventDefault(); $("copySel").onclick(); }
+    else if (k === "a" && page.words.length) { e.preventDefault(); ta.focus(); ta.select(); line = -1; sel = [0, page.text.length]; drawMarks(); buttons(); }
+    else if (k === "=" || k === "+") { e.preventDefault(); $("in").onclick(); }
+    else if (k === "-") { e.preventDefault(); $("out").onclick(); }
+    else if (k === "0") { e.preventDefault(); $("zoom").onclick(); }
+  });
+  window.addEventListener("blur", tell); window.addEventListener("pagehide", tell);
+  document.addEventListener("contextmenu", (e) => { if (e.target !== ta) e.preventDefault(); });
+  document.addEventListener("dragstart", (e) => { if (e.target !== ta) e.preventDefault(); });
+
+  /* ---------- a picture ---------- */
+  function reset() {
+    tell();
+    page = S.build({ lines: [] }); text = sent = ""; src = []; known = new Map(); sel = null; line = -1; down = null; zoom = 0;
+    ta.value = ""; ta.disabled = true; pic.hidden = true; marks.textContent = ""; buttons();
+  }
+  async function load() {
+    reset();
+    const v = await invoke("ocr_get").catch(() => null);
+    if (!v) return;
+    const me = id = v.id;
+    say(t("busy"));
+    invoke("read_image_data", { path: v.path }).then((d) => new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = d; })).then(() => {
+      if (me !== id) return;
+      W = img.naturalWidth || 1; H = img.naturalHeight || 1; pic.hidden = false; size(); drawMarks();
+    }).catch(() => { if (me === id) say(t("noPic")); });
+    try {
+      const p = await invoke("ocr_wait", { id: me });
+      if (me !== id) return;
+      page = S.build(p); text = sent = page.text; src = S.identity(text); known.set(text, src);
+      ta.value = text; ta.disabled = false; ta.setSelectionRange(0, 0); ta.scrollTop = 0;
+      say(text ? t("got") : t("none"));
+    } catch (e) { if (me === id) say(t("fail") + (e && e.message || e)); }
+    buttons();
+  }
+  try { T.event.listen("ocr:data", load); } catch (e) {}
+  label();
+  invoke("get_settings").then((raw) => {
+    const c = JSON.parse(raw || "{}");
+    lang = (c.lang === "auto" ? c.sys_lang : c.lang) === "en" ? "en" : "zh";
+    document.documentElement.lang = lang; label();
+  }).catch(() => {}).finally(load);
+  LOOK.follow({ dark: true });
+</script>
+</body>
+</html>

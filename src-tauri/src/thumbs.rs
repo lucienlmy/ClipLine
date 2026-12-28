@@ -73,16 +73,28 @@ pub fn get(path: &str, size: u32) -> Result<String, String> {
     Ok(data)
 }
 
-fn make(path: &str, size: u32) -> Result<String, String> {
-    use base64::Engine;
-    use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
+/// The whole picture, turned the way the camera held it — as a page shows it.
+pub fn upright(path: &str) -> Result<image::DynamicImage, String> {
+    let (mut img, turn) = decode(path)?;
+    img.apply_orientation(turn);
+    Ok(img)
+}
+
+fn decode(path: &str) -> Result<(image::DynamicImage, image::metadata::Orientation), String> {
+    use image::{DynamicImage, ImageDecoder, ImageReader};
     let mut dec = ImageReader::open(path)
         .and_then(|r| r.with_guessed_format())
         .map_err(|e| e.to_string())?
         .into_decoder()
         .map_err(|e| e.to_string())?;
     let turn = dec.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
-    let img = DynamicImage::from_decoder(dec).map_err(|e| e.to_string())?;
+    Ok((DynamicImage::from_decoder(dec).map_err(|e| e.to_string())?, turn))
+}
+
+fn make(path: &str, size: u32) -> Result<String, String> {
+    use base64::Engine;
+    use image::ImageFormat;
+    let (img, turn) = decode(path)?;
     // Never enlarged: a small icon stays sharp.
     let mut th = if img.width().max(img.height()) > size { img.thumbnail(size, size) } else { img };
     th.apply_orientation(turn);

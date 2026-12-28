@@ -21,6 +21,7 @@ pub struct Capture {
 #[cfg(target_os = "windows")]
 mod imp {
     use super::Capture;
+    use crate::ocrtext::{tidy_line, Page};
     use windows::Win32::Graphics::Gdi::{
         BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
         GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT,
@@ -142,7 +143,7 @@ mod imp {
     }
 
     /// Recognise text in an image file with the OCR built into Windows.
-    pub fn ocr_file(path: &str) -> Result<String, String> {
+    pub fn ocr_file(path: &str) -> Result<Page, String> {
         use windows::core::HSTRING;
         use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, SoftwareBitmap};
         use windows::Media::Ocr::OcrEngine;
@@ -150,7 +151,7 @@ mod imp {
         use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
         // Small text recognises far better when enlarged first.
-        let src = image::open(path).map_err(|e| format!("无法打开图片：{e}"))?;
+        let src = crate::thumbs::upright(path).map_err(|e| format!("无法打开图片：{e}"))?;
         let (w, h) = (src.width(), src.height());
         let longest = w.max(h);
         let scale = if longest < 1000 { 2.0 } else { 1.0 };
@@ -170,6 +171,8 @@ mod imp {
         } else {
             src
         };
+        // back from the enlarged picture's pixels to the original's
+        let (kx, ky) = (w as f32 / prepared.width() as f32, h as f32 / prepared.height() as f32);
         prepared
             .to_rgba8()
             .save(&tmp)
@@ -178,7 +181,7 @@ mod imp {
         unsafe {
             let _ = RoInitialize(RO_INIT_MULTITHREADED);
         }
-        let run = || -> windows::core::Result<String> {
+        let run = || -> windows::core::Result<Page> {
             let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(tmp.to_string_lossy().as_ref()))?.get()?;
             let stream = file.OpenAsync(FileAccessMode::Read)?.get()?;
             let decoder = BitmapDecoder::CreateAsync(&stream)?.get()?;
@@ -186,22 +189,19 @@ mod imp {
             let bmp = SoftwareBitmap::ConvertWithAlpha(&bmp, BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied)?;
             let engine = pick_engine()?;
             let result = engine.RecognizeAsync(&bmp)?.get()?;
-            let mut out: Vec<String> = Vec::new();
+            let mut lines = Vec::new();
             for line in result.Lines()? {
-                let mut text = String::new();
+                let mut words = Vec::new();
                 for word in line.Words()? {
-                    let wtxt = word.Text()?.to_string();
-                    if let (Some(prev), Some(next)) = (text.chars().last(), wtxt.chars().next()) {
-                        // No spaces between CJK characters; keep them between Latin words.
-                        if !(crate::ocrtext::is_cjk(prev) || crate::ocrtext::is_cjk(next)) {
-                            text.push(' ');
-                        }
-                    }
-                    text.push_str(&wtxt);
+                    let r = word.BoundingRect()?;
+                    words.push((word.Text()?.to_string(), [r.X * kx, r.Y * ky, r.Width * kx, r.Height * ky]));
                 }
-                out.push(crate::ocrtext::punctuate(&text));
+                let words = tidy_line(words);
+                if !words.is_empty() {
+                    lines.push(words);
+                }
             }
-            Ok(out.join("\n"))
+            Ok(Page { w, h, lines })
         };
         match run() {
             Ok(t) => Ok(t),
@@ -250,7 +250,7 @@ mod imp {
     pub fn capture_virtual_screen(_raw: impl FnOnce(&[u8], [i32; 4], &[[i32; 4]])) -> Result<Capture, String> {
         Err("截图仅支持 Windows".into())
     }
-    pub fn ocr_file(_path: &str) -> Result<String, String> {
+    pub fn ocr_file(_path: &str) -> Result<crate::ocrtext::Page, String> {
         Err("OCR 仅支持 Windows".into())
     }
 }
