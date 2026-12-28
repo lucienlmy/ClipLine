@@ -5,11 +5,14 @@ mod datadir;
 mod display;
 mod edge;
 mod flash;
+mod mem;
 mod native;
+mod ocrtext;
 mod privacy;
 mod rope;
 mod shot;
 mod theme;
+mod thumbs;
 mod update;
 mod winx;
 mod zorder;
@@ -61,14 +64,16 @@ struct Settings {
     history_days: u32, // finished notes kept in the basket; 0 = forever
     lang: String, // auto (follow Windows) | zh | en
     autostart: bool,
-    theme: String, // soft | silver | linen | porcelain | graphite
+    theme: String, // soft | silver | linen | porcelain | graphite (a ready-made combination)
+    rope: String,  // "" = the theme's | a theme id (src/look.js: ROPES)
+    peg: String,   // "" = the theme's | accent | terra | silver | … (src/look.js: PEGS)
     watch_folders: Vec<String>,
     font_family: String,          // default | yahei | dengxian | simsun | kaiti | fangsong | source
     font_size: String,            // small | medium | large
     reminder_presets: Vec<String>, // ids shown in the reminder popover
     drop_to_hang: bool,            // dragging files to the top edge drops the line
     text_drag_ext: String,         // txt | md — file type when a text card is dragged to Explorer
-    accent: String,                // terra | mint | sky | navy | leica
+    accent: String,                // terra | mint | sky | navy | leica | #rrggbb
     move_mod: String,              // shift | alt | ctrl — held when a card drag starts = move
     fold_by_date: bool,            // fold older clips into date stacks
     notes_free: bool,              // notes stay where they are slid to (off = centred)
@@ -178,6 +183,8 @@ impl Default for Settings {
             lang: "auto".into(),
             autostart: false,
             theme: "soft".into(),
+            rope: String::new(),
+            peg: String::new(),
             watch_folders: Vec::new(),
             font_family: "default".into(),
             font_size: "medium".into(),
@@ -460,9 +467,14 @@ fn hover_span(from: u32, to: u32) -> (u32, u32) {
     }
 }
 
-/// The accent colours as 0xRRGGBB (same table as `ACCENTS` in shot.html
-/// and `data-accent` in styles.css).
+/// The accent colour as 0xRRGGBB, for the native hint line. The pages have
+/// theirs in src/look.js; `node tools/look_test.js` checks the two agree.
 fn accent_rgb(id: &str) -> u32 {
+    if let Some(h) = id.strip_prefix('#').filter(|h| h.len() == 6) {
+        if let Ok(v) = u32::from_str_radix(h, 16) {
+            return v;
+        }
+    }
     match id {
         "mint" => 0x58b980,
         "sky" => 0x5db2fc,
@@ -741,6 +753,7 @@ fn drop_rope(rope: &'static Rope, deck: Deck, mon: Option<display::Mon>, sticky:
         }
         let _ = w.set_ignore_cursor_events(false);
         let _ = w.set_always_on_top(true); // a pinned line at rest isn't
+        wake(rope, &w);
         let _ = w.show();
         match how {
             How::Focus => {
@@ -797,6 +810,41 @@ fn drop_rope(rope: &'static Rope, deck: Deck, mon: Option<display::Mon>, sticky:
 
 fn emit_files(rope: &Rope, kind: &str, paths: Vec<String>) {
     emit_rope(rope, &format!("files:{kind}"), serde_json::json!({ "paths": paths }));
+}
+
+/// Hide a rope's window once it is up, and give memory back if it stays up
+/// (mem.rs). Main thread.
+fn put_away(rope: &'static Rope, w: &tauri::WebviewWindow) {
+    let _ = w.hide();
+    if rope.low.load(Ordering::Relaxed) || rope.resting.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    std::thread::spawn(move || {
+        // Summoned in the meantime: start counting again from the next time.
+        let seq = rope.seq.load(Ordering::Relaxed);
+        std::thread::sleep(std::time::Duration::from_millis(mem::AFTER_MS));
+        rope.resting.store(false, Ordering::Relaxed);
+        let up = move || rope.seq.load(Ordering::Relaxed) == seq && !rope.st.lock().unwrap().dropped;
+        if !up() {
+            // Up again by now, but from a later roll-up: its turn.
+            if !rope.st.lock().unwrap().dropped {
+                with_window(rope, move |w| put_away(rope, &w));
+            }
+            return;
+        }
+        with_window(rope, move |w| {
+            if up() && !rope.low.swap(true, Ordering::Relaxed) {
+                mem::set_low(&w, true);
+            }
+        });
+    });
+}
+
+/// Back to normal before the rope shows. Main thread.
+fn wake(rope: &'static Rope, w: &tauri::WebviewWindow) {
+    if rope.low.swap(false, Ordering::Relaxed) {
+        mem::set_low(w, false);
+    }
 }
 
 fn catcher_over(w: &tauri::WebviewWindow) {
@@ -968,6 +1016,7 @@ fn hang_pinned(rope: &'static Rope) {
         }
         let _ = w.set_ignore_cursor_events(false);
         let _ = w.set_always_on_top(false);
+        wake(rope, &w);
         let _ = w.show();
         zorder::z_put(line, z);
         if z == zorder::Z_TOP {
@@ -1017,9 +1066,7 @@ fn rollup_hard(rope: &'static Rope, restore: bool) {
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(500));
         if rope.seq.load(Ordering::Relaxed) == seq && !rope.st.lock().unwrap().dropped {
-            with_window(rope, |w| {
-                let _ = w.hide();
-            });
+            with_window(rope, move |w| put_away(rope, &w));
         }
     });
 }
@@ -1380,10 +1427,10 @@ fn line_ready(window: tauri::WebviewWindow) {
     let early = std::mem::replace(&mut rope.st.lock().unwrap().dropped, false);
     rope.ready.store(true, Ordering::Relaxed);
     hang_pinned(rope);
-    if early && !rope.st.lock().unwrap().dropped {
-        with_window(rope, |w| {
-            let _ = w.hide();
-        });
+    // (Not summoned since the start: it can go to low memory as well.)
+    if !rope.st.lock().unwrap().dropped {
+        winx::dlog(&format!("{}: page ready, up (early={early})", rope.label));
+        with_window(rope, move |w| put_away(rope, &w));
     }
     if rope.label == main_rope().label {
         request_sync();
@@ -2070,9 +2117,7 @@ fn rollup_done(window: tauri::WebviewWindow) {
     let rope = rope_of(window.label());
     let dropped = rope.st.lock().unwrap().dropped;
     if !dropped {
-        with_window(rope, |w| {
-            let _ = w.hide();
-        });
+        with_window(rope, move |w| put_away(rope, &w));
     }
 }
 
@@ -2485,22 +2530,13 @@ async fn collage_pick(app: AppHandle) -> Vec<String> {
         .collect()
 }
 
-/// A small PNG preview of a picture file (long edge `size`), for the
-/// collage window's picture list — cards from files carry no thumbnail.
+/// A small preview of a picture file (long edge `size`) for cards made from
+/// files, stacks and the collage window's list. See thumbs.rs.
 #[tauri::command]
 async fn image_thumb(path: String, size: u32) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
-        use base64::Engine;
-        let img = image::open(&path).map_err(|e| e.to_string())?;
-        let s = size.clamp(32, 512);
-        let th = img.thumbnail(s, s);
-        let mut buf = std::io::Cursor::new(Vec::new());
-        th.write_to(&mut buf, image::ImageFormat::Png).map_err(|e| e.to_string())?;
-        let b64 = base64::engine::general_purpose::STANDARD.encode(buf.into_inner());
-        Ok(format!("data:image/png;base64,{b64}"))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || thumbs::get(&path, size))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Save the finished collage (PNG data URL). `action`: `line` = hang it as
@@ -3622,9 +3658,7 @@ fn tend(rope: &'static Rope, w: &mut Watch, x: i32, y: i32, pace: &mut u64) -> b
             settle(rope, false);
         } else {
             rollup_hard(rope, true);
-            with_window(rope, |win| {
-                let _ = win.hide();
-            });
+            with_window(rope, move |win| put_away(rope, &win));
         }
         return false;
     }

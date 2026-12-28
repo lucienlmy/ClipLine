@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <title>ClipLine 二维码</title>
+<script src="look.js"></script>
 <style>
-  :root { --accent: #d97757; --bg: #f6f5f2; --ink: #2b2a27; --soft: #8a867f; --box: #ffffff; --line: rgba(0,0,0,0.08);
+  :root { --bg: #f6f5f2; --ink: #2b2a27; --soft: #8a867f; --box: #ffffff; --line: rgba(0,0,0,0.08);
     --btn: #ffffff; --btn-h: #f0eeea; --btn-line: rgba(0,0,0,0.12); }
   html.dark { --bg: #2b2b2e; --ink: #ecebe8; --soft: #a19e98; --box: #1f1f22; --line: rgba(255,255,255,0.08);
     --btn: #3a3a3e; --btn-h: #46464b; --btn-line: rgba(255,255,255,0.12); }
@@ -19,8 +20,8 @@
     font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
   button:hover:not(:disabled) { background: var(--btn-h); }
   button:disabled { opacity: 0.4; cursor: default; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.primary:hover:not(:disabled) { filter: brightness(1.07); background: var(--accent); }
+  button.primary { background: var(--clay); border-color: var(--clay); color: var(--on-clay); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.07); background: var(--clay); }
   button.mini { padding: 2px 9px; font-size: 12px; border-radius: 6px; }
   #x { border: none; background: transparent; width: 28px; height: 28px; padding: 0; font-size: 15px; color: var(--soft); border-radius: 6px; margin-left: 2px; }
   #x:hover { background: var(--btn-h); color: var(--ink); }
@@ -55,7 +56,6 @@
   };
   let lang = "zh", cfg = {};
   const t = (k) => (L[lang] || L.zh)[k] || k;
-  const ACCENTS = { terra: "#d97757", mint: "#58b980", sky: "#5db2fc", navy: "#193584", leica: "#d41f26" };
   // keep in step with the search engine choice in settings.js
   const ENGINES = { baidu: "https://www.baidu.com/s?wd={q}", bing: "https://www.bing.com/search?q={q}", google: "https://www.google.com/search?q={q}" };
 
@@ -155,8 +155,7 @@
     cfg = JSON.parse(raw || "{}");
     lang = (cfg.lang === "auto" ? cfg.sys_lang : cfg.lang) === "en" ? "en" : "zh";
     document.documentElement.lang = lang;
-    document.documentElement.classList.toggle("dark", cfg.theme === "graphite");
-    document.documentElement.style.setProperty("--accent", ACCENTS[cfg.accent] || ACCENTS.terra);
+    LOOK.paint(cfg, { dark: true });
   }).catch(() => {}).finally(load);
 </script>
 </body>

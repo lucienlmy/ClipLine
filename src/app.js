@@ -115,18 +115,18 @@ const I18N = {
     basketTip: "收纳袋：已完成的便签", bagCap: "已完成", basketTitle: "已完成的便签", basketEmpty: "收纳袋是空的。\n便签上点 ✕（或「整理」）后，完成的便签会放进这里，按月统计。", monthDone: "本月完成 ", statN: "{n} 张", statK: "{k} 项", putBack: "↩ 放回绳上", delOne: "删除", clearBasket: "清空收纳袋", clearAsk: "确认清空？", keepDays: "保留 {n} 天", keepForever: "永久保留", keepTip: "点击修改收纳袋的保留天数", keepPick: "保留：", keepForeverOpt: "永久", keepPurge: "清理 {n} 张？", keepSet: "已改为保留 {n} 天", keepSetForever: "已改为永久保留", keepPurged: "，清理了 {n} 张", copyNote: "复制内容", toBasket: "已放进收纳袋", toBasketN: "已把 {n} 张放进收纳袋", restored: "已放回绳上", doneOn: "{d} 完成",
     takeNote: "完成，放进收纳袋", deleteNote: "删除（不进收纳袋）", deletedNote: "已删除", noteTidyTip: "把待办全部打勾的便签放进收纳袋", confirmDone: "钉住的便签，确认放进收纳袋？",
     all: "全部", text: "文字", link: "链接", color: "颜色", image: "图片", file: "文件",
-    search: "搜索…", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", swapHere: "松手对调", toScreen: "移到另一块屏", toScreenN: "移到屏幕 {n}", movedTo: "已移到屏幕 {n}", bagAt: "收纳袋挂在", bagMain: "主屏", bagScreen: "屏幕 {n}", bagAll: "每块屏都挂", pinTip: "固定绳子：不会自动收起，别的窗口可以盖住它", pinTipOn: "已固定，点一下取消固定", pinOnT: "已固定：不会自动收起；被窗口盖住时，碰一下顶边就浮上来", pinOffT: "已取消固定，鼠标移开就收起", freeLabel: "自由摆放", freeTip: "自由摆放：按住夹子左右滑，松手停在哪就定在哪；关掉则居中排列", freeOnT: "自由摆放：按住夹子左右滑，停在哪就定在哪", freeOffT: "已改回居中排列，摆过的位置还记着", dragFree: "按住夹子左右滑，松手就定在那里", dragFreePull: "按住夹子：左右滑，松手就定在那里；往下拉钉到桌面", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
+    search: "搜索…", useAccent: "设为强调色", accentSet: "已设为强调色", collage: "拼图…", collageN: "拼图（{n} 张）", collageBtn: "拼图 {n}", collageBtnTip: "把选中的 {n} 张图拼成一张（Ctrl+单击图片卡可多选，Esc 取消）", pickClear: "取消选择", copied: "已复制", copyAs: "复制 {v}", attAdd: "附图", attAddTip: "添加图片（也可以直接粘贴截图，或把图片拖进来）", attChip: "附图：单击查看", attOpen: "单击放大", attRemove: "去掉这张图", attFull: "一张便签最多 {n} 张图", attFail: "附图失败：", editText: "编辑文字", annotate: "标注", ocr: "识别文字（OCR）", ocrRunning: "正在识别文字…", ocrFail: "识别失败：", ocrNone: "没有识别到文字", ocrDone: "已识别 {n}，已复制，可在这里修改", again: "ClipLine 已在运行", qrRead: "识别二维码", qrFail: "识别二维码失败：", cntZi: "{n} 字", cntWord: "{n} 词", shotTip: "截图上绳", favMore: "其余收藏", favZone: "左边是收藏区", g3: "三日内", g7: "一周内", gOld: "更早", cards: "张", total: "共", groupOpen: "展开这一叠", groupHint: "单击复制 · 拖出 · 双击编辑/打开 · 右键更多", takeAll: "全部取下", tookN: "已取下 {n} 张", undo: "撤销", favKeep: "收藏的卡片请先取消收藏", tidy: "整理", tidyTip: "取下原文件已不在的卡片", tidied: "已取下 {n} 张失效卡片", foldTip: "按日期折叠：今天散挂，更早的折成「三日内 / 一周内 / 更早」", foldOnT: "已按日期折叠", foldLabel: "按日期", swapHere: "松手对调", toScreen: "移到另一块屏", toScreenN: "移到屏幕 {n}", movedTo: "已移到屏幕 {n}", bagAt: "收纳袋挂在", bagMain: "主屏", bagScreen: "屏幕 {n}", bagAll: "每块屏都挂", pinTip: "固定绳子：不会自动收起，别的窗口可以盖住它", pinTipOn: "已固定，点一下取消固定", pinOnT: "已固定：不会自动收起；被窗口盖住时，碰一下顶边就浮上来", pinOffT: "已取消固定，鼠标移开就收起", freeLabel: "自由摆放", freeTip: "自由摆放：按住夹子左右滑，松手停在哪就定在哪；关掉则居中排列", freeOnT: "自由摆放：按住夹子左右滑，停在哪就定在哪", freeOffT: "已改回居中排列，摆过的位置还记着", dragFree: "按住夹子左右滑，松手就定在那里", dragFreePull: "按住夹子：左右滑，松手就定在那里；往下拉钉到桌面", foldOffT: "已全部散挂", moved: "已移动，卡片已取下", stackOpen: "展开这一叠", stackTitle: "这一叠共 {n} 个文件", stackSplit: "拆成单张", stackHint: "单击复制 · 拖出单个文件 · 双击打开", missing: "原文件已不在（被移动或删除了）", already: "已在绳上，已移到最前", pasteBack: "粘贴到当前应用", savedEdit: "已保存修改", dragFail: "拖出失败: ", catchHint: "松手挂上绳", editorPhClip: "编辑这段文字…", savedTo: "已保存到桌面", hung: "已挂上绳",
     emptyClip: "绳上还空着 — 复制点什么试试", emptyClipHand: "绳上还空着 — 复制后点上方的 + 挂上来",
     plusHang: "把剪贴板里现在的内容挂上来（文字、图片、文件都行）", hangNone: "剪贴板里没有能挂的内容", hangSecret: "没有挂上：密码管理器把它标记为「请勿记录」", takeRest: "取下未收藏的（{n}）", handAsk: "已改为手动上绳。绳上还有 {n} 张没收藏的，要取下吗？", handTake: "取下", handKeep: "留着",
     emptyNotes: "绳上还没有便签 — 点上方的 + 写一张",
     plus: "新建便签", gear: "设置", prev: "上一屏", next: "下一屏", pinOnly: "只看收藏（钉住）的卡片",
     take: "取下", preview: "预览", edit: "编辑", confirmTake: "确认取下钉住的卡？", dragSort: "按住夹子左右拖动排序", dragSortPull: "按住夹子：左右拖动排序，往下拉钉到桌面", dragPull: "按住夹子往下拉，钉到桌面", pullPin: "松手钉到桌面", deskPin: "钉到桌面", deskOn: "已钉在桌面", deskShow: "显示桌面上的这张", deskNo: "文件卡不能钉到桌面", deskFail: "钉到桌面失败: ", takeDelete: "取下（删除原文件）", confirmTrash: "将 {n} 个原文件移到回收站，并从绳上取下？", toTrash: "移到回收站", trashed: "已移到回收站", trashFail: "删除失败: ",
     copy: "复制", copyImg: "复制图片", copyPath: "复制文件地址",
-    pin: "收藏（钉住）", unpin: "取消收藏", favOn: "已收藏，不会被自动清理", favOff: "已取消收藏", noFav: "还没有收藏：鼠标移到卡片上，点右下角 ☆", reveal: "在资源管理器中显示", openIt: "打开",
+    pin: "收藏（钉住）", unpin: "取消收藏", favOn: "已收藏，不会被自动清理", favOff: "已取消收藏", noFav: "还没有收藏：鼠标移到卡片上，点右下角的星标", reveal: "在资源管理器中显示", openIt: "打开",
     openLink: "在浏览器打开", saveAs: "另存为…", saveAsFail: "另存为失败：", savedAs: "已保存：{n}", ftText: "文本文件", ftNote: "文本文件（去掉 Markdown 符号）", ftMd: "Markdown", ftHtml: "网页（含附图）", ftAll: "所有文件", saveDesktop: "保存到桌面", toNote: "转为便签", toTodo: "生成待办", todoChip: "待办", todoChipTip: "像是一条通知 · 点一下生成待办便签", todoMade: "认出 {n} 项待办", todoAt: "，{when} 提醒", todoNoDue: "，没找到还没过的截止时间", todoNone: "没认出要做的事，已按原文打开", pasteTodo: "这段像是通知：{n} 项待办", pasteTodoGo: "转成待办",
-    editorPh: "写点什么…\n第一行是标题，支持 Markdown（**粗体**、# 标题、- 列表）\n点上方 ☑ 或输入 - [ ] 加待办，卡片上点方框打勾",
+    editorPh: "写点什么…\n第一行是标题，支持 Markdown（**粗体**、# 标题、- 列表）\n点上方「待办清单」或输入 - [ ] 加待办，卡片上点方框打勾",
     nextPage: "下一屏", shotLabel: "截图", blankNote: "（空白便签）", todoProg: "待办完成进度",
-    moreLines: "还有 {n} 行", moreTip: "滚轮查看其余内容 · 单击打开阅读视图", readEdit: "✎ 编辑", readEditTip: "编辑这张便签（也可以双击便签）", readHint: "Esc 或点空白处关闭 · 双击便签直接编辑",
+    moreLines: "还有 {n} 行", moreTip: "滚轮查看其余内容 · 单击打开阅读视图", readEdit: "编辑", readEditTip: "编辑这张便签（也可以双击便签）", readHint: "Esc 或点空白处关闭 · 双击便签直接编辑",
     tbTodo: "待办清单（单击 [ ] 或 Ctrl+Enter 勾选）", tbBold: "粗体（Ctrl+B）", tbItalic: "斜体（Ctrl+I）", tbStrike: "删除线", tbHead: "标题", tbList: "列表", tbNum: "编号列表", tbQuote: "引用", tbCode: "代码", tbLink: "链接", tbPreview: "预览", tbEdit: "编辑", phText: "文字", phLink: "链接文字",
     linkNote: "备注", linkNotePh: "给这个链接写个备注，例如「报销系统入口」", addNote: "添加备注", editNote: "编辑备注",
     editorHint: "Ctrl+S 保存 · Esc 关闭", editorHintNote: "Ctrl+Enter 勾选 · Ctrl+S 保存 · Esc 关闭", tbTodoLabel: "待办清单", save: "保存", remind: "提醒",
@@ -153,7 +153,7 @@ const I18N = {
       ["单击卡片", "复制到剪贴板。"],
       ["双击卡片", "粘贴回你刚才的应用（文字自动 Ctrl+V；图片为复制）。"],
       ["右键卡片", "复制、盯住、在资源管理器显示、另存为、保存到桌面、打开、转为便签等。"],
-      ["便签", "点绳中上方 + 新建；第一行为标题；支持 Markdown；☑ 按钮或 - [ ] 加待办，卡上点方框打勾；页脚 🔔 设提醒。"],
+      ["便签", "点绳中上方 + 新建；第一行为标题；支持 Markdown；「待办清单」按钮或 - [ ] 加待办，卡上点方框打勾；页脚的铃铛设提醒。"],
       ["截图", "按 PrintScreen 或 Win+Shift+S 截图会进剪贴板，自动挂上绳。"],
     ],
   },
@@ -163,18 +163,18 @@ const I18N = {
     catNew: "＋ New category", catManage: "Manage categories…", catTitle: "Note categories", catNamePh: "New category name", catAdd: "Add", catDel: "Delete", catDelAsk: "Sure?", catFull: "All colours are in use — delete a category to add another", catHint: "Rename in the box; deleting a category keeps its notes (they become uncategorised)", catNotes: "{n}", catPick: "Pick a colour",
     basketTip: "Done bag: finished notes", bagCap: "DONE", basketTitle: "Finished notes", basketEmpty: "The bag is empty.\nClick ✕ on a note (or Tidy) and finished notes go in here, counted by month.", monthDone: "This month: ", statN: "{n} notes", statK: "{k} items", putBack: "↩ Put back", delOne: "Delete", clearBasket: "Empty the bag", clearAsk: "Sure?", keepDays: "Kept {n} days", keepForever: "Kept forever", keepTip: "Click to change how long the bag keeps notes", keepPick: "Keep:", keepForeverOpt: "Forever", keepPurge: "Remove {n}?", keepSet: "Now kept {n} days", keepSetForever: "Now kept forever", keepPurged: "; removed {n}", copyNote: "Copy text", toBasket: "Put in the bag", toBasketN: "Put {n} in the bag", restored: "Put back on the line", doneOn: "Done {d}",
     takeNote: "Done — into the bag", deleteNote: "Delete (skip the bag)", deletedNote: "Deleted", noteTidyTip: "Put notes whose to-dos are all ticked into the bag", confirmDone: "Pinned note — put it in the bag?",
-    search: "Search…", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", swapHere: "Release to swap", toScreen: "Move to the other screen", toScreenN: "Move to screen {n}", movedTo: "Moved to screen {n}", bagAt: "The bag hangs on", bagMain: "Primary screen", bagScreen: "Screen {n}", bagAll: "Every screen", pinTip: "Pin the line: it stays down, and other windows may cover it", pinTipOn: "Pinned — click to unpin", pinOnT: "Pinned: it stays down. When windows cover it, touch the top edge to lift it", pinOffT: "Unpinned: rolls up when the pointer leaves", freeLabel: "Free", freeTip: "Free placement: hold the clip and slide, the note stays where you let go; off = centred", freeOnT: "Free placement: hold the clip and slide a note anywhere", freeOffT: "Centred again; the places you chose are remembered", dragFree: "Hold the clip and slide; it stays where you let go", dragFreePull: "Hold the clip: slide it anywhere, pull down to pin it to the desktop", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
+    search: "Search…", useAccent: "Use as accent colour", accentSet: "Now the accent colour", collage: "Collage…", collageN: "Collage ({n} pictures)", collageBtn: "Collage {n}", collageBtnTip: "Lay the {n} selected pictures out as one (Ctrl+click picture cards to select, Esc to clear)", pickClear: "Clear selection", copied: "Copied", copyAs: "Copy {v}", attAdd: "Picture", attAddTip: "Add pictures (or paste a screenshot, or drop pictures here)", attChip: "Pictures — click to view", attOpen: "Click to enlarge", attRemove: "Remove this picture", attFull: "Up to {n} pictures per note", attFail: "Couldn't attach the picture: ", editText: "Edit text", annotate: "Annotate", ocr: "Recognise text (OCR)", ocrRunning: "Recognising text…", ocrFail: "OCR failed: ", ocrNone: "No text found", ocrDone: "Recognised {n} — copied; edit here if needed", again: "ClipLine is already running", qrRead: "Read QR code", qrFail: "Couldn't read the QR code: ", cntZi: "{n} CJK characters", cntWord: "{n} words", shotTip: "Screenshot to the line", favMore: "More favourites", favZone: "Favourites are on the left", g3: "Last 3 days", g7: "This week", gOld: "Older", cards: "", total: "Total", groupOpen: "Open this stack", groupHint: "Click to copy · drag out · double-click to edit/open · right-click for more", takeAll: "Take all down", tookN: "Took down {n}", undo: "Undo", favKeep: "Remove it from favourites first", tidy: "Tidy", tidyTip: "Take down cards whose files are gone", tidied: "Took down {n} broken card(s)", foldTip: "Fold by date: today loose, older folded into stacks", foldOnT: "Folded by date", foldLabel: "By date", swapHere: "Release to swap", toScreen: "Move to the other screen", toScreenN: "Move to screen {n}", movedTo: "Moved to screen {n}", bagAt: "The bag hangs on", bagMain: "Primary screen", bagScreen: "Screen {n}", bagAll: "Every screen", pinTip: "Pin the line: it stays down, and other windows may cover it", pinTipOn: "Pinned — click to unpin", pinOnT: "Pinned: it stays down. When windows cover it, touch the top edge to lift it", pinOffT: "Unpinned: rolls up when the pointer leaves", freeLabel: "Free", freeTip: "Free placement: hold the clip and slide, the note stays where you let go; off = centred", freeOnT: "Free placement: hold the clip and slide a note anywhere", freeOffT: "Centred again; the places you chose are remembered", dragFree: "Hold the clip and slide; it stays where you let go", dragFreePull: "Hold the clip: slide it anywhere, pull down to pin it to the desktop", foldOffT: "All cards loose", moved: "Moved — card taken down", stackOpen: "Open this stack", stackTitle: "{n} files in this stack", stackSplit: "Split into cards", stackHint: "Click to copy · drag one out · double-click to open", missing: "The original file is gone (moved or deleted)", already: "Already on the line — moved to front", pasteBack: "Paste into the current app", savedEdit: "Changes saved", dragFail: "Drag failed: ", catchHint: "Release to hang it", editorPhClip: "Edit this text…", savedTo: "Saved to Desktop", hung: "Hung on the line",
     emptyClip: "The line is empty — copy something", emptyClipHand: "The line is empty — copy something, then click + above to hang it",
     plusHang: "Hang what is on the clipboard now (text, picture or files)", hangNone: "Nothing on the clipboard to hang", hangSecret: "Not hung: a password manager marked it “don't record”", takeRest: "Take down all but favourites ({n})", handAsk: "Copies are now hung by hand. Take down the {n} card(s) that aren't favourites?", handTake: "Take down", handKeep: "Keep",
     emptyNotes: "No notes yet — click + above to write one",
     plus: "New note", gear: "Settings", prev: "Previous", next: "Next", pinOnly: "Favourites (pinned) only",
     take: "Remove", preview: "Preview", edit: "Edit", confirmTake: "Remove pinned card?", dragSort: "Hold the clip and slide to reorder", dragSortPull: "Hold the clip: slide to reorder, pull down to pin it to the desktop", dragPull: "Hold the clip and pull down to pin it to the desktop", pullPin: "Let go to pin to the desktop", deskPin: "Pin to desktop", deskOn: "Pinned to the desktop", deskShow: "Show it on the desktop", deskNo: "File cards can't be pinned to the desktop", deskFail: "Couldn't pin: ", takeDelete: "Remove & delete original", confirmTrash: "Move {n} original file(s) to the Recycle Bin and take the card down?", toTrash: "Move to Recycle Bin", trashed: "Moved to Recycle Bin", trashFail: "Delete failed: ",
     copy: "Copy", copyImg: "Copy image", copyPath: "Copy file path",
-    pin: "Favourite (pin)", unpin: "Remove favourite", favOn: "Favourited — kept from auto-cleanup", favOff: "Removed from favourites", noFav: "No favourites yet: hover a card and click ☆ at the bottom right", reveal: "Show in Explorer", openIt: "Open",
+    pin: "Favourite (pin)", unpin: "Remove favourite", favOn: "Favourited — kept from auto-cleanup", favOff: "Removed from favourites", noFav: "No favourites yet: hover a card and click the star at the bottom right", reveal: "Show in Explorer", openIt: "Open",
     openLink: "Open in browser", saveAs: "Save as…", saveAsFail: "Couldn't save: ", savedAs: "Saved: {n}", ftText: "Text file", ftNote: "Text file (without Markdown marks)", ftMd: "Markdown", ftHtml: "Web page (with pictures)", ftAll: "All files", saveDesktop: "Save to Desktop", toNote: "Turn into note", toTodo: "Make to-dos", todoChip: "To-do", todoChipTip: "Looks like a notice · click to make a to-do note", todoMade: "Found {n} to-do(s)", todoAt: ", reminder {when}", todoNoDue: ", no upcoming deadline found", todoNone: "No to-dos recognised — opened as is", pasteTodo: "Looks like a notice: {n} to-do(s)", pasteTodoGo: "Make to-dos",
-    editorPh: "Write something…\nFirst line is the title; Markdown works (**bold**, # heading, - list)\nClick ☑ above or type - [ ] for a to-do, then tick it on the card",
+    editorPh: "Write something…\nFirst line is the title; Markdown works (**bold**, # heading, - list)\nClick “To-do list” above or type - [ ] for a to-do, then tick it on the card",
     nextPage: "Next", shotLabel: "Snip", blankNote: "(Blank note)", todoProg: "To-dos done",
-    moreLines: "{n} more lines", moreTip: "Scroll for the rest · click to open the reading view", readEdit: "✎ Edit", readEditTip: "Edit this note (or double-click the note)", readHint: "Esc or click outside to close · double-click a note to edit it",
+    moreLines: "{n} more lines", moreTip: "Scroll for the rest · click to open the reading view", readEdit: "Edit", readEditTip: "Edit this note (or double-click the note)", readHint: "Esc or click outside to close · double-click a note to edit it",
     tbTodo: "To-do list (click [ ] or Ctrl+Enter to tick)", tbBold: "Bold (Ctrl+B)", tbItalic: "Italic (Ctrl+I)", tbStrike: "Strikethrough", tbHead: "Heading", tbList: "Bullet list", tbNum: "Numbered list", tbQuote: "Quote", tbCode: "Code", tbLink: "Link", tbPreview: "Preview", tbEdit: "Edit", phText: "text", phLink: "link text",
     linkNote: "Note", linkNotePh: "Add a note for this link, e.g. \"Expense system login\"", addNote: "Add note", editNote: "Edit note",
     editorHint: "Ctrl+S save · Esc close", editorHintNote: "Ctrl+Enter tick · Ctrl+S save · Esc close", tbTodoLabel: "To-do list", save: "Save", remind: "Remind",
@@ -201,7 +201,7 @@ const I18N = {
       ["Click card", "Copies to the clipboard."],
       ["Double-click", "Pastes into your previous app (text auto Ctrl+V; image = copy)."],
       ["Right-click", "Copy, pin, show in Explorer, save as, save to Desktop, open, turn into note…"],
-      ["Notes", "Click + to add; first line is the title; Markdown works; ☑ or - [ ] adds a to-do you tick on the card; 🔔 sets a reminder."],
+      ["Notes", "Click + to add; first line is the title; Markdown works; “To-do list” or - [ ] adds a to-do you tick on the card; the bell sets a reminder."],
       ["Screenshots", "PrintScreen or Win+Shift+S goes to the clipboard and hangs automatically."],
     ],
   },
@@ -267,8 +267,7 @@ const PRESETS = {
   tomorrow9: () => atTime(1, 9, 0),
   nextweek: () => Date.now() + 7 * 24 * 3600000,
 };
-function applyTheme(name) { stage.dataset.theme = name || "soft"; }
-function applyAccent(name) { document.documentElement.dataset.accent = name || "terra"; }
+function applyLook(c) { LOOK.paint(c); } // rope, pegs, accent (look.js)
 const ui = { deck: "clipboard", filter: "all", search: "", pinnedOnly: false, page: 0, cat: "" };
 
 const $ = (id) => document.getElementById(id);
@@ -488,7 +487,14 @@ function addClip(item, byHand) {
 /* ---------- rope geometry ---------- */
 function ropeMetrics() { const W = window.innerWidth; return { W, sag: Math.min(30, W * 0.018), top: 36 }; }
 function ropeY(x) { const { W, sag, top } = ropeMetrics(); const f = x / W; return top + 4 * sag * f * (1 - f); }
-function drawRope() { const { W, sag, top } = ropeMetrics(); $("ropePath").setAttribute("d", `M0,${top} Q${W / 2},${top + 2 * sag} ${W},${top}`); }
+let ropeDrawn = 0; // width it was drawn for
+function drawRope() {
+  const { W, sag, top } = ropeMetrics();
+  if (W === ropeDrawn) return;
+  ropeDrawn = W;
+  const d = `M0,${top} Q${W / 2},${top + 2 * sag} ${W},${top}`, strands = LOOK.ropeSvg(W, ropeY);
+  $("rope").querySelectorAll("path").forEach((p) => p.setAttribute("d", p.classList.contains("rp-twist") ? strands : d));
+}
 
 /* ---------- filtering ---------- */
 function visibleList() {
@@ -1000,7 +1006,7 @@ function buildGroupCard(g) {
   const top = g.items[0] || {};
   const peek = top.vis === "image" ? t("image") : top.vis === "file" ? baseName((top.files || [])[0] || "") : (top.text || "").trim().slice(0, 24);
   card.innerHTML = `<div class="peg"></div><div class="card-body"><div class="c-group">
-    <div class="g-label">${g.fav ? "★ " : ""}${escapeHtml(g.label)}</div>
+    <div class="g-label">${g.fav ? ICONS.icon("starOff", 13) : ""}<span>${escapeHtml(g.label)}</span></div>
     <div class="g-count">${g.items.length}<span>${t("cards")}</span></div>
     <div class="g-peek">${escapeHtml(peek)}</div></div></div>`;
   card.title = t("groupOpen");
@@ -1040,7 +1046,7 @@ function refreshGroup() {
   fillGroup(g);
 }
 function fillGroup(g) {
-  $("spTitle").textContent = `${g.fav ? "★ " : ""}${g.label} · ${g.items.length} ${t("cards")}`;
+  $("spTitle").innerHTML = `${g.fav ? ICONS.icon("starOff", 13) + " " : ""}${escapeHtml(g.label)} · ${g.items.length} ${escapeHtml(t("cards"))}`;
   $("spSplit").textContent = t("takeAll");
   $("spSplit").hidden = !!g.fav;
   $("spHint").textContent = t("groupHint");
@@ -1058,10 +1064,11 @@ function buildTile(item) {
     const v = (item.text || "").trim();
     d.innerHTML = `<div class="sp-ico"><i class="sp-sw" style="background:${escapeHtml(v)}"></i></div><div class="sp-name">${escapeHtml(v)}</div>`;
   } else d.innerHTML = `<div class="sp-text${item.vis === "link" ? " link" : ""}">${item.vis === "link" && item.note ? `<b class="sp-note">${escapeHtml(item.note)}</b>` : ""}${escapeHtml((item.text || "").slice(0, 140))}</div>`;
-  const x = document.createElement("button"); x.className = "sp-x"; x.textContent = "✕"; x.title = t("take");
+  const x = document.createElement("button"); x.className = "sp-x"; x.innerHTML = ICONS.icon("x", 11); x.title = t("take");
   x.addEventListener("click", (e) => { e.stopPropagation(); if (item.pinned) { toast(t("favKeep")); return; } removeItems([item], t("tookN")); });
   x.addEventListener("pointerdown", (e) => e.stopPropagation());
   d.appendChild(x);
+  if (item.pinned) d.insertAdjacentHTML("beforeend", `<i class="sp-fav">${ICONS.icon("starOff", 11)}</i>`);
   // drag out
   let sx = 0, sy = 0, armed = false;
   d.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; armed = true; sx = e.clientX; sy = e.clientY; });
@@ -1481,7 +1488,7 @@ function fillBasket() {
       row.style.setProperty("--bk-bg", tintOf(n.tint).bg);
       row.title = (n.body || "").slice(0, 400);
       row.innerHTML = `<div class="bk-main"><div class="bk-t">${tl.index < 0 ? escapeHtml(t("blankNote")) : MD.inline(tl.text)}</div>
-        <div class="bk-meta">${c ? `<span class="bk-cat">${escapeHtml(catLabel(c))}</span>` : ""}${pt ? `<span>☑ ${pd}/${pt}</span>` : ""}<span>${escapeHtml(t("doneOn").replace("{d}", when))}</span></div></div>
+        <div class="bk-meta">${c ? `<span class="bk-cat">${escapeHtml(catLabel(c))}</span>` : ""}${pt ? `<span>${ICONS.icon("todo", 11)} ${pd}/${pt}</span>` : ""}<span>${escapeHtml(t("doneOn").replace("{d}", when))}</span></div></div>
         <button class="bk-back"></button><button class="bk-del"></button>`;
       row.querySelectorAll("a.md-a").forEach((a) => a.replaceWith(document.createTextNode(a.textContent)));
       const back = row.querySelector(".bk-back"); back.textContent = t("putBack");
@@ -1490,7 +1497,7 @@ function fillBasket() {
         const r = Object.assign({}, n); delete r.doneAt; r.ts = Date.now(); if (SPLIT.on) r.scr = myScr();
         state.notes.unshift(r); save(); render(); fillBasket(); toast(t("restored"));
       };
-      const del = row.querySelector(".bk-del"); del.textContent = "✕"; del.title = t("delOne");
+      const del = row.querySelector(".bk-del"); del.innerHTML = ICONS.icon("x", 11); del.title = t("delOne");
       del.onclick = () => { state.done = state.done.filter((x) => x !== n); save(); updateBasket(); fillBasket(); };
       body.appendChild(row);
     });
@@ -1584,6 +1591,14 @@ function renderFilters() {
   });
 }
 
+/* A small picture of an image file (thumbs.rs), `px` = its long edge on
+ * screen. The page never holds the whole file: nine photos took 65 MB.
+ * Formats Rust doesn't read (GIF, WebP) come as they are. */
+function fileThumb(path, px) {
+  const size = Math.min(512, Math.round(px * Math.max(1, window.devicePixelRatio || 1)));
+  return invoke("image_thumb", { path, size }).catch(() => invoke("read_image_data", { path }));
+}
+
 /* ---------- clipboard card ---------- */
 function buildClipCard(item) {
   const card = document.createElement("div");
@@ -1592,7 +1607,7 @@ function buildClipCard(item) {
   const body = card.querySelector(".card-body");
 
   if (item.vis === "image") {
-    const d = document.createElement("div"); d.className = "c-image";
+    const d = document.createElement("div"); d.className = "c-image"; body.classList.add("photo");
     d.innerHTML = `<img src="${item.thumb || ""}" alt="">`; body.appendChild(d);
   } else if (item.vis === "color") {
     const d = document.createElement("div"); d.className = "c-color";
@@ -1624,10 +1639,10 @@ function buildClipCard(item) {
     const more = files.length > 1 ? `<div class="fcount" title="${t("stackOpen")}">+${files.length - 1}</div>` : "";
     if (files.length > 1) card.classList.add("stack");
     if (files.length === 1 && isImagePath(first)) {
-      const d = document.createElement("div"); d.className = "c-image";
+      const d = document.createElement("div"); d.className = "c-image"; body.classList.add("photo");
       d.innerHTML = `<img alt="">${more}`;
       body.appendChild(d);
-      invoke("read_image_data", { path: first }).then((data) => { if (data) d.querySelector("img").src = data; }).catch(() => {});
+      fileThumb(first, 256).then((data) => { if (data) d.querySelector("img").src = data; }).catch(() => {});
     } else {
       const d = document.createElement("div"); d.className = "c-file";
       d.innerHTML = `<div class="ico">${fileIconSvg(first, false, 50)}</div><div class="fname">${escapeHtml(base)}</div>${more}`;
@@ -1642,26 +1657,25 @@ function buildClipCard(item) {
     const d = document.createElement("div"); d.className = "c-text" + (item.vis === "code" ? " code" : "");
     d.textContent = item.text || ""; body.appendChild(d);
     if (item.vis === "text" && cfg.todo_badge !== false && looksNotice(item.text)) {
-      const b = document.createElement("button"); b.className = "todo-chip"; b.textContent = "☑ " + t("todoChip"); b.title = t("todoChipTip");
+      const b = document.createElement("button"); b.className = "todo-chip"; b.innerHTML = ICONS.icon("todo", 12) + `<span>${escapeHtml(t("todoChip"))}</span>`; b.title = t("todoChipTip");
       b.addEventListener("click", (e) => { e.stopPropagation(); noticeToNote(item); });
       b.addEventListener("dblclick", (e) => e.stopPropagation());
-      body.appendChild(b);
+      card.appendChild(b); // over the lower edge, clear of the text
     }
   }
 
-  addCorners(card, body, item, false);
+  addCorners(card, item, false);
   const isStack = item.vis === "file" && (item.files || []).length > 1;
   if (isStack) {
-    const mag = body.querySelector(".corner.mag"); if (mag) { mag.textContent = "☰"; mag.title = t("stackOpen"); }
+    const mag = card.querySelector(".corner.mag"); if (mag) { mag.innerHTML = ICONS.icon("layers", 13); mag.title = t("stackOpen"); }
   }
   body.addEventListener("click", (e) => {
-    if (e.target.closest(".corner")) return; if (dragSuppressed()) return;
+    if (dragSuppressed()) return;
     if ((e.ctrlKey || e.metaKey) && imagePathOf(item)) { togglePick(item, card); return; }
     if (isStack && e.target.closest(".fcount")) { openStack(item, card); return; }
     copyClip(item, card);
   });
-  body.addEventListener("dblclick", (e) => {
-    if (e.target.closest(".corner")) return;
+  body.addEventListener("dblclick", () => {
     if (item.vis === "image") { invoke("copy_image", { path: item.path }).catch(()=>{}); invoke("rollup_soft"); }
     else if (item.vis === "file") { if (isStack) openStack(item, card); else if ((item.files || [])[0]) invoke("open_path", { path: item.files[0] }).catch(()=>{}); }
     else openClipEditor(item);
@@ -1690,7 +1704,7 @@ function buildNoteCard(note) {
   let html = `<div class="note-head"><div class="note-title">${tl.index < 0 ? escapeHtml(t("blankNote")) : MD.inline(tl.text)}</div>${prog}</div>`;
   html += `<div class="note-clip"><div class="note-lines md">${tl.index < 0 ? "" : MD.render(note.body, { from: tl.index + 1 })}</div><button class="note-more" hidden></button>`;
   const due = note.fired && !note.acked;
-  // Reminder chip: "🔔 下次 11-04 09:00" on one line, the repeat (每天/每周/每月) on
+  // Reminder chip: "(bell) 下次 11-04 09:00" on one line, the repeat (每天/每周/每月) on
   // the next; always visible when a reminder is set. Editing is the ✎ corner
   // or a double-click, so the foot no longer carries an Edit button.
   const rep = { daily: t("rDaily"), weekly: t("rWeekly"), monthly: t("rMonthly") }[note.repeat] || "";
@@ -1698,7 +1712,7 @@ function buildNoteCard(note) {
   const hasRem = due || !!note.remindAt;
   const att = noteAtt(note);
   html += `</div><div class="note-foot${hasRem ? " has-rem" : ""}${att.length ? " has-att" : ""}">
-      <button data-act="bell" class="bell${due ? " dot" : ""}${rep && !due ? " two" : ""}"><span class="b1">🔔 ${escapeHtml(line1)}</span>${rep && !due ? `<span class="b2">${escapeHtml(rep)}</span>` : ""}</button>
+      <button data-act="bell" class="bell${due ? " dot" : ""}${rep && !due ? " two" : ""}"><span class="b1">${ICONS.icon("bell", 12)}<span>${escapeHtml(line1)}</span></span>${rep && !due ? `<span class="b2">${escapeHtml(rep)}</span>` : ""}</button>
       ${due ? `<button data-act="ack">${t("gotit")}</button>` : ""}
       ${att.length ? `<button data-act="att" class="att-chip" title="${escapeHtml(t("attChip"))}"><img src="${att[0].thumb || ""}" alt="">${att.length > 1 ? "×" + att.length : ""}</button>` : ""}
     </div>`;
@@ -1722,7 +1736,7 @@ function buildNoteCard(note) {
   more.addEventListener("click", (e) => { e.stopPropagation(); clearTimeout(noteClickTimer); openReader(note); });
   more.addEventListener("dblclick", (e) => e.stopPropagation());
 
-  addCorners(card, body, note, true);
+  addCorners(card, note, true);
   // Single click = reading view, double click = editor. The single click
   // waits a moment so the first click of a double-click doesn't open it.
   body.addEventListener("click", (e) => {
@@ -1777,7 +1791,7 @@ function openReader(note) {
   const sheet = $("readerSheet");
   sheet.style.setProperty("--reader-bg", tt.bg);
   sheet.style.setProperty("--reader-ink", tt.ink);
-  $("readerEdit").textContent = t("readEdit"); $("readerEdit").title = t("readEditTip");
+  $("readerEditText").textContent = t("readEdit"); $("readerEdit").title = t("readEditTip");
   $("readerClose").title = t("close"); $("readerHint").textContent = t("readHint");
   fillReader(true);
   $("reader").hidden = false; refreshModal();
@@ -1829,25 +1843,27 @@ function wireLinks(root) {
 }
 
 /* ---------- corners ---------- */
-function addCorners(card, body, item, isNote) {
+/* On the card, not in its body: they stick out over the edge, so they don't
+ * cover the first and last characters, and clicking one isn't a card click. */
+function addCorners(card, item, isNote) {
   if (onDesk(item.id)) { const m = document.createElement("i"); m.className = "desk-mark"; m.title = t("deskOn"); card.appendChild(m); }
   const x = document.createElement("button");
-  x.className = "corner x"; x.textContent = "✕"; x.title = isNote ? t("takeNote") : t("take");
+  x.className = "corner x"; x.innerHTML = ICONS.icon("x", 13); x.title = isNote ? t("takeNote") : t("take");
   x.addEventListener("click", (e) => { e.stopPropagation(); if (item.pinned) confirmRemove(e, item, isNote); else removeItem(item, isNote); });
-  body.appendChild(x);
+  card.appendChild(x);
   const mag = document.createElement("button");
-  mag.className = "corner mag"; mag.textContent = isNote ? "✎" : "🔍"; mag.title = isNote ? t("edit") : t("preview");
+  mag.className = "corner mag"; mag.innerHTML = ICONS.icon(isNote ? "edit" : "zoom", 13); mag.title = isNote ? t("edit") : t("preview");
   mag.addEventListener("click", (e) => {
     e.stopPropagation();
     if (isNote) openEditor(item);
     else if (item.vis === "file" && (item.files || []).length > 1) openStack(item, card);
     else openPreview(item);
   });
-  body.appendChild(mag);
+  card.appendChild(mag);
   const fav = document.createElement("button");
-  fav.className = "corner fav"; fav.textContent = item.pinned ? "★" : "☆"; fav.title = item.pinned ? t("unpin") : t("pin");
+  fav.className = "corner fav"; fav.innerHTML = ICONS.icon(item.pinned ? "starOff" : "star", 13); fav.title = item.pinned ? t("unpin") : t("pin");
   fav.addEventListener("click", (e) => { e.stopPropagation(); item.pinned = !item.pinned; save(); render(); toast(item.pinned ? t("favOn") : t("favOff")); });
-  body.appendChild(fav);
+  card.appendChild(fav);
 }
 
 /* ---------- colour card: the same colour as #RRGGBB and rgb() ---------- */
@@ -1866,6 +1882,25 @@ function colorForms(val) {
     return { hex: "#" + h2(r) + h2(g) + h2(b) + h2(Math.round(a * 255)), rgb: `rgba(${r}, ${g}, ${b}, ${a})` };
   }
   return { hex: "#" + h2(r) + h2(g) + h2(b), rgb: `rgb(${r}, ${g}, ${b})` };
+}
+
+/* …and as the accent colour of the app (right-click). A see-through colour is
+ * taken without its transparency; one of the presets is stored by its name. */
+function accentFrom(val) {
+  const f = colorForms((val || "").trim()); if (!f) return "";
+  const h = f.hex.slice(0, 7).toLowerCase();
+  return Object.keys(LOOK.ACCENTS).find((k) => LOOK.ACCENTS[k].base === h) || h;
+}
+async function setAccent(v, tell) {
+  const was = cfg.accent || "terra";
+  try {
+    const cur = JSON.parse((await invoke("get_settings")) || "{}");
+    cur.accent = v;
+    await invoke("update_settings", { data: JSON.stringify(cur) });
+  } catch (e) { toast(String(e)); return; }
+  cfg.accent = v; applyLook(cfg);
+  emit("look:accent", v).catch(() => {}); emit("settings:changed").catch(() => {}); // Settings, if open; every other window
+  if (tell) toastAction(t("accentSet"), t("undo"), () => setAccent(was, false), 6000);
 }
 
 /* ---------- collage: Ctrl+click picture cards, then lay them out as one ----------
@@ -1888,7 +1923,7 @@ function updatePickBar() {
   const b = $("collageBtn"), n = pickedItems().length;
   b.hidden = n === 0;
   b.title = t("collageBtnTip").replace("{n}", n);
-  b.innerHTML = `🧩 ${escapeHtml(t("collageBtn").replace("{n}", n))}<span class="x" title="${escapeHtml(t("pickClear"))}">✕</span>`;
+  b.innerHTML = `${ICONS.icon("collage", 13)}<span>${escapeHtml(t("collageBtn").replace("{n}", n))}</span><span class="x" title="${escapeHtml(t("pickClear"))}">${ICONS.icon("x", 10)}</span>`;
 }
 function openCollage(items) {
   const paths = items.map(imagePathOf).filter(Boolean);
@@ -1923,7 +1958,7 @@ function openStack(item, card) {
     d.innerHTML = `<div class="sp-ico">${fileIconSvg(p, false)}</div><div class="sp-name">${escapeHtml(baseName(p))}</div>`;
     withPathInfo([p], ([inf]) => { if (inf && inf[1]) d.querySelector(".sp-ico").innerHTML = fileIconSvg(p, true); if (inf && !inf[0]) d.classList.add("missing"); });
     if (isImagePath(p)) {
-      invoke("read_image_data", { path: p }).then((data) => {
+      fileThumb(p, 72).then((data) => {
         if (data) d.querySelector(".sp-ico").innerHTML = `<img src="${data}" alt="">`;
       }).catch(() => {});
     }
@@ -2317,6 +2352,8 @@ function showCtx(e, item, isNote) {
       add("copy", t("copy"), () => invoke("copy_text", { text: item.text || "" }).catch(()=>{}));
       add("paste", t("pasteBack"), () => invoke("paste_text", { text: item.text || "" }).catch(()=>{}));
       add("edit", t("editText"), () => openClipEditor(item));
+      const own = item.vis === "color" ? accentFrom(item.text) : "";
+      if (own && own !== (cfg.accent || "terra")) add("palette", t("useAccent"), () => setAccent(own, true));
       if (item.vis === "link") {
         add("globe", t("openLink"), () => invoke("open_url", { url: normUrl(item.text) }).catch(()=>{}));
         add("remark", item.note ? t("editNote") : t("addNote"), () => openClipEditor(item, true));
@@ -2562,7 +2599,7 @@ function renderEdAtt() {
   list.forEach((a, i) => {
     const d = document.createElement("div"); d.className = "att"; d.title = t("attOpen");
     d.innerHTML = `<img src="${a.thumb || ""}" alt="">`;
-    const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.title = t("attRemove");
+    const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICONS.icon("x", 10); x.title = t("attRemove");
     x.addEventListener("click", (e) => { e.stopPropagation(); editing.att.splice(i, 1); renderEdAtt(); });
     d.appendChild(x);
     d.addEventListener("click", () => openAtt(a));
@@ -2614,7 +2651,8 @@ function attachGc() {
 }
 
 /* ---------- editor toolbar: Markdown helpers ---------- */
-const TOOLS = [["todo", "☑"], ["|"], ["bold", "B"], ["italic", "I"], ["strike", "S"], ["|"], ["head", "H"], ["list", "•"], ["num", "1."], ["quote", "❝"], ["code", "</>"], ["link", "🔗"], ["~"], ["preview", ""]];
+const TOOLS = [["todo", ""], ["|"], ["bold", "B"], ["italic", "I"], ["strike", "S"], ["|"], ["head", "H"], ["list", "•"], ["num", "1."], ["quote", ""], ["code", "</>"], ["link", ""], ["~"], ["preview", ""]];
+const TOOL_ICO = { todo: "todo", quote: "quote", link: "path", preview: "eye" };
 const TOOL_TIP = { todo: "tbTodo", bold: "tbBold", italic: "tbItalic", strike: "tbStrike", head: "tbHead", list: "tbList", num: "tbNum", quote: "tbQuote", code: "tbCode", link: "tbLink", preview: "tbPreview" };
 function buildTools() {
   const box = $("edTools"); box.innerHTML = "";
@@ -2622,8 +2660,10 @@ function buildTools() {
     if (id === "|") { const i = document.createElement("i"); i.className = "tsep"; box.appendChild(i); return; }
     if (id === "~") { const i = document.createElement("span"); i.className = "tgrow"; box.appendChild(i); return; }
     const b = document.createElement("button"); b.type = "button"; b.className = "tb tb-" + id; b.dataset.tool = id;
-    b.textContent = id === "preview" ? "👁 " + t("tbPreview") : label; b.title = t(TOOL_TIP[id]);
-    if (id === "todo") b.innerHTML = `☑ <span>${escapeHtml(t("tbTodoLabel"))}</span>`;
+    const word = id === "todo" ? t("tbTodoLabel") : id === "preview" ? t("tbPreview") : "";
+    if (TOOL_ICO[id]) b.innerHTML = ICONS.icon(TOOL_ICO[id], 14) + (word ? `<span>${escapeHtml(word)}</span>` : "");
+    else b.textContent = label;
+    b.title = t(TOOL_TIP[id]);
     b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the textarea's selection
     b.addEventListener("click", () => runTool(id));
     box.appendChild(b);
@@ -2708,7 +2748,7 @@ function setPreview(on) {
   ta.hidden = edPreview; pv.hidden = !edPreview;
   document.querySelectorAll("#edTools .tb").forEach((b) => { b.disabled = edPreview && b.dataset.tool !== "preview"; });
   const pb = document.querySelector("#edTools .tb-preview");
-  if (pb) { pb.classList.toggle("on", edPreview); pb.textContent = edPreview ? "✎ " + t("tbEdit") : "👁 " + t("tbPreview"); }
+  if (pb) { pb.classList.toggle("on", edPreview); pb.innerHTML = ICONS.icon(edPreview ? "edit" : "eye", 14) + `<span>${escapeHtml(t(edPreview ? "tbEdit" : "tbPreview"))}</span>`; }
   if (!edPreview && !$("editor").hidden) ta.focus();
 }
 /* Lists continue on Enter (an empty item ends the list); Tab / Shift+Tab indent. */
@@ -2816,7 +2856,8 @@ function showReminderPanel(e, note, after) {
   });
 
   // custom date & time: opens our own picker in the same popover
-  const cb = btn("📅 " + t("custom") + "…", (ev) => { ev.stopPropagation(); openTimePicker(e, note, commit, () => showReminderPanel(e, note, after)); });
+  const cb = btn("", (ev) => { ev.stopPropagation(); openTimePicker(e, note, commit, () => showReminderPanel(e, note, after)); });
+  cb.innerHTML = ICONS.icon("calendar", 14) + `<span>${escapeHtml(t("custom"))}…</span>`;
   if (note.remindAt) { const sm = document.createElement("span"); sm.className = "tp-cur"; sm.textContent = fmtWhen(note.remindAt); cb.appendChild(sm); }
   ctx.appendChild(cb);
 
@@ -2954,7 +2995,7 @@ function popReminder(n) {
   const rep = { daily: t("rDaily"), weekly: t("rWeekly"), monthly: t("rMonthly") }[n.repeat] || "";
   const when = fmtWhen(n.remindAt) + (rep ? " · " + rep : "");
   invoke("show_reminder", { data: { id: n.id, title, body, from, when, bg: tt.bg, ink: tt.ink, repeat: !!rep, lang: LANG } })
-    .catch(() => { toast("🔔 " + MD.plainLine(title)); });
+    .catch(() => { toast(t("remind") + " · " + MD.plainLine(title)); });
 }
 /* A to-do ticked on a reminder card. `line` is the line as the card saw it;
  * if the note was edited meanwhile and that line moved, nothing is changed. */
@@ -3007,7 +3048,7 @@ function openSettings() {
   renderSettings();
   $("settings").hidden = false; refreshModal();
 }
-function closeSettings() { capturing = null; $("settings").hidden = true; applyTheme(cfg.theme); refreshModal(); }
+function closeSettings() { capturing = null; $("settings").hidden = true; applyLook(cfg); refreshModal(); }
 
 function renderSettings() {
   $("setTitle").textContent = t("setTitle");
@@ -3075,7 +3116,7 @@ function renderSettings() {
   const themeSeg = document.createElement("div"); themeSeg.className = "seg"; themeSeg.style.flexWrap = "wrap";
   [["soft", t("tSoft")], ["silver", t("tSilver")], ["linen", t("tLinen")], ["porcelain", t("tPorcelain")], ["graphite", t("tGraphite")]].forEach(([v, l]) => {
     const b = document.createElement("button"); b.textContent = l; if ((draft.theme || "soft") === v) b.classList.add("on");
-    b.onclick = () => { draft.theme = v; themeSeg.querySelectorAll("button").forEach((z) => z.classList.remove("on")); b.classList.add("on"); applyTheme(v); };
+    b.onclick = () => { draft.theme = v; themeSeg.querySelectorAll("button").forEach((z) => z.classList.remove("on")); b.classList.add("on"); applyLook(draft); };
     themeSeg.appendChild(b);
   });
   const tr = document.createElement("div"); tr.className = "set-row"; tr.style.flexDirection = "column"; tr.style.alignItems = "stretch"; tr.appendChild(themeSeg);
@@ -3177,7 +3218,7 @@ function saveSettings() {
       if (res) cfg = JSON.parse(res);
       LANG = pickLang(cfg);
       applyLang();
-      applyTheme(cfg.theme);
+      applyLook(cfg);
       cleanup(); render();
       toast(t("saved"));
       closeSettings();
@@ -3193,7 +3234,7 @@ function applyLang() {
   $("prev").title = t("prev");
   $("next").title = t("nextPage");
   $("pinOnly").title = t("pinOnly");
-  $("shotBtn").title = t("shotTip"); $("shotBtn").textContent = "✂ " + t("shotLabel"); $("tidy").textContent = t("tidy"); $("tidy").title = t("tidyTip"); $("foldBtn").title = t("foldTip"); $("foldBtn").textContent = t("foldLabel"); $("freeBtn").title = t("freeTip"); $("freeBtn").textContent = t("freeLabel");
+  $("shotBtn").title = t("shotTip"); $("shotText").textContent = t("shotLabel"); $("tidy").textContent = t("tidy"); $("tidy").title = t("tidyTip"); $("foldBtn").title = t("foldTip"); $("foldBtn").textContent = t("foldLabel"); $("freeBtn").title = t("freeTip"); $("freeBtn").textContent = t("freeLabel");
   syncPin();
   $("basket").title = t("basketTip");
   $("editorBody").placeholder = t("editorPh");
@@ -3222,8 +3263,8 @@ async function togglePin() {
 }
 let hitsSent = "", hitsTimer = null, hitsLate = null;
 function hitRects() {
-  const k = window.devicePixelRatio || 1, pad = 8, out = [];
-  // Cards lean and swing a little, hence the margin around each.
+  const k = window.devicePixelRatio || 1, pad = 11, out = [];
+  // Cards lean and swing a little and their buttons stick out, hence the margin around each.
   document.querySelectorAll("#cards .card, #cards .knot, #pill, #plus, #basket, #toast.show.act").forEach((el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
@@ -3492,12 +3533,11 @@ async function wire() {
   await listen("guest:move", mine(onGuestMove));
   await listen("guest:out", mine(() => endGuest()));
   await listen("guest:drop", mine(onGuestDrop));
-  await listen("theme:preview", (ev) => applyTheme(ev.payload || "soft"));
-  await listen("accent:preview", (ev) => applyAccent(ev.payload || "terra"));
+  await listen("look:preview", (ev) => applyLook(ev.payload || cfg)); // while choosing in Settings; nothing = back to what is saved
   await listen("settings:changed", async () => {
     try { const s = await invoke("get_settings"); if (s) cfg = Object.assign(cfg, JSON.parse(s)); } catch (e) {}
     LANG = pickLang(cfg);
-    applyLang(); applyTheme(cfg.theme); applyAccent(cfg.accent); applyFont(cfg); cleanup(); if (SPLIT.on) ui.noAnim = true; render();
+    applyLang(); applyLook(cfg); applyFont(cfg); cleanup(); if (SPLIT.on) ui.noAnim = true; render();
   });
   await listen("files:enter", mine(() => stage.classList.add("catch-over")));
   await listen("files:over", mine(() => stage.classList.add("catch-over")));
@@ -3551,8 +3591,7 @@ async function wire() {
   if (IS_MAIN) { setTimeout(attachGc, 20000); setInterval(attachGc, 6 * 3600000); if (SPLIT.on) syncBase = SYNC.snap(state); }
   else { setDeck("notes", true); shownAt = info.home || ""; }
   applyLang();
-  applyTheme(cfg.theme);
-  applyAccent(cfg.accent);
+  applyLook(cfg);
   applyFont(cfg);
   await wire();
   if (!IS_MAIN) await askNotes();

@@ -1,8 +1,9 @@
 "use strict";
-/* Line icons for the right-click menus. One family: a 16×16 grid, 1.25 px
- * strokes, round ends, no fill, drawn in `currentColor` so the menu decides
+/* Line icons for menus, buttons and cards. One family: a 16×16 grid, 1.25 px
+ * strokes, round ends, no fill, drawn in `currentColor` so the place decides
  * the colour (soft ink, accent on hover, red for deletes). Emoji would come
- * out coloured and in another style on Windows. */
+ * out coloured and in another style on Windows. In HTML, put data-ico="name"
+ * on an element and the icon goes in at its start (`fill`). */
 (function (g) {
   const P = {
     // editing a picture
@@ -50,8 +51,34 @@
     takeRest: '<path d="M2 3.2h12M5 5.8v7M3 10.8l2 2 2-2M11 5.8v7M9 10.8l2 2 2-2"/>',
     // up onto the rope (the counterpart of `edge`)
     hang: '<path d="M2 2.6h12M8 13.4V5.6M5.3 8.3 8 5.6l2.7 2.7"/>',
+    // cards, buttons, windows (v1.25.0)
+    x: '<path d="M4 4l8 8M12 4l-8 8"/>',
+    check: '<path d="M3 8.6 6.4 12 13 4.6"/>',
+    zoom: '<circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/>',
+    bell: '<path d="M8 2a4 4 0 0 0-4 4c0 3.4-1.5 4.9-1.5 4.9h11S12 9.4 12 6a4 4 0 0 0-4-4Z"/><path d="M6.7 13.2a1.5 1.5 0 0 0 2.6 0"/>',
+    eye: '<path d="M1.6 8S3.9 3.7 8 3.7 14.4 8 14.4 8 12.1 12.3 8 12.3 1.6 8 1.6 8Z"/><circle cx="8" cy="8" r="1.9"/>',
+    picture: '<rect x="2" y="2.8" width="12" height="10.4" rx="1.4"/><circle cx="5.4" cy="6" r="1.1"/><path d="M2.3 11.6 6 8.4l2.4 2 2.3-2.2 3 2.8"/>',
+    palette: '<path d="M8 2a6 6 0 0 0 0 12c1 0 1.5-.7 1.3-1.5-.3-1 .2-1.8 1.3-1.8h1.2A2.2 2.2 0 0 0 14 8.4 6.1 6.1 0 0 0 8 2Z"/><path d="M5 7.6v.01M7 5v.01M10.2 5.3v.01" stroke-width="1.7"/>',
+    info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.4v3.5M8 5.1v.01"/>',
+    cup: '<path d="M3 6h8v4.2a2.8 2.8 0 0 1-2.8 2.8H5.8A2.8 2.8 0 0 1 3 10.2Z"/><path d="M11 7h.9a1.7 1.7 0 0 1 0 3.4H11M5.6 1.9v1.7M8.4 1.9v1.7"/>',
+    calendar: '<rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.4"/><path d="M2.4 6.6h11.2M5.3 1.8v2.6M10.7 1.8v2.6"/>',
+    upgrade: '<circle cx="8" cy="8" r="6"/><path d="M8 11V5.2M5.6 7.5 8 5.1l2.4 2.4"/>',
+    sparkle: '<path d="M7 2.4l1.3 3.5 3.5 1.3-3.5 1.3L7 12 5.7 8.5 2.2 7.2l3.5-1.3Z"/><path d="M12.4 10.4v3.2M10.8 12h3.2"/>',
+    quote: '<path d="M6.6 4.2C4.4 4.8 3 6.3 3 8.7v2.7h3.6V8H4.8M13 4.2c-2.2.6-3.6 2.1-3.6 4.5v2.7H13V8h-1.8"/>',
+    text: '<path d="M3.2 4.6V3.2h9.6v1.4M8 3.2v9.6M6.2 12.8h3.6"/>',
+    arrow: '<path d="M3 13 12.6 3.4M6.4 3.2h6.4v6.4"/>',
+    rect: '<rect x="2.2" y="3.4" width="11.6" height="9.2" rx="1"/>',
+    ellipse: '<ellipse cx="8" cy="8" rx="6" ry="4.8"/>',
+    mosaic: '<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.2"/><path fill="currentColor" stroke="none" d="M2.6 2.6h3.6v3.6H2.6ZM9.8 2.6h3.6v3.6H9.8ZM6.2 6.2h3.6v3.6H6.2ZM2.6 9.8h3.6v3.6H2.6ZM9.8 9.8h3.6v3.6H9.8Z"/>',
+    num: '<circle cx="8" cy="8" r="6"/><path d="M6.9 6.1 8.3 5v6"/>',
+    undo: '<path d="M5.6 3 2.6 6l3 3"/><path d="M2.8 6h6.6a3.6 3.6 0 0 1 0 7.2H6"/>',
+    redo: '<path d="M10.4 3l3 3-3 3"/><path d="M13.2 6H6.6a3.6 3.6 0 0 0 0 7.2H10"/>',
     database: '<ellipse cx="8" cy="3.8" rx="5.3" ry="1.9"/><path d="M2.7 3.8v8.4c0 1 2.4 1.9 5.3 1.9s5.3-.9 5.3-1.9V3.8M2.7 8c0 1 2.4 1.9 5.3 1.9s5.3-.9 5.3-1.9"/>',
   };
-  const icon = (n) => `<svg class="mi-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
-  g.ICONS = { icon, names: Object.keys(P) };
+  const icon = (n, size) => `<svg class="mi-ico" viewBox="0 0 16 16" width="${size || 16}" height="${size || 16}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
+  const fill = (root) => (root || document).querySelectorAll("[data-ico]").forEach((el) => {
+    el.insertAdjacentHTML("afterbegin", icon(el.dataset.ico, el.dataset.icoSize)); el.removeAttribute("data-ico");
+  });
+  g.ICONS = { icon, fill, names: Object.keys(P) };
+  if (g.document) fill();
 })(window);

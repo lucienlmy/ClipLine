@@ -14,7 +14,11 @@ const I = {
     secClean: "自动清理", retention: "剪贴板卡片保留", retentionSub: "超过天数的卡片自动取下（单位：天）；收藏的卡片不清理", days: "天", bagDays: "收纳袋便签保留", forever: "永久", bagDaysSub: "已完成的便签在收纳袋里保留多少天（单位：天）；绳上的便签不会被清理。收纳袋左下角也能直接改",
     secGeneral: "常规", language: "语言", langAuto: "跟随系统", autostart: "开机自启动", autoDisabled: "已在任务管理器的「启动应用」里被禁用。在这里打开并保存，会重新启用", autoMissing: "启动项没有写进 Windows，可能被安全软件拦下了。请在安全软件里放行 ClipLine，再打开开关并保存",
     lineDisplay: "晾衣绳出现在", ldCursor: "跟随鼠标", ldPrimary: "主显示器", ldMon: "显示器", ldMain: "（主）", ldMissing: "（未连接）", ldSub: "跟随鼠标：在哪块屏幕顶边呼出就在哪块屏幕放下；选定的显示器未连接时改用主显示器。提醒和更新卡片也弹在这块屏幕上",
-    secTheme: "主题", accent: "强调色", trBlue: "深海蓝", trRed: "徕卡红", trayIcon: "托盘图标", trayIconSub: "保存后立即生效；程序文件（exe）的图标固定为陶土橙", dataDir: "数据文件夹", openDataDir: "打开", secData: "数据", dataOld: "旧位置的数据", dataOldSub: "搬家后留下的一份，确认新位置没问题就可以删掉", dataDefault: "（默认位置）", dataMissing: "设置里的数据文件夹 {p} 打不开，这次先用默认位置", dataChange: "更改…", dataToDefault: "恢复默认", dataTrashOld: "移到回收站", dataTrashed: "已移到回收站。", dataMoving: "正在搬…", dataRestarting: "完成，正在重启…", dataBackup: "备份与恢复", dataBackupSub: "「导出设置」只存设置；「备份全部」把设置、卡片、便签、图片和附图打成一个 zip。恢复会替换现在的卡片和便签，并自动重启", dataExport: "导出设置", dataImport: "导入设置", dataBackupAll: "备份全部…", dataRestore: "从备份恢复…", dataBacking: "正在备份…", dataSaved: "已保存到 {p}", dataImported: "已导入并保存设置。", fnSettings: "设置", fnBackup: "备份", aTerra: "陶土橙", aMint: "薄荷绿", aSky: "晴空蓝", aNavy: "深海蓝", tSoft: "柔彩日常", tSilver: "经典银灰", tLinen: "棉麻木夹", tPorcelain: "奶白轻盈", tGraphite: "石墨金属",
+    secTheme: "主题", accent: "强调色", themeSub: "点一下整套换上，也可以在下面把绳子、夹子、强调色分开搭配", mixRope: "绳子", mixPeg: "夹子",
+    rope_soft: "麻绳", rope_silver: "银灰", rope_linen: "棉麻", rope_porcelain: "奶白", rope_graphite: "石墨",
+    peg_accent: "跟随强调色", peg_terra: "陶土橙", peg_silver: "银灰", peg_linen: "棉麻", peg_porcelain: "奶白", peg_graphite: "石墨",
+    aOwn: "自定义", aOwnTip: "输入色号，例如 #3A7BD5。绳上的颜色卡也可以右键「设为强调色」", aPale: "这个颜色太浅，和背景分不清，已稍微加深",
+    trBlue: "深海蓝", trRed: "徕卡红", trayIcon: "托盘图标", trayIconSub: "保存后立即生效；程序文件（exe）的图标固定为陶土橙", dataDir: "数据文件夹", openDataDir: "打开", secData: "数据", dataOld: "旧位置的数据", dataOldSub: "搬家后留下的一份，确认新位置没问题就可以删掉", dataDefault: "（默认位置）", dataMissing: "设置里的数据文件夹 {p} 打不开，这次先用默认位置", dataChange: "更改…", dataToDefault: "恢复默认", dataTrashOld: "移到回收站", dataTrashed: "已移到回收站。", dataMoving: "正在搬…", dataRestarting: "完成，正在重启…", dataBackup: "备份与恢复", dataBackupSub: "「导出设置」只存设置；「备份全部」把设置、卡片、便签、图片和附图打成一个 zip。恢复会替换现在的卡片和便签，并自动重启", dataExport: "导出设置", dataImport: "导入设置", dataBackupAll: "备份全部…", dataRestore: "从备份恢复…", dataBacking: "正在备份…", dataSaved: "已保存到 {p}", dataImported: "已导入并保存设置。", fnSettings: "设置", fnBackup: "备份", aTerra: "陶土橙", aMint: "薄荷绿", aSky: "晴空蓝", aNavy: "深海蓝", tSoft: "柔彩日常", tSilver: "经典银灰", tLinen: "棉麻木夹", tPorcelain: "奶白轻盈", tGraphite: "石墨金属",
     secSearch: "搜索", searchEng: "「用它搜索」用的搜索引擎", searchEngSub: "二维码识别结果里的「用它搜索」按钮", engBaidu: "百度", engBing: "必应", engGoogle: "谷歌", engCustom: "自定义", searchUrl: "自定义网址", searchUrlSub: "用 {q} 代表要搜索的文字，例如 https://www.sogou.com/web?query={q}", searchUrlBad: "自定义搜索：请填写以 http:// 或 https:// 开头、含 {q} 的网址", secPriv: "不记录的复制", privSecret: "跳过密码管理器复制的内容", privSecretSub: "KeePass、Bitwarden、1Password 等复制密码时会附上「请勿记录」标记，打开后 ClipLine 照办，不挂上绳", privApps: "不记录这些应用", privAppsPh: "KeePass\n网上银行\nchrome.exe", privAppsSub: "每行一个应用名：进程名（任务管理器「详细信息」里的名字）或开始菜单里的名字都行。从这些应用复制的内容不挂上绳", privPick: "从打开的窗口中添加…", privPickNone: "（没有找到别的窗口）",
     secWatch: "监听文件夹", addFolder: "添加文件夹", watchHint: "这些文件夹新增文件会自动上绳", noFolders: "（未添加）",
     secFont: "字体", fontFamily: "字体", fontSize: "字号", fsSmall: "小", fsMedium: "中", fsLarge: "大",
@@ -40,7 +44,7 @@ const I = {
       ["剪贴板卡", "单击复制（卡上浮现「已复制」）；文字卡双击放大编辑，图片双击复制，文件双击打开；右键看更多操作。"],
       ["手动上绳", "复制太多、绳子总是满？在「剪贴板」页或托盘菜单改为手动上绳：复制后点剪贴板绳上方的 + 才挂。右键卡片「取下未收藏的」一次清掉。"],
       ["便签", "点绳上方 + 新建；单击便签打开阅读视图，双击编辑；内容显示不全时，鼠标停在便签上用滚轮滚动。"],
-      ["收藏", "悬停卡片点右下角 ☆：收藏的卡固定在左端，不参与自动清理。"],
+      ["收藏", "悬停卡片点右下角的星标：收藏的卡固定在左端，不参与自动清理。"],
       ["文件/拖拽", "复制文件自动上绳；按住卡片外拖=复制，Shift 拖=移动。文字卡拖到文件夹成 .txt/.md，拖到输入框即插入文字。把文件拖到屏幕最顶端，绳子会滑下来接住。"],
       ["截图", "Ctrl+Alt+S 框选截图，可挂上绳、标注、识别文字或钉在桌面；PrintScreen / Win+Shift+S 截的图进剪贴板后也会自动上绳。"],
     ],
@@ -55,7 +59,11 @@ const I = {
     secClean: "Auto cleanup", retention: "Keep clipboard cards", retentionSub: "Cards older than this (days) are taken down; favourites are kept", days: "days", bagDays: "Keep notes in the done bag", forever: "Forever", bagDaysSub: "How many days finished notes stay in the done bag; notes on the line are never cleaned up. Also changeable from the bag itself",
     secGeneral: "General", language: "Language", langAuto: "Follow system", autostart: "Launch at startup", autoDisabled: "Turned off in Task Manager → Startup apps. Turn it on here and save to enable it again", autoMissing: "The entry is missing from Windows' startup apps; security software may have blocked it. Allow ClipLine there, then turn this on and save",
     lineDisplay: "Line appears on", ldCursor: "Follow the mouse", ldPrimary: "Primary display", ldMon: "Display", ldMain: " (primary)", ldMissing: " (not connected)", ldSub: "Follow the mouse: it drops on whichever screen's top edge you use; a chosen display that is unplugged falls back to the primary one. Reminder and update cards appear on that screen too",
-    secTheme: "Theme", accent: "Accent", trBlue: "Navy", trRed: "Leica red", trayIcon: "Tray icon", trayIconSub: "Applies on save; the exe icon itself stays terracotta", dataDir: "Data folder", openDataDir: "Open", secData: "Data", dataOld: "Old copy", dataOldSub: "left behind by the move; remove it once the new place works", dataDefault: " (default)", dataMissing: "The data folder in settings, {p}, can't be opened; using the default folder this time", dataChange: "Change…", dataToDefault: "Back to default", dataTrashOld: "Recycle", dataTrashed: "Sent to the recycle bin.", dataMoving: "Moving…", dataRestarting: "Done, restarting…", dataBackup: "Backup & restore", dataBackupSub: "Export settings saves just the settings; Back up all puts settings, cards, notes, pictures and attachments in one zip. Restoring replaces the current cards and notes and restarts", dataExport: "Export settings", dataImport: "Import settings", dataBackupAll: "Back up all…", dataRestore: "Restore…", dataBacking: "Backing up…", dataSaved: "Saved to {p}", dataImported: "Settings imported and saved.", fnSettings: "settings", fnBackup: "backup", aTerra: "Terracotta", aMint: "Mint", aSky: "Sky", aNavy: "Navy", tSoft: "Soft color", tSilver: "Classic silver", tLinen: "Linen & wood", tPorcelain: "Porcelain", tGraphite: "Graphite",
+    secTheme: "Theme", accent: "Accent", themeSub: "One click puts on the whole set; or mix rope, clips and accent below", mixRope: "Rope", mixPeg: "Clips",
+    rope_soft: "Hemp", rope_silver: "Silver", rope_linen: "Linen", rope_porcelain: "Porcelain", rope_graphite: "Graphite",
+    peg_accent: "As accent", peg_terra: "Terracotta", peg_silver: "Silver", peg_linen: "Linen", peg_porcelain: "Porcelain", peg_graphite: "Graphite",
+    aOwn: "Custom", aOwnTip: "Type a colour, e.g. #3A7BD5. Or right-click a colour card on the line → Use as accent colour", aPale: "Too pale to tell from the background, so it is shown slightly darker",
+    trBlue: "Navy", trRed: "Leica red", trayIcon: "Tray icon", trayIconSub: "Applies on save; the exe icon itself stays terracotta", dataDir: "Data folder", openDataDir: "Open", secData: "Data", dataOld: "Old copy", dataOldSub: "left behind by the move; remove it once the new place works", dataDefault: " (default)", dataMissing: "The data folder in settings, {p}, can't be opened; using the default folder this time", dataChange: "Change…", dataToDefault: "Back to default", dataTrashOld: "Recycle", dataTrashed: "Sent to the recycle bin.", dataMoving: "Moving…", dataRestarting: "Done, restarting…", dataBackup: "Backup & restore", dataBackupSub: "Export settings saves just the settings; Back up all puts settings, cards, notes, pictures and attachments in one zip. Restoring replaces the current cards and notes and restarts", dataExport: "Export settings", dataImport: "Import settings", dataBackupAll: "Back up all…", dataRestore: "Restore…", dataBacking: "Backing up…", dataSaved: "Saved to {p}", dataImported: "Settings imported and saved.", fnSettings: "settings", fnBackup: "backup", aTerra: "Terracotta", aMint: "Mint", aSky: "Sky", aNavy: "Navy", tSoft: "Soft color", tSilver: "Classic silver", tLinen: "Linen & wood", tPorcelain: "Porcelain", tGraphite: "Graphite",
     secSearch: "Search", searchEng: "Search engine for “Search it”", searchEngSub: "The “Search it” button on a QR code result", engBaidu: "Baidu", engBing: "Bing", engGoogle: "Google", engCustom: "Custom", searchUrl: "Custom address", searchUrlSub: "{q} stands for the words to search, e.g. https://duckduckgo.com/?q={q}", searchUrlBad: "Custom search: enter a web address that starts with http:// or https:// and contains {q}", secPriv: "Copies not to record", privSecret: "Skip what password managers copy", privSecretSub: "KeePass, Bitwarden, 1Password and the like mark a copied password as \u201cdon't record\u201d; with this on, ClipLine honours it", privApps: "Don't record these apps", privAppsPh: "KeePass\nMy Bank\nchrome.exe", privAppsSub: "One app per line: the process name (Task Manager \u2192 Details) or the name in the Start menu. Copies from these apps are not hung on the line", privPick: "Add from open windows…", privPickNone: "(no other windows found)",
     secWatch: "Watched folders", addFolder: "Add folder", watchHint: "New files in these folders hang automatically", noFolders: "(none)",
     secFont: "Font", fontFamily: "Typeface", fontSize: "Size", fsSmall: "S", fsMedium: "M", fsLarge: "L",
@@ -81,7 +89,7 @@ const I = {
       ["Clips", "Click copies; double-click edits text, copies an image or opens a file; right-click for more."],
       ["By hand", "Line always full? Switch to hanging by hand (Clipboard page or tray menu): copy, then click + above the clipboard line to hang it. Right-click a card → Take down all but favourites clears the rest."],
       ["Notes", "+ above the line adds one; click a note to read it in full, double-click to edit; when it doesn't fit, scroll it with the wheel."],
-      ["Favourites", "Hover a card and click ☆: favourites stay at the left end and are kept from auto-cleanup."],
+      ["Favourites", "Hover a card and click the star: favourites stay at the left end and are kept from auto-cleanup."],
       ["Files/drag", "Copied files hang; drag a card out = copy, Shift-drag = move; drag files to the top edge to drop them on the line."],
       ["Screenshots", "Ctrl+Alt+S to snip a region, then hang, annotate, OCR or pin it; PrintScreen / Win+Shift+S also hang via the clipboard."],
     ],
@@ -163,8 +171,8 @@ document.addEventListener("keydown", (e) => {
 }, true);
 
 const PAGES = [
-  ["general", "⚙", "pgGeneral"], ["invoke", "⌨", "pgInvoke"], ["clip", "📋", "pgClip"],
-  ["notes", "📝", "pgNotes"], ["look", "🎨", "pgLook"], ["about", "ℹ", "pgAbout"], ["donate", "☕", "pgDonate"],
+  ["general", "gear", "pgGeneral"], ["invoke", "edge", "pgInvoke"], ["clip", "clipboard", "pgClip"],
+  ["notes", "note", "pgNotes"], ["look", "palette", "pgLook"], ["about", "info", "pgAbout"], ["donate", "cup", "pgDonate"],
 ];
 let page = "general";
 function goPage(p) { page = p; render(); $("sbody").scrollTop = 0; }
@@ -175,7 +183,7 @@ function render() {
   const nt = document.createElement("div"); nt.className = "snav-title"; nt.textContent = t("title"); nav.appendChild(nt);
   PAGES.forEach(([id, ic, key]) => {
     const b = document.createElement("button"); b.className = "snav-item" + (page === id ? " on" : "");
-    b.innerHTML = `<i>${ic}</i><span></span>`; b.lastChild.textContent = t(key);
+    b.innerHTML = `${ICONS.icon(ic)}<span></span>`; b.lastChild.textContent = t(key);
     b.onclick = () => goPage(id);
     nav.appendChild(b);
   });
@@ -283,7 +291,7 @@ function sectionData() {
     btn(t("dataImport"), () => invoke("import_settings").then((js) => {
       if (!js) return;
       draft = Object.assign(draft, JSON.parse(js)); LANG = pickLang(draft); autoPick = null;
-      document.documentElement.dataset.accent = draft.accent || "terra";
+      showLook();
       render(); const n = document.querySelector(".data-note"); if (n) n.textContent = t("dataImported");
     }).catch(fail)),
     btn(t("dataBackupAll"), () => busy(t("dataBacking"), invoke("backup_all", { name: `ClipLine-${t("fnBackup")}-${stamp(true)}.zip` })).then((p) => say(p ? t("dataSaved").replace("{p}", p) : "")).catch(fail)),
@@ -607,31 +615,81 @@ function sectionTodo() {
   return st;
 }
 
+/* Show the draft's colours here and on the line, before they are saved. */
+const lookOf = (c) => ({ theme: c.theme || "soft", rope: c.rope || "", peg: c.peg || "", accent: c.accent || "terra" });
+function showLook() { LOOK.paint(draft); emit("look:preview", lookOf(draft)); }
 function pageLook(body) {
   const st = section(t("secTheme"));
+  const sub = document.createElement("div"); sub.className = "theme-sub"; sub.textContent = t("themeSub"); st.appendChild(sub);
+  // Every picker shows the others' choice, so all are redrawn on a change.
+  const changed = (want) => { Object.assign(draft, want); showLook(); draw(); };
   const grid = document.createElement("div"); grid.className = "theme-grid";
-  [["soft", t("tSoft")], ["silver", t("tSilver")], ["linen", t("tLinen")], ["porcelain", t("tPorcelain")], ["graphite", t("tGraphite")]].forEach(([v, name]) => {
-    const th = document.createElement("div"); th.className = "theme-thumb" + ((draft.theme || "soft") === v ? " on" : ""); th.dataset.theme = v;
-    th.innerHTML = `<svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M0,10 Q60,26 120,10" style="fill:none;stroke:var(--rope);stroke-width:2.4"/></svg>
-      <div class="tt-card" style="left:20px;top:22px;transform:rotate(-4deg)"><i class="tt-peg"></i></div>
-      <div class="tt-card" style="left:68px;top:23px;transform:rotate(3deg)"><i class="tt-peg"></i></div>
-      <div class="tt-name">${name}</div>`;
-    th.onclick = () => { draft.theme = v; grid.querySelectorAll(".theme-thumb").forEach((z) => z.classList.remove("on")); th.classList.add("on"); emit("theme:preview", v); };
-    grid.appendChild(th);
-  });
-  st.appendChild(grid);
-  // Accent colour — combine freely with any theme
+  const ropes = document.createElement("div"); ropes.className = "mix-row";
+  const pegs = document.createElement("div"); pegs.className = "mix-row";
   const ar = document.createElement("div"); ar.className = "accent-row";
-  [["terra", "#d97757", t("aTerra")], ["mint", "#58b980", t("aMint")], ["sky", "#5db2fc", t("aSky")], ["navy", "#193584", t("aNavy")], ["leica", "#d41f26", t("trRed")]].forEach(([v, c, name]) => {
-    const sw = document.createElement("div"); sw.className = "accent-sw" + ((draft.accent || "terra") === v ? " on" : "");
-    sw.innerHTML = `<i style="background:${c}"></i><span>${name}</span>`;
-    sw.onclick = () => {
-      draft.accent = v; ar.querySelectorAll(".accent-sw").forEach((z) => z.classList.remove("on")); sw.classList.add("on");
-      document.documentElement.dataset.accent = v; emit("accent:preview", v);
+  const NAMES = { soft: "tSoft", silver: "tSilver", linen: "tLinen", porcelain: "tPorcelain", graphite: "tGraphite" };
+  const ropePaths = (W, y0, sag, w) => {
+    const at = (x) => { const f = x / W; return y0 + 4 * sag * f * (1 - f); };
+    const d = `M0,${y0} Q${W / 2},${y0 + 2 * sag} ${W},${y0}`;
+    return `<path d="${d}" style="stroke:var(--rope-dk);stroke-width:${w + 0.8}"/><path d="${d}" style="stroke:var(--rope);stroke-width:${w}"/><path d="${LOOK.ropeSvg(W, at, w / 4.8)}" style="stroke:var(--rope-dk);stroke-width:${w / 4.4};opacity:var(--rope-twist)"/>`;
+  };
+  function draw() {
+    const acc = LOOK.accent(draft.accent), preset = LOOK.presetOf(draft), rope = LOOK.ropeOf(draft), peg = LOOK.pegOf(draft);
+    grid.innerHTML = ""; ropes.innerHTML = ""; pegs.innerHTML = "";
+    Object.keys(LOOK.THEMES).forEach((v) => {
+      const th = document.createElement("div"); th.className = "theme-thumb" + (preset === v ? " on" : "");
+      LOOK.setVars(th, Object.assign(LOOK.ropeVars(v), LOOK.pegVars(LOOK.THEMES[v], acc)));
+      th.innerHTML = `<svg class="rope-mini" viewBox="0 0 120 40" preserveAspectRatio="xMidYMin slice">${ropePaths(120, 10, 8, 2.6)}</svg>
+      <div class="tt-card" style="left:14px;top:21px;transform:rotate(-4deg)"><i class="tt-peg"></i></div>
+      <div class="tt-card" style="left:56px;top:22px;transform:rotate(3deg)"><i class="tt-peg"></i></div>
+      <div class="tt-name">${t(NAMES[v])}</div>`;
+      th.onclick = () => changed({ theme: v, rope: "", peg: "" });
+      grid.appendChild(th);
+    });
+    const mix = (box, on, label, vars, inner, pick) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "mix" + (on ? " on" : "");
+      const i = document.createElement("i"); LOOK.setVars(i, vars); i.innerHTML = inner;
+      b.appendChild(i); b.appendChild(document.createTextNode(label)); b.onclick = pick; box.appendChild(b);
     };
-    ar.appendChild(sw);
-  });
-  st.appendChild(row(t("accent"), ar));
+    Object.keys(LOOK.ROPES).forEach((v) => mix(ropes, rope === v, t("rope_" + v), LOOK.ropeVars(v),
+      `<svg class="rope-mini" viewBox="0 0 58 34">${ropePaths(58, 13, 6, 4.8)}</svg>`, () => changed(LOOK.choose(draft, { rope: v }))));
+    Object.keys(LOOK.PEGS).forEach((v) => mix(pegs, peg === v, t("peg_" + v), LOOK.pegVars(v, acc),
+      '<b class="mp"></b><b class="mp pin"></b>', () => changed(LOOK.choose(draft, { peg: v }))));
+    drawAccent(acc);
+  }
+  // Accent: five of ours, or any colour. Only the one colour is picked; the
+  // lighter and darker shades and the text on it are worked out (look.js).
+  function drawAccent(acc) {
+    ar.innerHTML = "";
+    [["terra", t("aTerra")], ["mint", t("aMint")], ["sky", t("aSky")], ["navy", t("aNavy")], ["leica", t("trRed")]].forEach(([v, name]) => {
+      const sw = document.createElement("div"); sw.className = "accent-sw" + (acc.id === v ? " on" : "");
+      sw.innerHTML = `<i style="background:${LOOK.ACCENTS[v].base}"></i><span>${name}</span>`;
+      sw.onclick = () => changed({ accent: v });
+      ar.appendChild(sw);
+    });
+    const own = acc.id[0] === "#";
+    const sw = document.createElement("label"); sw.className = "accent-sw own" + (own ? " on" : "");
+    sw.innerHTML = `<i class="${own ? "" : "none"}"${own ? ` style="background:${acc.base}"` : ""}></i><span>${t("aOwn")}</span>`;
+    const pk = document.createElement("input"); pk.type = "color"; pk.value = acc.base; sw.appendChild(pk);
+    const hx = document.createElement("input"); hx.type = "text"; hx.className = "accent-hex"; hx.maxLength = 7; hx.spellcheck = false;
+    hx.value = own ? acc.id.toUpperCase() : ""; hx.placeholder = "#RRGGBB"; hx.title = t("aOwnTip");
+    // While the colour is being dragged only the preview follows: redrawing
+    // here would take the open picker away.
+    pk.oninput = () => { draft.accent = pk.value.toLowerCase(); hx.value = pk.value.toUpperCase(); sw.firstChild.className = ""; sw.firstChild.style.background = pk.value; showLook(); };
+    pk.onchange = () => changed({ accent: pk.value.toLowerCase() });
+    hx.oninput = () => { const h = LOOK.normHex(hx.value); hx.classList.toggle("bad", !!hx.value.trim() && !h); if (h && hx.value.replace("#", "").length === 6) { draft.accent = h; showLook(); } };
+    hx.onchange = () => { const h = LOOK.normHex(hx.value); if (h) changed({ accent: h }); else if (!hx.value.trim()) draw(); };
+    ar.appendChild(sw); ar.appendChild(hx);
+    note.textContent = acc.adjusted ? t("aPale") : "";
+  }
+  const wide = (label, box) => { const w = row(label, box); w.classList.add("wide"); return w; };
+  const note = document.createElement("div"); note.className = "sub"; note.style.textAlign = "right";
+  st.appendChild(grid);
+  st.appendChild(wide(t("mixRope"), ropes));
+  st.appendChild(wide(t("mixPeg"), pegs));
+  st.appendChild(wide(t("accent"), ar));
+  st.appendChild(note);
+  draw();
   // Tray icon colour (the exe icon is fixed; the tray one can change)
   const tr = document.createElement("div"); tr.className = "accent-row";
   [["a", t("aTerra")], ["e", t("aMint")], ["d", t("aSky")], ["b", t("trBlue")], ["c", t("trRed")]].forEach(([v, name]) => {
@@ -738,7 +796,7 @@ function saveSettings() {
     .catch((err) => setErr(String(err)))
     .finally(() => { $("saveBtn").disabled = false; });
 }
-function cancelSettings() { emit("theme:preview", cfg.theme || "soft"); emit("accent:preview", cfg.accent || "terra"); try { getCurrentWindow().close(); } catch (e) {} }
+function cancelSettings() { emit("look:preview", lookOf(cfg)); try { getCurrentWindow().close(); } catch (e) {} }
 
 $("saveBtn").addEventListener("click", saveSettings);
 $("cancelBtn").addEventListener("click", cancelSettings);
@@ -746,6 +804,8 @@ window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !capturing
 $("historyBack").addEventListener("click", hideHistory);
 // "Pause top-edge summon" in the tray flips the same switch.
 try { T.event.listen("settings:hover", (ev) => { draft.hover_enabled = !!ev.payload; if (page === "invoke") render(); }); } catch (e) {}
+// "Use as accent colour" on a colour card.
+try { T.event.listen("look:accent", (ev) => { draft.accent = cfg.accent = ev.payload; LOOK.paint(draft); if (page === "look") render(); }); } catch (e) {}
 // So does "hang by hand / automatically".
 try { T.event.listen("clip:mode", (ev) => { draft.clip_mode = ev.payload; if (page === "clip") render(); }); } catch (e) {}
 try { T.event.listen("settings:goto", (ev) => { if (ev.payload === "history") showHistory(); }); } catch (e) {}
@@ -755,8 +815,8 @@ window.addEventListener("unhandledrejection", (e) => { const el = document.getEl
 (async function boot() {
   try { const s = await invoke("get_settings"); if (s) cfg = JSON.parse(s); } catch (e) {}
   try { monitors = (await invoke("list_monitors")) || []; } catch (e) {}
-  draft = Object.assign({ notes_free: false, notes_split: false, bag_at: "", history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, hover_mode: "dwell", slide_pct: 20, hover_skip_fullscreen: true, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], drop_to_hang: true, text_drag_ext: "txt", accent: "terra", move_mod: "shift", fold_by_date: true, hotkey_shot: "Ctrl+Alt+S", hotkey_collage: "", hotkey_hang: "", clip_mode: "auto", tray_icon: "a", update_mode: "notify", skipped_version: "", line_display: "cursor", todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "", clip_skip_secret: true, clip_ignore_apps: "", search_engine: "baidu", search_url: "", drag_apps: DEFAULT_DRAG_APPS, data_dir: "" }, cfg);
-  document.documentElement.dataset.accent = draft.accent || "terra";
+  draft = Object.assign({ notes_free: false, notes_split: false, bag_at: "", history_days: 30, hotkey_clip: "Ctrl+Alt+C", hotkey_notes: "Ctrl+Alt+N", hover_enabled: true, dwell_ms: 250, hover_mode: "dwell", slide_pct: 20, hover_skip_fullscreen: true, flip_mod: "shift", retention_days: 30, lang: "auto", autostart: false, theme: "soft", rope: "", peg: "", watch_folders: [], font_family: "default", font_size: "medium", reminder_presets: ["m15", "h1", "tomorrow"], drop_to_hang: true, text_drag_ext: "txt", accent: "terra", move_mod: "shift", fold_by_date: true, hotkey_shot: "Ctrl+Alt+S", hotkey_collage: "", hotkey_hang: "", clip_mode: "auto", tray_icon: "a", update_mode: "notify", skipped_version: "", line_display: "cursor", todo_badge: true, todo_paste: true, todo_lead_min: 60, todo_date_days: 0, todo_date_time: "09:00", todo_noon_off: "12:00", todo_work_off: "17:30", todo_verbs: "", todo_prefixes: "", todo_times: "", clip_skip_secret: true, clip_ignore_apps: "", search_engine: "baidu", search_url: "", drag_apps: DEFAULT_DRAG_APPS, data_dir: "" }, cfg);
+  LOOK.paint(draft);
   previewFont(draft.font_family);
   LANG = pickLang(draft);
   render();

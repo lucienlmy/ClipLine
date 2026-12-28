@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <title>ClipLine 设置</title>
+<script src="look.js"></script>
 <link rel="stylesheet" href="styles.css" />
 <style>
   html, body { background: #fffdf9; height: 100%; }
@@ -11,26 +12,32 @@
   #snav { width: 168px; flex: none; padding: 14px 10px; background: rgba(0,0,0,0.025); border-right: 1px solid rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
   .snav-title { font-size: 16px; font-weight: 650; padding: 2px 10px 12px; }
   .snav-item { display: flex; align-items: center; gap: 9px; border: none; background: transparent; text-align: left; font-size: 13px; color: var(--ink); padding: 8px 10px; border-radius: 8px; cursor: pointer; }
-  .snav-item i { font-style: normal; width: 18px; text-align: center; font-size: 13px; opacity: 0.85; }
+  .snav-item .mi-ico { opacity: 0.8; }
+  .snav-item .mi-ico + span { margin-left: 0; }
   .snav-item:hover { background: rgba(0,0,0,0.05); }
-  .snav-item.on { background: rgba(var(--clay-rgb),0.13); color: var(--clay); font-weight: 600; }
+  .snav-item.on { background: rgba(var(--clay-rgb),0.13); color: var(--clay-text); font-weight: 600; }
   #sbody { flex: 1; overflow-y: auto; padding: 6px 24px 16px; -webkit-user-select: text; user-select: text; }
   .set-row > div:first-child { flex: 1; min-width: 0; }
   .set-row > .seg, .set-row > .switch, .set-row > .hk-input, .set-row > .btn-mini { flex: none; }
   .set-row > .seg { flex-wrap: nowrap !important; }
   .set-section > .sub { font-size: 11.5px; color: var(--ink-soft); }
   .theme-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .theme-sub { font-size: 11.5px; color: var(--ink-soft); margin: 0 0 8px; }
+  .set-row.wide { align-items: flex-start; }
+  .set-row.wide > div:first-child { flex: 0 0 64px; padding-top: 6px; }
+  .set-row.wide > div:last-child { flex: 1; }
+  .set-row.wide .accent-row { justify-content: flex-end; }
   .spage-title { font-size: 17px; font-weight: 650; margin: 14px 0 0; }
   #sfoot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 20px; border-top: 1px solid rgba(0,0,0,0.07); }
   #sfoot .set-err { flex: 1; margin: 0; font-size: 12px; color: #c0392b; }
   #sfoot button { border: none; border-radius: 999px; padding: 8px 18px; font-size: 13px; cursor: pointer; background: rgba(0,0,0,0.06); }
-  #sfoot button.primary { background: var(--clay); color: #fff; }
+  #sfoot button.primary { background: var(--clay); color: var(--on-clay); }
   /* top-edge trigger span */
   .hz { padding-bottom: 6px; }
   .hz-bar { position: relative; height: 28px; margin: 14px 9px 0; border-radius: 6px; background: rgba(0,0,0,0.055); border-top: 3px solid rgba(0,0,0,0.18); }
   .hz-span { position: absolute; top: 0; bottom: 0; display: flex; overflow: hidden; border-radius: 0 0 5px 5px; }
   .hz-span span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; white-space: nowrap; overflow: hidden; }
-  .hz-a { background: rgba(var(--clay-rgb),0.85); color: #fff; }
+  .hz-a { background: rgba(var(--clay-rgb),0.85); color: var(--on-clay); }
   .hz-b { background: rgba(var(--clay-rgb),0.28); color: var(--ink); }
   .hz-h { position: absolute; top: -9px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; border: 2px solid var(--clay); box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: ew-resize; touch-action: none; }
   .hz-h.on, .hz-h:hover { transform: scale(1.15); }
@@ -49,7 +56,7 @@
   .hist-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
   .hist-head b { font-size: 15px; }
   .hist-date { font-size: 12px; color: var(--ink-soft); }
-  .hist-cur { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: rgba(var(--clay-rgb),0.14); color: var(--clay); }
+  .hist-cur { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: rgba(var(--clay-rgb),0.14); color: var(--clay-text); }
   .hist-body { font-size: 13px; line-height: 1.65; }
   .hist-body .md-h { margin: 8px 0 2px; font-size: 13.5px; }
 </style>
@@ -68,6 +75,7 @@
     <div id="historyList"></div>
   </div>
   <script src="md.js"></script>
+  <script src="icons.js"></script>
   <script src="notice.js"></script>
   <script src="settings.js"></script>
 </body>

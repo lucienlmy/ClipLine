@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <title>ClipLine 截图</title>
+<script src="look.js"></script>
 <style>
-  :root { --accent: #d97757; --bar: #ffffff; --ink: #2b2a27; --soft: #8a867f; --hover: rgba(0,0,0,0.07); --kbd: rgba(0,0,0,0.38); }
+  :root { --bar: #ffffff; --ink: #2b2a27; --soft: #8a867f; --hover: rgba(0,0,0,0.07); --kbd: rgba(0,0,0,0.38); }
   html.dark { --bar: #2b2e34; --ink: #eceae6; --soft: #9a9ea6; --hover: rgba(255,255,255,0.09); --kbd: rgba(255,255,255,0.42); }
   html, body { margin: 0; height: 100%; overflow: hidden; cursor: crosshair; user-select: none; -webkit-user-select: none;
     font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background: #000; }
@@ -13,9 +14,9 @@
      repainted the whole screen on every mouse move) */
   .dim { position: fixed; background: rgba(0,0,0,0.45); pointer-events: none; display: none; }
   #sel, #hov { position: fixed; display: none; pointer-events: none; box-sizing: border-box; }
-  #sel { border: 1.5px solid var(--accent); }
-  #sel i { position: absolute; width: 8px; height: 8px; background: #fff; border: 1.5px solid var(--accent); border-radius: 2px; box-sizing: border-box; }
-  #hov { border: 2px solid var(--accent); }
+  #sel { border: 1.5px solid var(--clay); }
+  #sel i { position: absolute; width: 8px; height: 8px; background: #fff; border: 1.5px solid var(--clay); border-radius: 2px; box-sizing: border-box; }
+  #hov { border: 2px solid var(--clay); }
   #hov:not(.mask) { border-style: dashed; }
   #size { position: fixed; background: rgba(20,20,20,0.85); color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 4px; display: none; pointer-events: none; white-space: nowrap; }
   #hint { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: rgba(20,20,20,0.8); color: #fff;
@@ -23,11 +24,11 @@
   #bar { position: fixed; display: none; align-items: center; gap: 2px; background: var(--bar); border-radius: 10px; padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); cursor: default; }
   #bar button { position: relative; width: 36px; height: 34px; border: none; background: transparent; border-radius: 7px; cursor: pointer; color: var(--ink); display: grid; place-items: center; padding: 0; }
   #bar button:hover { background: var(--hover); }
-  #bar button.on { background: var(--hover); color: var(--accent); }
+  #bar button.on { background: var(--hover); color: var(--clay-text); }
   #bar button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   #bar button kbd { position: absolute; right: 2px; bottom: 1px; font: 600 8.5px/1 "Segoe UI", sans-serif; color: var(--kbd); }
-  #bar button.primary { background: var(--accent); color: #fff; }
-  #bar button.primary kbd { color: rgba(255,255,255,0.75); }
+  #bar button.primary { background: var(--clay); color: var(--on-clay); }
+  #bar button.primary kbd { color: inherit; opacity: 0.75; }
   #bar button.primary:hover { filter: brightness(1.06); }
   #bar .sep { width: 1px; height: 20px; background: var(--hover); margin: 0 3px; }
   #tip { position: fixed; display: none; background: rgba(20,20,20,0.9); color: #fff; font-size: 12px; padding: 4px 9px; border-radius: 5px; pointer-events: none; white-space: nowrap; }
@@ -78,7 +79,6 @@
   log(`open ${window.innerWidth}x${window.innerHeight} dpr=${window.devicePixelRatio}`);
   let lang = "zh";
   const t = (k) => (L[lang] || L.zh)[k] || k;
-  const ACCENTS = { terra: "#d97757", mint: "#58b980", sky: "#5db2fc", navy: "#193584", leica: "#d41f26" };
   const KEYS = { annotate: "E", ocr: "W", qr: "Q", pin: "P", color: "C", reselect: "A", cancel: "Esc", hang: "Enter" };
 
   function applyLang() {
@@ -89,8 +89,7 @@
   invoke("get_settings").then((raw) => {
     const s = JSON.parse(raw || "{}");
     lang = (s.lang === "auto" ? s.sys_lang : s.lang) === "en" ? "en" : "zh";
-    document.documentElement.classList.toggle("dark", s.theme === "graphite");
-    document.documentElement.style.setProperty("--accent", ACCENTS[s.accent] || ACCENTS.terra);
+    LOOK.paint(s, { dark: true });
     applyLang();
   }).catch(() => {});
 

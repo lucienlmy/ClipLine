@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <title>ClipLine 更新</title>
+<script src="look.js"></script>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
     font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; user-select: none; -webkit-user-select: none; }
@@ -10,7 +11,7 @@
     box-shadow: 0 10px 28px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.06); padding: 16px 16px 12px; display: flex; flex-direction: column;
     animation: swing 0.9s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 50% -30px; }
   @keyframes swing { 0% { transform: translateY(-30px) rotate(-6deg); opacity: 0; } 40% { opacity: 1; } 60% { transform: rotate(3deg); } 100% { transform: none; } }
-  #peg { position: absolute; top: -2px; left: 50%; width: 12px; height: 24px; margin-left: -6px; border-radius: 5px; background: linear-gradient(#e6a985, #d97757); }
+  #peg { position: absolute; top: -2px; left: 50%; width: 12px; height: 24px; margin-left: -6px; border-radius: 5px; background: var(--peg-grad); }
   #drag { position: absolute; inset: 0 40px auto 0; height: 34px; -webkit-app-region: drag; }
   #x { position: absolute; top: 8px; right: 10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: transparent; font-size: 12px; opacity: 0.55; }
   #x:hover { opacity: 1; background: rgba(0,0,0,0.08); }
@@ -27,18 +28,19 @@
   #notes p { margin: 3px 0; }
   .spacer { flex: 1; }
   #bar { height: 8px; border-radius: 99px; background: rgba(0,0,0,0.08); overflow: hidden; margin-top: 14px; }
-  #fill { height: 100%; width: 0; background: #d97757; border-radius: 99px; transition: width 0.2s; }
+  #fill { height: 100%; width: 0; background: var(--clay); border-radius: 99px; transition: width 0.2s; }
   #bar.indet #fill { width: 35%; animation: slide 1.1s ease-in-out infinite; }
   @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
   .row { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
   button { border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; background: rgba(0,0,0,0.07); color: inherit; white-space: nowrap; }
   button:hover { background: rgba(0,0,0,0.13); }
-  button.primary { background: #d97757; color: #fff; }
-  button.primary:hover { background: #c96646; }
+  button.primary { background: var(--clay); color: var(--on-clay); }
+  button.primary:hover { background: var(--clay); filter: brightness(0.94); }
+  #x svg, #icon svg { display: block; margin: auto; }
   button.link { background: transparent; padding: 6px 4px; opacity: 0.7; text-decoration: underline; }
   .push { margin-left: auto; }
   .err { color: #b2442a; }
-  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(0,0,0,0.15); border-top-color: #d97757; border-radius: 50%; animation: rot 0.8s linear infinite; }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(0,0,0,0.15); border-top-color: var(--clay); border-radius: 50%; animation: rot 0.8s linear infinite; }
   @keyframes rot { to { transform: rotate(360deg); } }
 </style>
 </head>
@@ -46,14 +48,16 @@
   <div id="card">
     <i id="peg"></i>
     <div id="drag"></div>
-    <button id="x">✕</button>
-    <div class="kicker"><span id="icon">⬆</span><span id="kick"></span></div>
+    <button id="x" data-ico="x" data-ico-size="13"></button>
+    <div class="kicker"><span id="icon"></span><span id="kick"></span></div>
     <div id="title"></div>
     <div id="sub"></div>
     <div id="mid"></div>
     <div class="row" id="btns"></div>
   </div>
+<script src="icons.js"></script>
 <script>
+  LOOK.follow();
   const T = window.__TAURI__;
   const invoke = T.core.invoke;
   const $ = (id) => document.getElementById(id);
@@ -97,6 +101,7 @@
     [/^正在下载中$/, "Already downloading"],
     [/^下载失败：/, "Download failed: "],
     [/^下载的文件不完整.*$/, "The download is incomplete; please retry"],
+    [/^下载的文件校验不通过.*$/, "The download doesn't match the checksum GitHub gives; please retry"],
     [/^下载的文件无效.*$/, "The downloaded file is invalid; please retry"],
     [/^还没有下载更新$/, "The update hasn't been downloaded yet"],
     [/^更新文件不见了.*$/, "The update file is gone; please download it again"],
@@ -150,7 +155,7 @@
     const i = st.info || {};
     const kind = i.kind === "installer" ? tr("installer") : tr("portable");
     $("btns").innerHTML = "";
-    $("icon").textContent = "⬆";
+    $("icon").innerHTML = ICONS.icon("upgrade", 14);
     $("sub").classList.remove("err");
     const mid = $("mid"); mid.innerHTML = "";
 
@@ -163,7 +168,7 @@
         btn(tr("close"), close, "push");
         break;
       case "uptodate":
-        $("icon").textContent = "✓";
+        $("icon").innerHTML = ICONS.icon("check", 14);
         $("title").textContent = tr("uptodate");
         $("sub").textContent = tr("uptodateSub", { cur: i.current || "", kind, latest: i.latest || "" });
         btn(tr("releasePage"), () => invoke("open_release_page"), "link");
@@ -190,7 +195,7 @@
         break;
       }
       case "ready":
-        $("icon").textContent = "✓";
+        $("icon").innerHTML = ICONS.icon("check", 14);
         $("title").textContent = tr("ready", { v: i.latest });
         $("sub").textContent = (i.kind === "installer" ? tr("readyInst") : tr("readyPort")) + (mode === "auto" ? tr("readyAuto") : "");
         btn(tr("laterBtn"), close, "push");

@@ -200,6 +200,10 @@ pub struct Rope {
     /// Bumped on every drop and roll-up, so a delayed hide only acts if
     /// nothing happened to the line since.
     pub seq: AtomicU64,
+    /// Its WebView is on the low memory target (mem.rs).
+    pub low: AtomicBool,
+    /// Up, waiting to be put on it.
+    pub resting: AtomicBool,
 }
 
 impl Rope {
@@ -214,6 +218,8 @@ impl Rope {
             tall: AtomicBool::new(false),
             catching: AtomicBool::new(false),
             seq: AtomicU64::new(0),
+            low: AtomicBool::new(false),
+            resting: AtomicBool::new(false),
         }
     }
     pub fn hwnd(&self) -> isize {
@@ -231,6 +237,7 @@ impl Rope {
         self.modal.store(false, Relaxed);
         self.tall.store(false, Relaxed);
         self.catching.store(false, Relaxed);
+        self.low.store(false, Relaxed);
         self.seq.fetch_add(1, Relaxed);
     }
 }

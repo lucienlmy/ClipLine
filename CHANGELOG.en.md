@@ -2,6 +2,31 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.25.0 · 2026-12-28
+
+### 🎨 Mix themes, pick your own accent
+- Settings → Appearance: a theme used to be all or nothing; now **rope, clips and accent are chosen separately**. The five themes are still there and put on the whole set with one click. Your colours stay as they were after the update.
+- Clips can follow the accent, or stay terracotta, silver, linen, porcelain or graphite.
+- **Any accent colour**: click "Custom", or type a colour code. The lighter and darker shades and the text on buttons are worked out for you; a colour too pale to tell from the background is shown slightly darker.
+- **Right-click a colour card → "Use as accent colour"**: press `C` while taking a screenshot to pick a colour, and use it straight from the line. You can undo it for 6 seconds.
+- Buttons in mint and sky now have dark text, which is easier to read.
+- The reminder, update, annotation and desktop-pin windows were always terracotta; they now follow your colours.
+
+### 🪢 Looks
+- The rope has strands, a highlight and a shadow, and each of the five ropes has its own character. The clips keep their shape.
+- Picture cards have a white photo-paper edge; the bottom bar is warm white and no longer looks grey on dark wallpapers.
+- Cards, bar, editor, settings and the small windows share one set of line icons.
+- **Buttons no longer cover the text**: ✕, preview, the star and the "To-do" mark now sit on the edge of the card.
+
+### 🪶 Less memory
+- Cards made from picture files, and pictures inside a file stack, load a thumbnail instead of the whole file. It matters most with many photos on the line.
+- When the line has been up for 8 seconds, Windows takes back the memory it doesn't need for now; it is restored before the line drops again. Clipboard watching and reminders are not affected.
+
+### 🔧 Also
+- Text recognition: an English Windows reads Chinese as long as the Chinese component is installed. Half-width punctuation next to Chinese becomes full-width; times, addresses and file names are left alone.
+- Downloaded updates are checked against their SHA-256 and not installed if it doesn't match.
+- Fixed: with the default terracotta accent, the hotkey box had no background while recording.
+
 ## v1.24.1 · 2026-12-27
 
 ### 🚀 Launch at startup

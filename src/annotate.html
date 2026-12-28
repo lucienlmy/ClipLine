@@ -3,26 +3,29 @@
 <head>
 <meta charset="UTF-8" />
 <title>标注 — ClipLine</title>
+<script src="look.js"></script>
 <style>
-  :root { --accent: #d97757; --ink: #2b2a27; --soft: #6b6862; }
+  :root { --ink: #2b2a27; --soft: #6b6862; }
   html, body { margin: 0; height: 100%; background: #f3f1ec; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
     user-select: none; -webkit-user-select: none; }
   #wrap { display: flex; flex-direction: column; height: 100vh; }
   #tools { display: flex; align-items: center; gap: 4px; padding: 8px 10px; background: #fffdf9; border-bottom: 1px solid rgba(0,0,0,0.08); flex-wrap: wrap; }
   .tb { border: none; background: transparent; border-radius: 7px; height: 30px; min-width: 32px; padding: 0 8px; font-size: 13px; cursor: pointer; color: var(--ink); }
   .tb:hover { background: rgba(0,0,0,0.06); }
-  .tb.on { background: rgba(217,119,87,0.16); color: #b85c3d; font-weight: 600; }
+  .tb.on { background: rgba(var(--clay-rgb),0.16); color: var(--clay-link); font-weight: 600; }
+  .tb svg, .act svg { vertical-align: -0.2em; }
+  .act svg + span { margin-left: 5px; }
   .sep { width: 1px; height: 22px; background: rgba(0,0,0,0.1); margin: 0 6px; }
   .sw { flex: none; display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.18); cursor: pointer; margin: 0 2px; }
   .sw.on { box-shadow: 0 0 0 2px var(--ink); }
   .grow { flex: 1; }
   #colors { display: inline-flex; align-items: center; }
-  @media (max-width: 1060px) { .lbl { display: none; } .tb { padding: 0 5px; min-width: 28px; } .sep { margin: 0 3px; } .act { padding: 0 11px; } .sw { margin: 0 1px; } }
+  @media (max-width: 1190px) { .lbl { display: none; } .tb { padding: 0 5px; min-width: 28px; } .sep { margin: 0 3px; } .act { padding: 0 11px; } .sw { margin: 0 1px; } }
   .act { border: none; border-radius: 999px; height: 30px; padding: 0 14px; font-size: 13px; cursor: pointer; background: rgba(0,0,0,0.06); color: var(--ink); margin-left: 4px; }
-  .act.primary { background: var(--accent); color: #fff; }
+  .act.primary { background: var(--clay); color: var(--on-clay); }
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; padding: 14px; }
   #cv { max-width: 100%; max-height: 100%; box-shadow: 0 4px 18px rgba(0,0,0,0.18); background: #fff; cursor: crosshair; touch-action: none; }
-  #txt { position: absolute; display: none; min-width: 60px; padding: 2px 4px; border: 1.5px dashed var(--accent); background: rgba(255,255,255,0.7);
+  #txt { position: absolute; display: none; min-width: 60px; padding: 2px 4px; border: 1.5px dashed var(--clay); background: rgba(255,255,255,0.7);
     outline: none; font-family: inherit; white-space: pre; user-select: text; -webkit-user-select: text; }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 7px 14px; border-radius: 999px;
     font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
@@ -32,13 +35,13 @@
 <body>
 <div id="wrap">
   <div id="tools">
-    <button class="tb on" data-tool="pen" title="画笔 (P)">✏<span class="lbl"> 画笔</span></button>
-    <button class="tb" data-tool="arrow" title="箭头 (A)">↗<span class="lbl"> 箭头</span></button>
-    <button class="tb" data-tool="rect" title="方框 (R)">▭<span class="lbl"> 方框</span></button>
-    <button class="tb" data-tool="ellipse" title="椭圆 (E)">◯<span class="lbl"> 椭圆</span></button>
-    <button class="tb" data-tool="text" title="文字 (T)">T<span class="lbl"> 文字</span></button>
-    <button class="tb" data-tool="mosaic" title="马赛克 (M)">▦<span class="lbl"> 马赛克</span></button>
-    <button class="tb" data-tool="num" title="序号 (N)">①<span class="lbl"> 序号</span></button>
+    <button class="tb on" data-tool="pen" title="画笔 (P)" data-ico="edit"><span class="lbl"> 画笔</span></button>
+    <button class="tb" data-tool="arrow" title="箭头 (A)" data-ico="arrow"><span class="lbl"> 箭头</span></button>
+    <button class="tb" data-tool="rect" title="方框 (R)" data-ico="rect"><span class="lbl"> 方框</span></button>
+    <button class="tb" data-tool="ellipse" title="椭圆 (E)" data-ico="ellipse"><span class="lbl"> 椭圆</span></button>
+    <button class="tb" data-tool="text" title="文字 (T)" data-ico="text"><span class="lbl"> 文字</span></button>
+    <button class="tb" data-tool="mosaic" title="马赛克 (M)" data-ico="mosaic"><span class="lbl"> 马赛克</span></button>
+    <button class="tb" data-tool="num" title="序号 (N)" data-ico="num"><span class="lbl"> 序号</span></button>
     <span class="sep"></span>
     <span id="colors"></span>
     <span class="sep"></span>
@@ -46,12 +49,12 @@
     <button class="tb on" data-size="2" title="中">中</button>
     <button class="tb" data-size="3" title="粗">粗</button>
     <span class="sep"></span>
-    <button class="tb" id="undo" title="撤销 (Ctrl+Z)">↶</button>
-    <button class="tb" id="redo" title="重做 (Ctrl+Y)">↷</button>
+    <button class="tb" id="undo" title="撤销 (Ctrl+Z)" data-ico="undo"></button>
+    <button class="tb" id="redo" title="重做 (Ctrl+Y)" data-ico="redo"></button>
     <span class="grow"></span>
-    <button class="act" id="ocr" title="识别图片中的文字">文 识别文字</button>
+    <button class="act" id="ocr" title="识别图片中的文字" data-ico="ocr"><span>识别文字</span></button>
     <button class="act" id="cancel">取消</button>
-    <button class="act primary" id="done" title="保存为新卡片并复制 (Ctrl+S)">✓ 完成</button>
+    <button class="act primary" id="done" title="保存为新卡片并复制 (Ctrl+S)" data-ico="check"><span>完成</span></button>
   </div>
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -59,7 +62,9 @@
   </div>
 </div>
 <div id="toast"></div>
+<script src="icons.js"></script>
 <script>
+  LOOK.follow();
   const T = window.__TAURI__;
   const invoke = T.core.invoke;
   const $ = (id) => document.getElementById(id);

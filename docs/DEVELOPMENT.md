@@ -10,12 +10,12 @@
   - `winx.rs`：低级鼠标钩子、自研 OLE 拖出（文字卡：资源管理器得到文件 / 其它应用得到文字；文件卡：shell 数据对象）、自研拖入目标（替代 wry 失效的那个）、资源管理器选中项兜底、诊断日志 `dlog`。
   - `shot.rs`：GDI 截全虚拟屏、Windows 自带 OCR（Windows.Media.Ocr）。截屏前先用 `window_rects` 记下可见顶层窗口（`EnumWindows` 的 z 序，前面的在前；跳过最小化、cloaked、点击穿透的窗口和桌面 Progman/WorkerW；矩形取 DWM 的 `EXTENDED_FRAME_BOUNDS`，不含阴影），存进 `Capture.wins`。截图界面**每块显示器一个窗口**（标签 `shot-0`、`shot-1`…，`SHOT_MONS` 记着每个窗口在整张截图里的区域 `[x,y,w,h]`；`close_shot` 一次关掉全部，任何一个被关掉也会连带全关）。`get_shot_region` / `get_shot_image` / `get_shot_windows` 都按调用窗口的标签取自己那一块；`get_shot_windows` 把窗口矩形换成这块屏的坐标、末尾补上这块屏本身，供选区吸附；页面调 `shot_patch` / `finish_shot` 时加上区域偏移换回整张截图的坐标。各屏之间用 `shot:sync` 事件同步：开始框选时通知别的屏取消选区，取色模式也一起开关；鼠标移进哪块屏就 `shot_focus` 把键盘焦点给它。`shot_patch` 给取色放大镜返回原始像素（背景图是 JPEG，颜色不准，取色一律问 Rust）；`finish_color` 复制 `#RRGGBB` 并发一张文字卡（前端 `classify` 认成颜色卡）。
   - `theme.rs`（v1.20.0）：`apps_dark`、`allow_dark_menus`，见下文「托盘菜单」。`datadir.rs`（v1.20.0）：数据根、搬家、备份，见下文「数据位置与备份」。
-  - `edge.rs`（v1.18.0）：`foreground_fullscreen` 和滑行提示细线。细线是原生分层窗口（`WS_EX_LAYERED | TRANSPARENT | TOPMOST | TOOLWINDOW | NOACTIVATE`，不开 WebView），在自己的线程和消息循环里，首次 `show` 时才创建；光标线程只调 `edge::show(Hint{x0, x, target, top, scale})` / `edge::hide()`（状态没变不发消息）。品红色键透明 + 整体 alpha 235，GDI `FillRect` 画：起点到刻度的细轨（强调色掺白）、起点到光标的粗条、刻度。滑出 3% 屏宽才显示。颜色由 `apply_settings_to_state` 按 `accent_rgb`（和 `shot.html` 的 `ACCENTS` 同一张表）设置。
+  - `edge.rs`（v1.18.0）：`foreground_fullscreen` 和滑行提示细线。细线是原生分层窗口（`WS_EX_LAYERED | TRANSPARENT | TOPMOST | TOOLWINDOW | NOACTIVATE`，不开 WebView），在自己的线程和消息循环里，首次 `show` 时才创建；光标线程只调 `edge::show(Hint{x0, x, target, top, scale})` / `edge::hide()`（状态没变不发消息）。品红色键透明 + 整体 alpha 235，GDI `FillRect` 画：起点到刻度的细轨（强调色掺白）、起点到光标的粗条、刻度。滑出 3% 屏宽才显示。颜色由 `apply_settings_to_state` 按 `accent_rgb` 设置（五种预设色和 `src/look.js` 对应，另认 `#rrggbb`；`node tools/look_test.js` 核对两边一致）。
   - `rope.rs`（v1.22.0）：`Rope` = 一根绳子的全部状态（窗口标签、句柄 `hwnd`、`modal`、`tall`、`catching`、`seq`、`st: LineState`），每个绳子窗口一份，在 `ROPES`（见下文「每块屏各挂各的便签」）；所有绳子共用的呼出设置在 `main.rs` 的 `SUMMON`。固定的状态机也在这里，纯逻辑、带单元测试。`zorder.rs`（v1.22.0）：窗口叠放次序——绳子上面是谁（`z_above`）、放回去（`z_put`）、被盖住没有（`covered`）、焦点在谁那里（`front`）。见下文「固定绳子」。
   - `display.rs`：显示器列表（Win32 `EnumDisplayMonitors` + `GetDpiForMonitor`，缓存 1 秒，插拔后自动更新）、系统界面语言。`main.rs` 里 `target_monitor` 按设置 `line_display`（`cursor` / `primary` / 设备名如 `\\.\DISPLAY2`）选屏，`fit_line_to` 按那块屏的缩放重算绳子尺寸，`place_window` 先移位再改尺寸再移位（跨缩放比例移动时 Windows 会先自动缩放一次）。提醒 / 更新卡片用 `place_corner_card` 放在同一块屏右下角。
   - 更新历史：`get_changelog(lang)` 用 `include_str!` 把仓库根目录的 `CHANGELOG.md` / `CHANGELOG.en.md` 编进 exe（离线可看，改了要重新编译）。启动时 `note_version_seen` 比较设置里的 `seen_version` 和当前版本：新装（没有 settings.json 也没有 data.json）不弹，降级不弹，`seen_version` 为空（v1.7.0 之前存的设置）算升级；需要弹时约 2.5 秒后开 `news.html`（标签 `news`，右下角）。「全部更新历史」走 `open_changelog`：设置窗口已开就发 `settings:goto`，没开就先记在 `SETTINGS_GOTO`，`settings.js` 启动时用 `settings_goto` 取走。
   - **单实例**：`tauri-plugin-single-instance` 在 `main()` 里第一个注册（按 identifier `com.clipline.app` 互斥，安装版和便携版也互斥）。第二个进程直接退出，已在运行的进程在回调里 `drop_line(Clipboard)` 并发 `app:again`，`app.js` 提示「已在运行」。自动更新带 `--after-update <pid>` 启动的新版，`update::on_startup` 会在插件初始化之前先等旧进程退出（最多 15 秒），所以不会被当成第二个实例。
-  - `update.rs`：检查更新。用系统的 `URLDownloadToFileW` 访问 GitHub API（`releases/latest`）和下载安装文件，不引入 TLS 库，走系统代理；状态集中在 `STATUS`，每次变化由 `main.rs` 广播 `update:status`，`update.html` 负责显示。
+  - `update.rs`：检查更新。用系统的 `URLDownloadToFileW` 访问 GitHub API（`releases/latest`）和下载安装文件，不引入 TLS 库，走系统代理；下载后核对 GitHub 接口给出的 `digest`（SHA-256），安装前再核对一次；接口没给时只查大小和文件头。状态集中在 `STATUS`，每次变化由 `main.rs` 广播 `update:status`，`update.html` 负责显示。
 - **数据位置与备份**（v1.20.0，`datadir.rs`，`main.rs` 的「Data location, moving, backups」一节，设置页 `sectionData`）：settings.json **永远**在默认配置目录 `%APPDATA%\com.clipline.app`（它记着数据在哪）。其余（data.json、`images/`、`attachments/`、WebView2 缓存 `EBWebView` / `EBWebView-shot`）都在「数据根」：默认 = `%APPDATA%\com.clipline.app`（缓存在 `%LOCALAPPDATA%\com.clipline.app`），设置 `data_dir` 非空时 = 那个文件夹（`<所选>\ClipLine`，全部放一起）。`main()` 在 Tauri 启动前用 `datadir::early_root` 直接读 settings.json，再改 `context.config_mut().app.app_directories_override`（只覆盖 data / local_data，不动 config），所以所有 `app_data_dir()` 和 WebView 的默认数据目录都跟着走——**数据文件一律用 `app_data_dir()`，别再用 `app_config_dir()`**（默认时两者相同，自定义后只有 settings.json 在后者）。文件夹打不开（移动硬盘没接）时 `DATA_MISSING` 记下，用默认位置跑并在启动时弹提示。`update_settings` 不接收 `data_dir` / `old_data_dir`，只由 `move_data_dir` / `trash_old_data` 改。
   - 搬家 `move_data_dir(dest)`（空 = 回默认）：检查目标（不能是当前位置或其内外、已有别人的 data.json 时拒绝——除非就是上次留下的旧位置 `old_data_dir`、可写）→ 原生确认框 `ask` → `freeze_state`（发 `data:flush` 让绳子窗口立即存一次，然后 `STATE_FROZEN`：之后的 `save_state` 只放进内存 `STATE_HELD`，`STATE_IO` 锁保证不和正在写的冲突）→ `copy_items` 复制 `ITEMS`（data.json / images / attachments；缓存不复制，新位置重建）→ data.json 用 `rewrite_paths` 把旧根下的绝对路径换成新根（按 JSON 逐个字符串改，ASCII 不分大小写）→ 写 `data_dir`、`old_data_dir` → `restart_soon`。失败就 `thaw_state` 原样恢复。旧位置不自动删，设置页「移到回收站」走 `trash_old_data`（`trash` crate，只删 `ITEMS` 和两个缓存文件夹，从不碰 settings.json；旧位置是默认位置时缓存在 `%LOCALAPPDATA%`）。
   - 备份：`export_settings` / `import_settings` 是 .json（`portable_settings` 去掉 `data_dir`、`old_data_dir`、`skipped_version`、`seen_version`，加 `clipline_settings` 标记；导入用 `merge_settings` 盖在当前设置上，未知键忽略，然后 `commit_settings`）。`backup_all` 是**不压缩**的 zip（`zip` crate 关掉默认特性，只支持 Stored——图片本来就是压缩格式）：`clipline-backup.json`（app、version、`root` 原数据根）、settings.json、data.json、`images/…`、`attachments/…`。`restore_backup`：认 manifest → 确认 → 冻结 → 现在的 data.json 另存 `data.before-restore-<ms>.json` → 只解出 `images/`、`attachments/`（`enclosed_name` 防 `..`）→ data.json 按 manifest 的 `root` 改路径 → 设置 `merge_settings` → 重启。图片是合并（同名覆盖），不删现有文件。
@@ -66,11 +66,22 @@
   - **收纳袋**：`bag_at`（"" 主屏 / all / 显示器 id），`bagHere()` 决定显示和右侧留不留 `BAG_ROOM`。
   - 要跨窗口打开便签（提醒「打开」、钉住的便签双击、剪贴板卡转便签）一律走 `openOnScreen` → `show_notes` → `note:open`。绳子上直接改的设置，写回后要 `tellSettings()`。
 - **浮层拉长窗口**（v1.16.0，Rust `set_tall`，`app.js` 的 `refreshModal` / `sheetOpen`）：编辑器、阅读视图、收纳袋、分类管理、文字预览、文件叠、`#ctx`（右键菜单、提醒面板、时间选择）任一打开时，绳子窗口左上角不动、高度拉到所在显示器工作区底部（任务栏不挡），`<html>` 加 `.tall`；全关掉再缩回 `notes_h`。放下绳子（`drop_line_ex`）时 `TALL` 清零，`place_window` 恢复原高度。窗口失去焦点（点任务栏、`Alt+Tab`）而浮层还开着时 `away = true` 先缩回，回到窗口再拉长——以前编辑时能点绳子下面的程序，拉长后挡住了，靠这个补回来。浮层样式都在 `styles.css` 末尾一节：从固定的上边距往下排、尺寸用 `vh`，窗口变高变矮时浮层不左右跳、只有下沿跟着动。右键菜单打开时窗口还是矮的，位置用 `ctxY` 记下想要的 y，窗口变高后 `reclampCtx` 放回去。拉长后绳子下面的透明区域点一下只关菜单，不收绳子（`pointerBelowLine`）。窗口 `resize` 只在**宽度**变了才重排绳子，高度变化不重画。
-- **右键菜单与图标**（v1.19.0）：`src/icons.js`（全局 `ICONS.icon(name)`）是一套 16×16、线宽 1.25、圆头、`currentColor` 的线条 SVG，自己画的，没有引入图标库；加新菜单项先在这里补图标。菜单行一律用 `app.js` 的 `menuItem(icon, label, fn, danger)` 生成（`.mi` 样式，`danger` = 红色），菜单左边界用 `ctxX(x)`（按实际宽度夹住，要在 `ctx.hidden = false` 之后调）。文案里别再写 `✎`、`文` 这类充当图标的字符。提醒面板、分类菜单不用这套。钉图窗口的右键是系统原生菜单，没有图标。
+- **右键菜单与图标**（v1.19.0，v1.25.0 起全部窗口都用）：`src/icons.js`（全局 `ICONS.icon(name, size)`；HTML 里写 `data-ico="名字"`、可加 `data-ico-size`，加载时自动填进去，按钮里要换文字的部分另放一个 `<span>`）是一套 16×16、线宽 1.25、圆头、`currentColor` 的线条 SVG，自己画的，没有引入图标库；加新菜单项先在这里补图标。菜单行一律用 `app.js` 的 `menuItem(icon, label, fn, danger)` 生成（`.mi` 样式，`danger` = 红色），菜单左边界用 `ctxX(x)`（按实际宽度夹住，要在 `ctx.hidden = false` 之后调）。文案里别再写 `✎`、`文` 这类充当图标的字符。提醒面板、分类菜单不用这套。钉图窗口的右键是系统原生菜单，没有图标。
 - **另存为**（v1.19.0，`app.js` 的 `saveAs`，Rust `save_image_as` / `save_text_as`）：页面把每种格式要写的内容都备好（`kinds: [{ext, label, text}]`，第一个是默认，按 `text_drag_ext` 排），Rust 弹窗后**按用户最后定的扩展名**挑内容写；不认识的扩展名写原文 `raw`。便签的 .txt 走 `MD.text`、.html 走 `MD.page`；附图在页面里只写占位 `<img src="clipline-att:N">`，选了 html 才由 `embed_images` 读文件换成 data URL（便签文字都转义过，撞不上占位）。编码看 `text_bytes`：都是 UTF-8，txt / csv / ps1 带 BOM，文档和 Windows 脚本用 CRLF，其余 LF。弹窗期间 `dialogOpen` 让 `refreshModal` 保持 `set_modal`，绳子不收；保存后多留 1.5 秒让人看到提示。图片写盘统一走 `write_image`（钉图、拼图也用它）：JPEG 质量 92、铺白底，BMP 铺白底，其余 PNG；格式没变就直接复制原文件，目标就是卡片自己的文件时什么都不做（复制到自身会清空文件）。
+- `ocrtext.rs`（v1.25.0）：识别结果的标点整理，纯逻辑、带单元测试。引擎选择在 `shot.rs` 的 `pick_engine`：用户语言是英文（或没有可用引擎）时优先用简体中文引擎，其它语言不动。
 - `src/md.js`：小型 Markdown 渲染器（先整体转义再生成标记，链接只给 `data-href`，由页面自己 `invoke("open_url")`）。便签卡片、阅读视图、编辑器预览、提醒卡片、更新历史共用；`MD.releases` 把 CHANGELOG 按 `## v1.2.3 · 日期` 切成各个版本；按行渲染，待办方框带 `data-idx`（源文本行号），打勾用 `MD.toggle`。待办写法兼容 `- [ ]` / `[ ]` / `[]`。提醒卡片收到整篇便签和正文起始行号 `from`（`MD.render(body, {from})`），方框的 `data-idx` 就是便签里的行号；打勾时卡片自己 `emit("remind:toggle", {id, idx, line})`，主窗口核对该行原文没变再 `toggleCheck`。提醒卡片和「已更新」卡片里各有一份同样的 Markdown 样式（`remind.html`、`news.html` 不加载 `styles.css`），改样式时几处一起改。
 - 设置窗口（`settings.html` / `settings.js`）：左侧分类栏 + 右侧单页，`PAGES` 列出七页（general / invoke / clip / notes / look / about / donate；打赏页的收款码在 `src/img/donate-*.png`，是 `assets/` 里同名文件的副本），每页一个 `pageXxx(body)` 函数，`goPage` 切页后整页重绘。所有页共用一份 `draft`，「保存」一次提交；错误提示统一写在底部的 `#setErr`（`setErr()`）。打开「更新历史」时会先切到「关于」页。新增设置项时放进对应的页函数，别再加新的长区块。窗口尺寸在 `create_settings_window`（720×540，最小 600×420）。
-- `src/`：前端静态页。`app.js` 主界面（绳子布局：收藏区 / 今天 / 日期叠、卡片、便签、提醒、整理），`settings.*`、`pin.html`、`shot.html`（截图选区：先选后截——拖动框选或单击选窗口，选区可拖柄调整 / 移动 / 方向键微调，回车或双击才执行；浮条是图标 + 快捷键角标，主题为 graphite 时用深色，强调色从设置读，色值表 `ACCENTS` 要和 `styles.css` 的 `data-accent` 同步；`C` 进入取色）、`annotate.html`（标注）、`remind.html`（提醒卡片）、`update.html`（更新卡片）、`news.html`（「已更新到 vX」卡片）。
+- **颜色都在 `src/look.js`**（v1.25.0，全局 `LOOK`，每个页面在 `<head>` 里最先加载）：绳子 `ROPES`、夹子 `PEGS`、强调色 `ACCENTS` 三张表只此一份，页面里不写死颜色，也不留默认值（加载时先涂陶土橙）。`LOOK.paint(设置, {dark})` 把 `--clay…` `--rope…` `--peg-grad…` `--pin-base…` 写到 `<html>` 上；小窗口一句 `LOOK.follow()` 就够，设置改了（`settings:changed`）会自己重涂。
+  - 设置：`accent` = 预设名或 `#rrggbb`；`theme` = 上次选的整套；`rope` / `peg` 为空 = 跟着 `theme`。一律用 `ropeOf` / `pegOf` / `presetOf` 取实际生效的，别直接看 `cfg.theme`。`choose` 会把恰好等于某一套的组合存回那一套。深色小窗口看的是**绳子**是不是石墨（`isDark`）。
+  - 自定义色只存用户挑的那一个，其余由 `accent()` 算。写样式时：压在强调色上的字用 `--on-clay`，强调色当文字用 `--clay-text`，链接和小字用 `--clay-link`，**不要直接 `color: var(--clay)` 或写 `#fff`**（浅色会看不清）。白字对比度到 3:1 就用白字，这样陶土橙（3.1）和以前一样；薄荷绿、晴空蓝用深色字。
+  - 选颜色时的预览走 `look:preview`；颜色卡右键「设为强调色」（`app.js` 的 `setAccent`）直接写设置，并发 `look:accent` 让开着的设置页同步草稿，否则一保存又盖回去。
+  - 绳子：`drawRope` 只在宽度变了时重画；六条路径从后往前是两层影子、暗边、绳身、绞纹（`LOOK.ropeSvg`，全部短斜线拼成一条路径）、高光。影子不用模糊滤镜，绳子横贯全屏，开销大。
+- **卡片角标**（v1.25.0，`addCorners`）：挂在 `.card` 上而不是 `.card-body` 里（后者 `overflow: hidden`），一半伸出卡片边沿，不挡字；「待办」标记同理。伸出去的部分算在 `hitRects` 的留边里（11 px）。
+- **内存**（v1.25.0）：
+  - `thumbs.rs`：`image_thumb` 出缩略图（不透明的存 JPEG，按相机方向转正，一次只解一张），按「路径 + 修改时间 + 大小」缓存 120 张。页面用 `fileThumb(path, px)`，解不了的格式（GIF、WebP）才退回 `read_image_data`。绳子和文件叠里别再直接取原图。
+  - `mem.rs`：绳子收起 8 秒后 `SetMemoryUsageTargetLevel(LOW)`，放下前（`w.show()` 之前）`wake` 调回 NORMAL。隐藏绳子窗口一律走 `put_away`，不要直接 `w.hide()`；`Rope.low` / `resting` 记着状态。固定着的绳子不收起，所以一直是 NORMAL。**不要用 `TrySuspend`**：会停脚本（剪贴板事件、提醒都在页面里），也不能和这个混用。诊断日志里有 `[mem]` 行。
+  - `webview2-com`、`windows-core 0.62` 必须和 wry 用的版本一致（升级 Tauri 时一起看 `Cargo.lock`），否则接口类型对不上。
+- `src/`：前端静态页。`app.js` 主界面（绳子布局：收藏区 / 今天 / 日期叠、卡片、便签、提醒、整理），`settings.*`、`pin.html`、`shot.html`（截图选区：先选后截——拖动框选或单击选窗口，选区可拖柄调整 / 移动 / 方向键微调，回车或双击才执行；浮条是图标 + 快捷键角标，颜色由 `look.js` 给，绳子选石墨时用深色；`C` 进入取色）、`annotate.html`（标注）、`remind.html`（提醒卡片）、`update.html`（更新卡片）、`news.html`（「已更新到 vX」卡片）。
   - 便签分类：分类就是「有名字的底色」，存在 `data.json` 的 `state.cats`（`[{tint, name}]`，`name` 为空时用默认名 `cat_<tint>` 翻译）；便签仍然只存 `tint`，`catOf(tint)` 查分类，不在 `cats` 里的算未分类。`TINTS` 共 12 色（含无色），所以最多 11 个分类。删除分类时把绳上和收纳袋里对应 `tint` 的便签改成 `null`。底部筛选用 `ui.cat`（`""` 全部 / tint / `"none"`），分类不到两种时不显示。
   - **自由摆放**（v1.21.0，设置 `notes_free`，默认关；`app.js` 的「free placement of notes」一节，Rust 只多一个设置项）：`note.x` = 便签中心在可用绳长里的比例（0～1，`freeTrack`：左边距 20 到收纳袋左侧），换屏按比例还原。`freeOn()` 只在便签绳、没有搜索 / 分类 / 只看收藏时为真，否则走原来的居中格子 + `attachReorder`。`freeCentres` 算一页的位置：全都没有 `x` → 用居中的位置并存下；没有 `x` 的（新便签）→ `widestGap` 最大空档；翻页补进来、和已有的重叠一半以上的 → 本次显示临时放空档，不改 `x`；最后 `spread` 按最小间距 `FREE_GAP` 推开（只影响显示，不写回）。`attachFreeSlide` 拖动：`spread(..., hold)` 让手里这张优先，越过邻居的原位换序（12px 迟滞，两端直接取端点），松手写回自己和被推动的 `x`，并把 `state.notes` 里这一页的顺序改成眼前的顺序（关掉自由摆放后顺序一致）。每页张数和居中时相同。取下进收纳袋时删掉 `x`。
   - **晃动**（v1.21.0，「sway」一节）：每张卡一个阻尼弹簧，按卡片 id 存在 `sways`（松手会重建卡片，`swayRebind` 接到新元素上）。写的是独立的 CSS `rotate` 属性，不碰 `transform`（那是 drop-in 动画和悬停用的）。`swayMove` 手里的卡、`swayKick` 让位的卡、`swayDrop` 松手；全停了 rAF 循环就停。`settle` 让松手的卡滑到最终位置。系统关了动画（`prefers-reduced-motion`）时都不做。
@@ -82,35 +93,21 @@
   - 编辑器打勾：`Ctrl+Enter` 走 `tickLines`（`edLines` 改选中各行），单击落在 `[ ]` 方括号**里面**（不含两端）才切换；都经 `edReplace`，`Ctrl+Z` 可撤销。剪贴板文字卡的编辑模式（`editing._clip`）不启用。
 
 ## 下一轮计划
-2026-12-28 看过 [ShareTo](https://github.com/weidaozhong/ShareTo)（晒图，C# / WPF，Apache-2.0，图标和名称不授权）之后定的，只借鉴思路，图形全部自己画。v1.24.0、v1.24.1 实机试出来的问题优先，单独发 v1.24.2。
+2026-12-28 看过 [ShareTo](https://github.com/weidaozhong/ShareTo)（晒图，C# / WPF，Apache-2.0，图标和名称不授权）之后定的，只借鉴思路，图形全部自己画。
 
-### v1.25.0：美化
-1. **绳子的质感**：叠投影、绞纹、高光（`drawRope` 现在只画一条 `#ropePath`），五种主题都要配。**夹子保持现在的样子**（圆角色块 + 收藏的圆头夹），不改成带弹簧的木夹，见「设计决定」。
-2. **图标统一**：卡片角标、底部栏、提醒、编辑器、设置分类栏、标注和钉图窗口里充当图标的字符（`🔍 🔔 ✂ ⚙ ✎ ★ 🖼 👁 🧩 文`）换成 `icons.js` 的线条图标，缺的先补。
-3. **底部栏**改成接近不透明的暖白（现在 82% 白，深色壁纸上发灰）。
-4. **图片卡**加相纸白边。
-5. **角标挡字**：悬停时 ✕ 盖住第一个字、放大镜盖住行尾，重新安排位置。
-6. **识别文字小改进**：系统装了中文识别就优先用（现在是 `TryCreateFromUserProfileLanguages`，英文系统认中文吃亏）；中文旁边的半角标点转全角。
-7. **更新包校验 SHA-256**：现在只查大小和 `MZ` 文件头。
-8. 修：`styles.css` 的 `:root` 里 `--clay-tint: var(--clay-tint)` 引用了自己，默认陶土橙没有浅底色（设置里录制快捷键时不变色）。
-9. **主题混搭与自定义颜色**：主题和强调色在设置里本来就是分开的两项，但夹子只有「柔彩日常」跟强调色走，其余四套是写死的，所以看起来像绑在一起。
-   - 拆成三项：绳子、夹子、强调色，各自可选；五套主题留作一键套用的搭配。夹子可以「跟随强调色」。
-   - 自定义只让用户挑一个颜色，深、浅、浅底色都由它算出来；压在强调色上的文字按对比度自动用白或深色（现在一律白字，薄荷绿 2.4:1、晴空蓝 2.3:1，偏低），颜色太浅时链接等文字用加深的那一档。
-   - 强调色表现在有六份（`styles.css`、`settings.js`、`shot.html`、`collage.html`、`pinnote.html`、`qr.html`）再加 `main.rs` 的 `accent_rgb`，先合成一份；提醒、更新、「已更新」、标注这四个窗口写死陶土橙，一起改成跟随。
-   - 绳上的颜色卡右键「设为强调色」。
-   - 不做：卡片底色和正文颜色自定义、每张卡单独配色；托盘图标仍是五种。
-
-10. **减少内存占用**（先量后改，每一项改前改后都在实机上量）：
-    - 已量过页面本身（Linux Chrome，同样 260 张卡片）：v1.1.0 88 MB、v1.9.0 90 MB、v1.24.1 91 MB，空白页 63 MB。大头是浏览器底座，不是代码变多，别为省内存拆功能。
-    - **图片文件卡用缩略图**：`buildClipCard` 对图片文件卡调 `read_image_data` 取原图（v1.1.0 起就是这样），9 张 1200 万像素照片多占约 65 MB；改用现成的 `image_thumb`，Rust 里按路径 + 修改时间缓存。
-    - **绳子收起后让 WebView2 降内存**：`ICoreWebView2_19::SetMemoryUsageTargetLevel(LOW)`，放下前先调回 NORMAL；固定着的绳子不降。它不停脚本，监听、提醒照常；不要用 `TrySuspend`（会停脚本，而且两套不能混用）。要确认放下绳子时不变慢。
-    - 副屏便签绳、桌面钉图、钉住的便签都是一扇窗口一个 WebView，内存随数量涨：副屏绳收起时同样降；钉图先量再定。
-    - 截图界面用单独的浏览器进程（见「踩过的坑」11，不能并回去），确认截完图后进程有没有退掉。
+v1.25.0 已按计划做完（2026-12-28）。实机试出来的问题优先，单独发 v1.25.1。
 
 ### v1.26.0：取字窗口
 左边原图、右边识别结果，独立窗口（做法参考 `qr.html` / `collage.html`）：在图上划选文字、双击选词，右边对照改错，复制选中 / 全部。`ocr_file` 现在只返回拼好的文字，Windows OCR 本来给出每个词的 `BoundingRect`，要一起返回，注意识别前放大过图片，坐标要换算回去。
 
+### 还可以做
+- `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
+- 桌面钉图、钉住的便签一扇窗口一个 WebView，内存随数量涨。先在实机上量一扇占多少，再决定要不要给没有焦点的钉图也调低内存档。
+
 ## 实机要试的（Linux 上测不了）
+- 内存（v1.25.0）：v1.24.1 实测合计 185 MB（主程序 27，WebView2 六个进程 158，其中绳子页面 62、显卡进程 50、浏览器进程 35；没有看到截图用的那组进程，但不知道量之前截没截过图）。用同一段 PowerShell 在四个时刻各量一次：刚启动、放下绳子后、收起 10 秒后、刚截完图和关掉截图一分钟后。同时看：收起很久后第一次放下绳子有没有变慢或闪一下；收起时提醒、监听文件夹是否照常。
+- 外观（v1.25.0）：100% / 125% / 150% 缩放下绞纹是否清楚；「自定义」的系统调色板在设置窗口里能不能正常打开和取色；英文系统 + 中文识别组件的识别效果。
+- 更新校验（v1.25.0）：从 v1.25.0 往后升级时才会走到。
 - 开机自启动（v1.24.1，注册表读写在 Wine 里试过）：升级到这一版后启动项有没有自动补上、重启后是否启动；任务管理器里禁用后，设置页的开关和说明对不对，保存别的设置后是否仍然禁用；火绒、360 拦截时的提示。
 - 手动上绳（v1.24.0）：各种来源（浏览器文字 / 图片、Word、Excel、资源管理器、微信截图）点 ＋ 能不能挂对；快捷键、托盘挂上时屏幕下方的提示条位置、字号、圆角（两屏缩放不同时也看一下）；切回自动时，切换前复制的不会挂上来；保存设置、重启后模式还在。
 - 固定绳子（v1.22.0）：别的程序能不能盖住；碰顶边浮起、移开后回到原来的叠放位置；从空白处快速划到卡片上点击；切换穿透时有没有闪烁；重启后自动放下且不抢焦点；截图后回原位；`Win+D`。
@@ -148,6 +145,8 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - 只改发布说明不用重新编译：运行 **Release notes** 工作流，填上标签即可（可以填几个，空格隔开）。`RELEASE_NOTES.md` 里写的那个版本用这份文件；别的标签保留原来的内容，只截到它自己那一版（`tools/release_notes.sh`）。
 - 排查问题：在 exe 旁边放一个空的 `clipline-debug.log`，程序就会写诊断日志。
 - 截图：`使用说明.md` 用的配图在 `assets/guide-*.png`，界面改了要记得重截；README 首图是 `assets/screenshot.png`。
+- 配图用模拟的 Tauri 接口在无头 Chrome 里渲染（`playwright`，页面加 `window.__TAURI__` 假对象），所以是示例数据，不含真实桌面。
+- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`；Rust 的纯逻辑（`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
 - 图标：全部由 `tools/make_icons.py` 从一份 SVG 模板生成（需要 `rsvg-convert` 和 Pillow）：`assets/icon.svg`、`src-tauri/icons/` 下的 png / ico、五种托盘图标（`src-tauri/icons/tray/` 和设置页预览用的 `src/img/tray-*.png`）。托盘图标和 ico 里 32 像素及以下的帧用简化画法 `svg_small`（16 像素下取景框和细线会糊成一片），48 像素起用完整画法。改图标只改脚本里的模板或颜色表，再运行一次。
 - 外观页的托盘图标按强调色的顺序排（陶土橙、薄荷绿、晴空蓝、深海蓝、徕卡红），设置里存的 id（a–e）不变。
 
@@ -203,3 +202,6 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - **不做屏幕右侧小把手、Snipaste 联动**（2026-12-28 评估）：呼出已有停留、滑行、快捷键、固定绳子；Snipaste 复制出来的图本来就会上绳。
 - **应用图标不改成「照片 + 夹子」的样式**（2026-12-28 评估）：同类软件都这么画，橙底取景框更好认。
 - **夹子保留自己的样子**（2026-12-28 仓库主人定）：圆角色块是 ClipLine 的辨识度，仿真木夹加弹簧是同类软件的通用画法。
+- **主题拆成绳子、夹子、强调色三项，五套主题留作一键套用**（v1.25.0）：以前夹子只有「柔彩日常」跟强调色走，其余四套写死，看起来像绑在一起。不做卡片底色和正文颜色自定义（容易看不清，便签已有 12 种底色）、每张卡单独配色（绳子会乱）；托盘图标仍是五种。
+- **自定义颜色只让用户挑一个**（v1.25.0）：深浅和字色都算出来，不会调出看不清的界面。太浅的颜色稍微加深，存的仍是用户挑的那个值。
+- **绳子收起后降内存，不关窗口**（v1.25.0）：关掉再开能省更多，但放下绳子要等页面重新加载，监听、提醒也都在这个页面里。

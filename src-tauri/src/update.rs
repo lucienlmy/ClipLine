@@ -34,6 +34,8 @@ pub struct Info {
     pub asset: String,
     pub url: String,
     pub size: u64,
+    /// SHA-256 of the asset as GitHub states it (lower-case hex; "" = not given).
+    pub sha256: String,
     pub kind: String, // portable | installer
 }
 
@@ -54,7 +56,8 @@ static STATUS: Lazy<Mutex<Status>> = Lazy::new(|| {
         ..Default::default()
     })
 });
-static DOWNLOADED: Lazy<Mutex<Option<(String, PathBuf)>>> = Lazy::new(|| Mutex::new(None));
+/// (version, file, SHA-256 it must have; "" = GitHub gave none)
+static DOWNLOADED: Lazy<Mutex<Option<(String, PathBuf, String)>>> = Lazy::new(|| Mutex::new(None));
 static BUSY: AtomicBool = AtomicBool::new(false);
 
 pub fn current() -> &'static str {
@@ -133,7 +136,7 @@ pub fn check() -> Result<Info, String> {
         });
     }
     let kind = install_kind();
-    let mut asset = (String::new(), String::new(), 0u64);
+    let mut asset = (String::new(), String::new(), 0u64, String::new());
     if let Some(list) = v.get("assets").and_then(|x| x.as_array()) {
         for a in list {
             let name = a.get("name").and_then(|x| x.as_str()).unwrap_or("");
@@ -147,6 +150,7 @@ pub fn check() -> Result<Info, String> {
                     name.to_string(),
                     a.get("browser_download_url").and_then(|x| x.as_str()).unwrap_or("").to_string(),
                     a.get("size").and_then(|x| x.as_u64()).unwrap_or(0),
+                    digest_of(a.get("digest").and_then(|x| x.as_str()).unwrap_or("")),
                 );
                 break;
             }
@@ -166,8 +170,37 @@ pub fn check() -> Result<Info, String> {
         asset: asset.0,
         url: asset.1,
         size: asset.2,
+        sha256: asset.3,
         kind: kind.to_string(),
     })
+}
+
+/// GitHub's "sha256:<hex>" → the hex, "" for anything else.
+fn digest_of(s: &str) -> String {
+    let h = s.strip_prefix("sha256:").unwrap_or("").trim().to_ascii_lowercase();
+    if h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()) {
+        h
+    } else {
+        String::new()
+    }
+}
+
+/// Does the file have this SHA-256? The sum comes from the GitHub API, the
+/// file from its download servers, so a file changed or cut short on the way
+/// is caught. Releases from before GitHub stated sums have none: those pass
+/// on size and header alone, as before.
+fn intact(file: &Path, sha256: &str) -> bool {
+    use sha2::{Digest, Sha256};
+    if sha256.is_empty() {
+        return true;
+    }
+    let Ok(mut f) = std::fs::File::open(file) else { return false };
+    let mut h = Sha256::new();
+    if std::io::copy(&mut f, &mut h).is_err() {
+        return false;
+    }
+    let got: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    got == sha256
 }
 
 /// The downloaded installer / exe for `version`, if it is already here.
@@ -176,7 +209,7 @@ pub fn ready_for(version: &str) -> bool {
         .lock()
         .unwrap()
         .as_ref()
-        .map(|(v, p)| v == version && p.exists())
+        .map(|(v, p, _)| v == version && p.exists())
         .unwrap_or(false)
 }
 
@@ -208,7 +241,11 @@ pub fn fetch(info: &Info, progress: Box<dyn Fn(u64, u64) + Send + Sync>) -> Resu
             let _ = std::fs::remove_file(&dest);
             return Err("下载的文件无效，请重试".to_string());
         }
-        *DOWNLOADED.lock().unwrap() = Some((info.latest.clone(), dest.clone()));
+        if !intact(&dest, &info.sha256) {
+            let _ = std::fs::remove_file(&dest);
+            return Err("下载的文件校验不通过，请重试".to_string());
+        }
+        *DOWNLOADED.lock().unwrap() = Some((info.latest.clone(), dest.clone(), info.sha256.clone()));
         Ok(dest)
     })();
     BUSY.store(false, Ordering::SeqCst);
@@ -221,21 +258,26 @@ pub fn pending() -> bool {
         .lock()
         .unwrap()
         .as_ref()
-        .map(|(v, p)| is_newer(v, current()) && p.exists())
+        .map(|(v, p, _)| is_newer(v, current()) && p.exists())
         .unwrap_or(false)
 }
 
 /// Start installing the downloaded update. The caller must exit the app
 /// right after this returns Ok. `restart`: launch the new version after.
 pub fn apply(restart: bool) -> Result<(), String> {
-    let file = DOWNLOADED
+    let (file, sha) = DOWNLOADED
         .lock()
         .unwrap()
         .as_ref()
-        .map(|(_, p)| p.clone())
+        .map(|(_, p, h)| (p.clone(), h.clone()))
         .ok_or("还没有下载更新")?;
     if !file.exists() {
         return Err("更新文件不见了，请重新下载".into());
+    }
+    // It may have been lying in the temp folder for days ("later").
+    if !intact(&file, &sha) {
+        let _ = std::fs::remove_file(&file);
+        return Err("下载的文件校验不通过，请重试".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     if install_kind() == "installer" {
@@ -415,5 +457,22 @@ mod tests {
         assert!(!is_newer("v1.4.0", "1.4.0"));
         assert!(!is_newer("1.3.9", "1.4.0"));
         assert!(is_newer("2.0", "1.99.99"));
+    }
+
+    #[test]
+    fn sums() {
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(digest_of(&format!("sha256:{}", abc.to_uppercase())), abc);
+        assert_eq!(digest_of("sha512:00"), "");
+        assert_eq!(digest_of("sha256:xyz"), "");
+        assert_eq!(digest_of(""), "");
+        let f = std::env::temp_dir().join(format!("clipline-sum-{}", std::process::id()));
+        std::fs::write(&f, b"abc").unwrap();
+        assert!(intact(&f, abc));
+        assert!(intact(&f, "")); // a release without sums
+        std::fs::write(&f, b"abd").unwrap();
+        assert!(!intact(&f, abc));
+        std::fs::remove_file(&f).unwrap();
+        assert!(!intact(&f, abc));
     }
 }

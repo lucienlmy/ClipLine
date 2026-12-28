@@ -180,7 +180,7 @@ mod imp {
             let decoder = BitmapDecoder::CreateAsync(&stream)?.get()?;
             let bmp = decoder.GetSoftwareBitmapAsync()?.get()?;
             let bmp = SoftwareBitmap::ConvertWithAlpha(&bmp, BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied)?;
-            let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
+            let engine = pick_engine()?;
             let result = engine.RecognizeAsync(&bmp)?.get()?;
             let mut out: Vec<String> = Vec::new();
             for line in result.Lines()? {
@@ -189,13 +189,13 @@ mod imp {
                     let wtxt = word.Text()?.to_string();
                     if let (Some(prev), Some(next)) = (text.chars().last(), wtxt.chars().next()) {
                         // No spaces between CJK characters; keep them between Latin words.
-                        if !(is_cjk(prev) || is_cjk(next)) {
+                        if !(crate::ocrtext::is_cjk(prev) || crate::ocrtext::is_cjk(next)) {
                             text.push(' ');
                         }
                     }
                     text.push_str(&wtxt);
                 }
-                out.push(text);
+                out.push(crate::ocrtext::punctuate(&text));
             }
             Ok(out.join("\n"))
         };
@@ -212,9 +212,31 @@ mod imp {
         }
     }
 
-    fn is_cjk(c: char) -> bool {
-        matches!(c as u32,
-            0x2E80..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF | 0xFF00..=0xFFEF | 0x3000..=0x303F)
+    /// The recogniser to use. The Chinese one also reads English, the English
+    /// one can't read Chinese: on an English Windows with Chinese recognition
+    /// installed, Chinese comes first. Any other language the user has set
+    /// (Traditional Chinese, Japanese…) stays as it is.
+    fn pick_engine() -> windows::core::Result<windows::Media::Ocr::OcrEngine> {
+        use windows::Media::Ocr::OcrEngine;
+        let own = OcrEngine::TryCreateFromUserProfileLanguages();
+        let english = match &own {
+            Ok(e) => {
+                let tag = e.RecognizerLanguage().and_then(|l| l.LanguageTag()).map(|t| t.to_string()).unwrap_or_default();
+                tag.to_ascii_lowercase().starts_with("en")
+            }
+            Err(_) => true,
+        };
+        if english {
+            for lang in OcrEngine::AvailableRecognizerLanguages()? {
+                let tag = lang.LanguageTag()?.to_string().to_ascii_lowercase();
+                if tag.starts_with("zh-hans") || tag == "zh-cn" || tag == "zh-sg" {
+                    if let Ok(e) = OcrEngine::TryCreateFromLanguage(&lang) {
+                        return Ok(e);
+                    }
+                }
+            }
+        }
+        own
     }
 }
 

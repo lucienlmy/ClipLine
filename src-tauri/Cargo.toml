@@ -1,6 +1,6 @@
 [package]
 name = "clipline"
-version = "1.24.1"
+version = "1.25.0"
 description = "ClipLine — a clothesline-themed clipboard manager and sticky-notes line"
 authors = ["ClipLine"]
 edition = "2021"
@@ -20,6 +20,7 @@ tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 once_cell = "1"
+sha2 = "0.10"
 base64 = "0.22"
 trash = "5"
 rqrr = { version = "0.10", default-features = false }
@@ -66,6 +67,10 @@ windows = { version = "0.58", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 windows-core = "0.58"
+# Memory target of the line's WebView (mem.rs): the versions wry uses, so
+# nothing is compiled twice.
+webview2-com = "0.39"
+webview2_windows_core = { package = "windows-core", version = "0.62" }
 
 [profile.release]
 opt-level = "s"

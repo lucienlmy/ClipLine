@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <title>ClipLine Pin</title>
+<script src="look.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
   html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: "Segoe UI","Microsoft YaHei",sans-serif; }
@@ -20,16 +21,17 @@
   body.thumb .pbtn, body.thumb #hint, body.thumb #close { display: none; }
   body.thumb { padding-top: 14px; }
   #err { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; text-align: center; font-size: 12px; color: #c0392b; word-break: break-all; }
-  #pin { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 36px; height: 44px; z-index: 5; pointer-events: none;
-    --pin-base: #e2604a; --pin-hi: #f6b3a6; --pin-dk: #a93b2a; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+  #pin { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 36px; height: 44px; z-index: 5; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
   #close { position: absolute; top: 6px; right: 8px; z-index: 4; width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(0,0,0,0.42); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
   #frame:hover #close { opacity: 1; }
-  .pbtn { position: absolute; top: 6px; z-index: 4; height: 22px; border: none; border-radius: 11px; background: rgba(0,0,0,0.42); color: #fff;
+  #tl { position: absolute; left: 8px; top: 6px; z-index: 4; display: flex; gap: 6px; }
+  .pbtn svg { vertical-align: -0.2em; } .pbtn svg + span { margin-left: 3px; }
+  #close svg { display: block; margin: auto; }
+  .pbtn { height: 22px; border: none; border-radius: 11px; background: rgba(0,0,0,0.42); color: #fff;
     font-size: 11px; padding: 0 8px; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
   #frame:hover .pbtn { opacity: 1; }
   .pbtn:hover { background: rgba(0,0,0,0.65); }
-  #annBtn { left: 8px; } #ocrBtn { left: 62px; } #topBtn { left: 116px; }
-  #topBtn.on { background: rgba(217,119,87,0.9); }
+  #topBtn.on { background: rgba(var(--clay-rgb),0.92); color: var(--on-clay); }
   #close:hover { background: #e9573f; }
   #hint { position: absolute; bottom: 6px; right: 8px; z-index: 3; font-size: 10px; color: #fff; background: rgba(0,0,0,0.35); padding: 1px 7px; border-radius: 6px; opacity: 0; transition: opacity 0.12s; }
   #frame:hover #hint { opacity: 1; }
@@ -61,26 +63,30 @@
         <path d="M12.6,25.8 Q16.5,24.2 20.6,24.7" stroke="#fff" stroke-opacity="0.55" stroke-width="1" fill="none" stroke-linecap="round"/>
       </g>
     </svg>
-    <button id="close">✕</button>
-    <button class="pbtn" id="annBtn"></button>
-    <button class="pbtn" id="ocrBtn"></button>
-    <button class="pbtn on" id="topBtn"></button>
+    <button id="close" data-ico="x" data-ico-size="12"></button>
+    <div id="tl">
+      <button class="pbtn" id="annBtn" data-ico="annotate" data-ico-size="12"><span></span></button>
+      <button class="pbtn" id="ocrBtn" data-ico="ocr" data-ico-size="12"><span></span></button>
+      <button class="pbtn on" id="topBtn"></button>
+    </div>
     <div id="hint"></div>
   </div>
 <script src="pinwin.js"></script>
+<script src="icons.js"></script>
 <script>
+  LOOK.follow(); // the pin and the button keep up with the settings
   const T = window.__TAURI__;
   const $ = (id) => document.getElementById(id);
   const img = $("img"), frame = $("frame"), errBox = $("err");
   const L = {
-    zh: { close: "关闭 (Esc)", ann: "✎ 标注", annT: "标注这张图", ocr: "文 识别", ocrT: "识别图中文字", top: "置顶",
+    zh: { close: "关闭 (Esc)", ann: "标注", annT: "标注这张图", ocr: "识别", ocrT: "识别图中文字", top: "置顶",
       topOn: "已置顶：点一下取消，可被其他窗口盖住", topOff: "没有置顶：点一下让它总在最上面",
       hint: "滚轮缩放 · Ctrl+滚轮透明度 · 双击缩略 · 右键更多",
       copy: "复制图片", saveAs: "另存为…", rotL: "向左转 90°", rotR: "向右转 90°", flipH: "水平翻转", flipV: "垂直翻转",
       opacity: "不透明度", thumb: "缩略模式", topM: "窗口置顶", annM: "标注", ocrM: "识别文字", closeM: "关闭",
       copied: "已复制", saved: "已保存", op: "不透明度 {n}%", fail: "失败：",
       errShow: "图片无法显示：", errPath: "无法获取路径：", errNone: "未提供图片路径", errRead: "读取失败：" },
-    en: { close: "Close (Esc)", ann: "✎ Annotate", annT: "Annotate this image", ocr: "OCR", ocrT: "Recognise text in the image", top: "On top",
+    en: { close: "Close (Esc)", ann: "Annotate", annT: "Annotate this image", ocr: "OCR", ocrT: "Recognise text in the image", top: "On top",
       topOn: "Always on top — click to let other windows cover it", topOff: "Not on top — click to keep it above other windows",
       hint: "Wheel: zoom · Ctrl+wheel: opacity · Double-click: thumbnail · Right-click: more",
       copy: "Copy image", saveAs: "Save as…", rotL: "Rotate left 90°", rotR: "Rotate right 90°", flipH: "Flip horizontally", flipV: "Flip vertically",
@@ -91,8 +97,8 @@
   let S = L.zh;
   const showErr = (m) => { errBox.textContent = m; errBox.style.display = "flex"; };
   function texts() {
-    $("close").title = S.close; $("annBtn").textContent = S.ann; $("annBtn").title = S.annT;
-    $("ocrBtn").textContent = S.ocr; $("ocrBtn").title = S.ocrT; $("topBtn").textContent = S.top; $("hint").textContent = S.hint;
+    $("close").title = S.close; $("annBtn").lastElementChild.textContent = S.ann; $("annBtn").title = S.annT;
+    $("ocrBtn").lastElementChild.textContent = S.ocr; $("ocrBtn").title = S.ocrT; $("topBtn").textContent = S.top; $("hint").textContent = S.hint;
     drawTop();
   }
 
@@ -151,9 +157,6 @@
       const cfg = JSON.parse(await T.core.invoke("get_settings") || "{}");
       const lang = cfg.lang === "auto" || !cfg.lang ? cfg.sys_lang : cfg.lang;
       S = L[lang === "en" ? "en" : "zh"]; texts();
-      const c = PIN_COLORS[cfg.theme] || PIN_COLORS.soft;
-      const pin = $("pin");
-      pin.style.setProperty("--pin-base", c[0]); pin.style.setProperty("--pin-hi", c[1]); pin.style.setProperty("--pin-dk", c[2]);
     } catch (e) { texts(); }
   })();
   (async () => {
@@ -176,14 +179,6 @@
       showErr(S.errRead + (e && e.toString ? e.toString() : e) + "\n" + path);
     }
   })();
-
-  const PIN_COLORS = {
-    soft: ["#e2604a", "#f6b3a6", "#a93b2a"],
-    silver: ["#8fa0b3", "#e3e9f0", "#5d6b7b"],
-    linen: ["#c99a5b", "#f0d9b4", "#8c6633"],
-    porcelain: ["#efece6", "#ffffff", "#b3aea5"],
-    graphite: ["#4b5059", "#9aa0aa", "#24272d"],
-  };
 
   const annotate = () => { if (path) T.core.invoke("annotate_image", { path, w: null, h: null }).catch(() => {}); };
   const ocr = () => { if (path) T.core.invoke("ocr_to_line", { path }).catch(() => {}); };

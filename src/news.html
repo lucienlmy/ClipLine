@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <title>ClipLine</title>
+<script src="look.js"></script>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
     font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; user-select: none; -webkit-user-select: none; }
@@ -10,11 +11,12 @@
     box-shadow: 0 10px 28px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.06); padding: 16px 16px 12px; display: flex; flex-direction: column;
     animation: swing 0.9s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 50% -30px; }
   @keyframes swing { 0% { transform: translateY(-30px) rotate(-6deg); opacity: 0; } 40% { opacity: 1; } 60% { transform: rotate(3deg); } 100% { transform: none; } }
-  #peg { position: absolute; top: -2px; left: 50%; width: 12px; height: 24px; margin-left: -6px; border-radius: 5px; background: linear-gradient(#e6a985, #d97757); }
+  #peg { position: absolute; top: -2px; left: 50%; width: 12px; height: 24px; margin-left: -6px; border-radius: 5px; background: var(--peg-grad); }
   #drag { position: absolute; inset: 0 40px auto 0; height: 34px; -webkit-app-region: drag; }
   #x { position: absolute; top: 8px; right: 10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: transparent; font-size: 12px; opacity: 0.55; }
   #x:hover { opacity: 1; background: rgba(0,0,0,0.08); }
-  .kicker { font-size: 12px; opacity: 0.7; }
+  .kicker { font-size: 12px; opacity: 0.7; display: flex; align-items: center; gap: 5px; }
+  #x svg { display: block; margin: auto; }
   #title { font-size: 16px; font-weight: 650; margin: 6px 0 2px; }
   #sub { font-size: 12px; opacity: 0.6; }
   #notes { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,0.035);
@@ -28,12 +30,12 @@
   .md .md-gap { height: 4px; }
   .md .md-quote { border-left: 3px solid rgba(0,0,0,0.18); padding-left: 8px; opacity: 0.85; }
   .md code { font: 11px Consolas, monospace; background: rgba(0,0,0,0.06); padding: 0 3px; border-radius: 3px; }
-  .md a.md-a { color: #b8593a; text-decoration: underline; cursor: pointer; }
+  .md a.md-a { color: var(--clay-link); text-decoration: underline; cursor: pointer; }
   .row { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
   button { border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; background: rgba(0,0,0,0.07); color: inherit; white-space: nowrap; }
   button:hover { background: rgba(0,0,0,0.13); }
-  button.primary { background: #d97757; color: #fff; margin-left: auto; }
-  button.primary:hover { background: #c96646; }
+  button.primary { background: var(--clay); color: var(--on-clay); margin-left: auto; }
+  button.primary:hover { background: var(--clay); filter: brightness(0.94); }
   button.link { background: transparent; padding: 6px 4px; opacity: 0.7; text-decoration: underline; }
 </style>
 </head>
@@ -41,8 +43,8 @@
   <div id="card">
     <i id="peg"></i>
     <div id="drag"></div>
-    <button id="x">✕</button>
-    <div class="kicker" id="kick"></div>
+    <button id="x" data-ico="x" data-ico-size="13"></button>
+    <div class="kicker" data-ico="sparkle" data-ico-size="14"><span id="kick"></span></div>
     <div id="title"></div>
     <div id="sub"></div>
     <div id="notes" class="md"></div>
@@ -52,7 +54,9 @@
     </div>
   </div>
 <script src="md.js"></script>
+<script src="icons.js"></script>
 <script>
+  LOOK.follow();
   // One-off card after an update: "Updated to vX" + what changed (from the
   // CHANGELOG compiled into the app). Shown by main.rs on the first start
   // of a newer version.
@@ -61,8 +65,8 @@
   const $ = (id) => document.getElementById(id);
   const win = T.window.getCurrentWindow();
   const L = {
-    zh: { kick: "🎉 ClipLine 已更新", title: "已更新到 v{v}", none: "（这个版本没有写更新说明）", all: "全部更新历史", ok: "知道了", close: "关闭" },
-    en: { kick: "🎉 ClipLine updated", title: "Updated to v{v}", none: "(No notes for this version)", all: "Full update history", ok: "Got it", close: "Close" },
+    zh: { kick: "ClipLine 已更新", title: "已更新到 v{v}", none: "（这个版本没有写更新说明）", all: "全部更新历史", ok: "知道了", close: "关闭" },
+    en: { kick: "ClipLine updated", title: "Updated to v{v}", none: "(No notes for this version)", all: "Full update history", ok: "Got it", close: "Close" },
   };
   let lang = "zh";
   const tr = (k, v) => (L[lang][k] || L.zh[k]).replace("{v}", v || "");
