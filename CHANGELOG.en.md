@@ -10,6 +10,10 @@ Newest first. This file is built into the app and is what Settings → About →
 - Clicking the magnifier again brings up the window that is already open instead of opening another. Pictures work the same way.
 - As with picture previews, a window you leave open comes back after a restart.
 
+### 🐞 Fixed
+- **In an opened "Last 3 days", "This week" or "Older" stack, the wheel barely moved the list and the scrollbar jittered**: the wheel was also flipping pages on the line behind it, and every notch rebuilt the list and pulled it back a little. The wheel now scrolls only the list; the line behind stays still.
+- Taking a card down in an opened stack, or copying something new while it is open, no longer moves the list.
+
 ### 📌 Tidier desktop pins
 - The system border around pinned windows is gone. It ran above the pin and framed the transparent part too; now the frame sits below the pin's head.
 - The transparent strip above the frame is smaller, and the shadow is no longer cut off in a square.

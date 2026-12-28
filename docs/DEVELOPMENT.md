@@ -105,7 +105,7 @@
 ## 下一轮计划
 2026-12-28 看过 [ShareTo](https://github.com/weidaozhong/ShareTo)（晒图，C# / WPF，Apache-2.0，图标和名称不授权）之后定的，只借鉴思路，图形全部自己画。
 
-v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两处改进（2026-12-28）。实机试出来的问题优先。
+v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两处改进，加上用户报的日期叠滚动抽搐（2026-12-28）。实机试出来的问题优先。
 
 ### 还可以做
 - `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
@@ -137,6 +137,7 @@ v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两
 12. 版本比较只看 `主.次.修订` 三段数字；发布时 `tauri.conf.json`、`Cargo.toml` 的版本号和标签必须一致，否则会反复提示更新。
 13. `pinnote.html` 拖动窗口用 `startDragging()`，**不用 `data-tauri-drag-region`**：后者双击会最大化窗口，而双击便签浮窗是「打开编辑器」。
 14. `update_settings` 不接收前端传来的 `skipped_version` / `seen_version`（防止早开的设置窗口拿旧值覆盖）；设置里「恢复提醒」要走单独的 `clear_skipped_update`。
+15. **浮层打开时滚轮不能翻绳子的页**：`window` 的 wheel 处理用 `sheetOpen()` 判断，新加浮层记得放进 `sheetOpen()`。v1.26.1 之前漏了 `#stackPop`：每滚一格都 `render()`，`refreshGroup` 清空重建展开的列表，浏览器的滚动锚定再把位置往回拉（越往下拉得越多）。重建可滚动的列表时自己记住并放回 `scrollTop`，并给它 `overflow-anchor: none`；内容没变就别重建（`groupSig`）。
 
 ## 在 Linux 上检查 Windows 代码
 ```bash

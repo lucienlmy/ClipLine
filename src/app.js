@@ -1029,8 +1029,8 @@ let stackGroupKey = null, stackAnchor = null;
 function openGroup(g, card) {
   stackItem = null; stackGroupKey = g.key;
   const r = card.getBoundingClientRect(); stackAnchor = r.left + r.width / 2;
-  fillGroup(g);
-  $("stackPop").hidden = false;
+  $("stackPop").hidden = false; // shown first: a hidden list can't be scrolled back to the top
+  fillGroup(g, true);
   placeStack();
   refreshModal();
 }
@@ -1045,13 +1045,21 @@ function refreshGroup() {
   if (!g || !g.items.length) { closeStack(); return; }
   fillGroup(g);
 }
-function fillGroup(g) {
+let groupSig = "";
+function fillGroup(g, fresh) {
   $("spTitle").innerHTML = `${g.fav ? ICONS.icon("starOff", 13) + " " : ""}${escapeHtml(g.label)} · ${g.items.length} ${escapeHtml(t("cards"))}`;
   $("spSplit").textContent = t("takeAll");
   $("spSplit").hidden = !!g.fav;
   $("spHint").textContent = t("groupHint");
-  const box = $("spItems"); box.innerHTML = "";
+  // Redrawn with the line (a new copy, a card taken down): stay where it was
+  // scrolled to, and leave the tiles alone when they are still the same.
+  const box = $("spItems"), sig = JSON.stringify([LANG, g.items.map((x) => [x.id, x.vis, x.pinned, x.text, x.note, x.files, x.thumb && x.thumb.length])]);
+  if (!fresh && sig === groupSig) return;
+  groupSig = sig;
+  const top = fresh ? 0 : box.scrollTop;
+  box.innerHTML = "";
   g.items.forEach((it) => box.appendChild(buildTile(it)));
+  box.scrollTop = top;
 }
 function buildTile(item) {
   const d = document.createElement("div"); d.className = "sp-item tile" + (item.pinned ? " fav" : "");
@@ -3453,7 +3461,10 @@ $("pinOnly").addEventListener("click", () => {
 $("searchInput").addEventListener("input", (e) => { ui.search = e.target.value; ui.page = 0; render(); });
 window.addEventListener("wheel", (e) => {
   if (stage.classList.contains("up")) return;
-  if (!$("settings").hidden || !$("reader").hidden || !$("editor").hidden || !$("ctx").hidden) return;
+  // An open overlay (an opened stack, the done bag…) has the wheel to itself:
+  // flipping the line behind it redraws everything, an open stack's list too,
+  // and each rebuild of that list pulled it back up a little (v1.26.1).
+  if (sheetOpen() || !$("settings").hidden) return;
   // Over a note whose content doesn't fit, the wheel scrolls that note (never
   // flips the page, even at the end); everywhere else it flips as before.
   const nc = e.target.closest && e.target.closest(".card.note");
