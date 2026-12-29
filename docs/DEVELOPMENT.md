@@ -47,10 +47,16 @@
 - **钉图**（`pin.html`）：拖动改用 `startDragging()`（`data-tauri-drag-region` 双击会最大化，双击现在是缩略模式）。`view = {rot, flipH, flipV, opacity}` 存进 spec：`PW.saveSpec(patch)` 发 `pin:spec`，主窗口并进 `state.desk[].spec`，重启还原。旋转 90 / 270 时 `<img>` 宽高对调再 CSS 转，窗口按转后的宽高算。右键是原生菜单（`window.__TAURI__.menu`，权限 `core:menu:default`），不会被小窗口截掉。复制 / 另存为走 `pin_export`，按转向、翻转处理后再写剪贴板 / 存 PNG、JPEG。
 - 截图：工具条「二维码」`Q` → `finish_shot` 的 `qr` 动作 → `qr_to_line(path, anchor)`（rqrr 离线识别，`decode_qr` 大图没找到时再缩一半试；`anchor` 是选区在桌面上的物理像素矩形，图片卡右键调用时不传，用光标位置）。识别到内容先发 `qr:done {texts}`，`app.js` 的 `onQrDone` 每段挂一张卡（**不复制、不放下绳子**），再 `open_qr_window` 开结果小窗 `qr.html`（标签 `qr`，同时只开一个，已开就发 `qr:data` 让页面重取）。数据放在 `QR_VIEW`，页面 `qr_get` 取；页面排好版量出自然高度后调 `qr_fit(h)`，Rust 按锚点水平居中、优先放下方、放不下放上方、都不行盖在中间，夹在那块屏的工作区里再显示（最高 3/4 屏，内容滚动）。小窗：复制全部 / 打开链接（`linkOf` 只认 http(s) 和 www.，QR 里别的协议不一键打开）/ 用它搜索（设置 `search_engine` = baidu | bing | google | custom，`search_url` 带 `{q}`；`ENGINES` 表在 `qr.html` 里，和 `settings.js` 的 `sectionSearch` 对应，自定义网址的校验在 `saveSettings`，无效时 `qr.html` 退回百度）；多码时每块各有按钮。打开链接 / 搜索后自动关；失去焦点（显示 500 ms 之后）也关，免得置顶窗口盖住刚打开的浏览器。截图界面按 `D` 用整张截图（`finish_shot` 传超大宽高，Rust 会夹回去）；托盘「截取整个桌面」走 `shot_desktop`，不开选区界面。
 - **拼图**（`src/collage.html`，Rust `open_collage` / `collage_init` / `collage_pick` / `image_thumb` / `save_collage`，`app.js` 的「collage」一节）：单独的窗口（标签 `collage`，同时只开一个，不置顶）。`open_collage(paths)` 窗口已开时发 `collage:add` 追加，没开就把路径放进 `COLLAGE_INIT`，页面启动时 `collage_init` 取走。左侧图片列表来自绳子窗口：页面发 `collage:want`（启动时、窗口获得焦点时），`app.js` 回 `collage:pool`（`collagePool`，最近 60 张图片卡，文件卡里的图片没有 `thumb`，页面用 `image_thumb` 要缩略图）。整张图在页面里用 canvas 按**输出像素**排版（`gridLayout` / `longLayout`），预览是同一个 `draw` 缩小画；间距、外边距、圆角的数值以长边（长图为宽 / 高）的千分之一为单位，所以预览和导出一致。格子状态 `{k, fit: cover|contain, z, ox, oy}`，`ox/oy` 是 -1～1 的裁切位置。「原图」= 让任何一格都不缩小的长边（800～6000，长图 320～4096），长图总长超过 30000 像素时整体缩小（canvas 上限）。导出走 `save_collage(data, action)`：`line` 存卡 + 复制，`pin` 再钉到桌面，`file` 弹另存为（JPEG 先铺白底）。选项存在拼图窗口自己的 `localStorage`（`clipline.collage`）。从左侧拖到格子用指针事件自己做——Windows 上 Tauri 开着拖放时，网页里的 HTML 拖放不工作。从资源管理器拖进来走 `onDragDropEvent`。
-  - 绳上多选：`picks`（卡片 id），`Ctrl`+单击**能拼的图片卡**（`imagePathOf` 有值）才切换，其它卡照旧复制；选中的卡 `.picked`，底部栏 `#collageBtn` 显示张数（✕ 取消）。有选择时 `refreshModal` 让绳子不收起；`Esc`、收起绳子都清空。日期叠展开后的小卡片不参与多选。
+  - **文字块**（v1.28.0）：素材 `entry` 多一种 `{key: "t:N", text, st: {size, align, bold, color, bg}}`，`isText` 判断，`ready` = 已知形状、能排版。文字不先画成图片，而是排版时直接按输出像素画（`drawText`），所以什么输出尺寸都清楚。字号单位和间距一样是长边（长图为宽）的千分之一。`textBlock(e, w, maxH)` 折行并缓存：竖接长图不给 `maxH`，块高随文字；宫格和横接给 `maxH`，字号逐步缩小到放得下（最小 9），还放不下就截断加省略号。`wrapText` 自己折行（中文逐字、英文按词、网址按需切断、标点不放行首）。`tsel` = 选中的文字块，右侧「文字」一栏改它，没选就改全部并记进 `opt.tx`。带文字送进来时默认竖接长图（`autoLayout`）。`open_collage(items)` / `collage_init` / `collage:add` 传的是 `[{path} | {text}]`。
+- **多选**（v1.28.0，`src/picks.js`，在 `app.js` 之前加载；纯逻辑部分 `node tools/picks_test.js`）：
+  - `picks`（Set，卡片 / 便签 id，**顺序就是先后**）。左下角 `.corner.pick` 由 `addPick` 加；有选择时，`addPick` 挂在卡片上的**捕获阶段**监听抢在复制、阅读、打勾、开链接之前，把单击变成加选，新加的卡片内按钮不用另外处理。双击只算一次（`lastPick`）。
+  - `showPicks` 刷新圆圈里的数字和 `#pickBar`（选择期间代替 `#pill`）；`render` 末尾 `prunePicks` 去掉已经不在的。底部栏的小图拖动只改 `picks` 的顺序，不碰绳子。换绳、收起、`Esc` 清空。日期叠展开后的小卡片不参与多选。
+  - `pickPlan` 决定有哪些按钮：`text` 合并粘贴 / 复制；`pics` 拼图、依次粘贴、作为文件复制；`files` 一起；`mixed` / `mixedFiles` 依次粘贴（前者还能图文拼图）；`notes` 合并编辑。
+  - **依次粘贴**：`pasteParts` 把相邻文字并成一段、和图片相接处补换行（一律 CRLF），交给 Rust `paste_parts` → `native::paste_seq`：把前台还给放绳子之前的程序，逐项放进剪贴板、发 `Ctrl+V`、等一会儿（图片按像素数加时间）。每项放进去之前、按键之前都核对前台窗口还是那一扇，变了就停；剪贴板序号没变（没放进去）也停，免得把旧内容贴出去。期间 `PASTING` 让监听线程不看剪贴板，结束时的序号记在 `OWN_SEQ`，不会被当成新复制。结果用 `flash.rs` 提示，因为绳子已经收起。GIF / WebP 读不了，按文件粘贴。
+  - **合并便签** `mergeNotes`：只在主窗口做（副屏发 `notes:merge {ids}`）。合并后的便签立刻挂在第一张的位置并存盘，原来的取下、不进收纳袋；`merges`（只在内存，最多 10 份）记着原件、原位置、桌面钉住的窗口。撤销有两处：绳上的提示、编辑窗口的 `#mergeBar`（发 `note:unmerge {id}`）；合并后改动过的（`mergedLook` 不同）不删。`attachGc` 把 `merges` 里的附图也算作在用。
 - 色卡：`colorForms` 借浏览器解析颜色，卡上两行（HEX / rgb，带透明度时 `#RRGGBBAA` / `rgba()`），点行复制该写法。
 - 夹子手势（`attachReorder` / `attachZoneReorder` + `pullAt`）：左右拖是排序；指针比按下时往下超过 `PULL`（70px）就进入「拉下」状态（`.pulling`，卡片跟手、`data-pull` 显示提示），松手 `pinToDesk(item, isNote, true)` 在鼠标处开浮窗；拉回去又是排序。指针已捕获，拉出绳子窗口下沿也能收到事件；`set_modal` 让绳子在拖动中不收起。不能排序的卡（收藏卡、分区里只有一张）也挂上手势，只是不能左右动；文件卡不能钉（`deskSpecOf` 返回 null），夹子照旧只排序。
-- **通知转待办**（`src/notice.js`，全局 `NOTICE`，也能被 node `require`）：`NOTICE.looks(text)` 判断像不像通知（有动作词，且有时间或「@全体成员 / 通知 / 请各 / 务必」之类），`NOTICE.parse(text, ref, opts)` 返回 `{title, tasks:[{text, due:{ms, hasTime, event, before}}], body, remindAt, firstDue}`。`ref` 是复制时间（卡片用 `item.ts`，编辑器粘贴用当前时间），「今天 / 本周五 / 23日」都以它为准；`opts` 来自设置 `todo_lead_min` / `todo_date_days` / `todo_date_time` / `todo_noon_off` / `todo_work_off`（`app.js` 的 `noticeOpts`）。匹配在 `norm()` 后的副本上做（全角数字、冒号一换一），位置可以直接切原文。流程：去掉微信多选复制的「名字 时间」行和 `[图片]` → `segments` 按 `①` / `1.` / `（1）` / `一、` 分条（不到两条就整段算一条）→ 每条里按句找「主句」（有动作词且有时间的第一句，否则有动作词的第一句），`COND`（注意 / 如有 / 参见…）开头的句子不单列 → `cut` 把时间去掉（只剩「上报」「缴费」这种两个字的分句整句去掉，但不会去到一个字不剩）→ `tidy` 去掉「根据…要求，」「请各单位」「谢谢」。只有日期的截止 = 当天 `todo_work_off`；提醒取最早还没过的截止，算出来已过时退一步（只有日期的改用下班前提前量，再不行取现在到截止的一半，不足 10 分钟就不设）。只认「日」前后跟着「前 / （ / 周 / 上午 / 标点」的写法，所以「7号楼」「周文馨」不会被当成日期。卡片标记 `.todo-chip` 只给 `vis === "text"`，`looksNotice` 按文字缓存；编辑器粘贴走 `onEditorPaste`，记下粘贴位置，点「转成待办」用 `edReplace` 替换（可撤销）。用户自定义词（设置 `todo_verbs` / `todo_prefixes` / `todo_times`，每行一条）随 `opts` 传入，`useOpts` 存进模块变量 `CUR`：动作词并进 `hasVerb`，称呼在 `tidy` 里去掉，时间说法由 `parseTimes` 解析成 `{word, wd, h, mi}`（设置页也用它标出看不懂的行，所以 `settings.html` 也加载了 `notice.js`），紧跟日期时当钟点用（`timeNear` 里的 `customAt`），单独出现时取下一次到点（带星期的取下一个那天）。`looksNotice` 的缓存在这些设置变了时清空。测试：`node tools/notice_test.js`（真实群通知样本 + 边界写法，有失败会返回非 0），改规则先跑它，新的真实样本也加进去。
+- **通知转待办**（`src/notice.js`，全局 `NOTICE`，也能被 node `require`）：`NOTICE.looks(text)` 判断像不像通知（有动作词，且有时间或「@全体成员 / 通知 / 请各 / 务必」之类），`NOTICE.parse(text, ref, opts)` 返回 `{title, tasks:[{text, due:{ms, hasTime, event, before}}], body, remindAt, firstDue}`。`ref` 是复制时间（卡片用 `item.ts`，编辑器粘贴用当前时间），「今天 / 本周五 / 23日」都以它为准；`opts` 来自设置 `todo_lead_min` / `todo_date_days` / `todo_date_time` / `todo_noon_off` / `todo_work_off`（`app.js` 的 `noticeOpts`）。匹配在 `norm()` 后的副本上做（全角数字、冒号一换一），位置可以直接切原文。流程：去掉微信多选复制的「名字 时间」行和 `[图片]` → `segments` 按 `①` / `1.` / `（1）` / `一、` 分条（不到两条就整段算一条）→ 每条里按句找「主句」（有动作词且有时间的第一句，否则有动作词的第一句），`COND`（注意 / 如有 / 参见…）开头的句子不单列 → `cut` 把时间去掉（只剩「上报」「缴费」这种两个字的分句整句去掉，但不会去到一个字不剩）→ `tidy` 去掉「根据…要求，」「请各单位」「谢谢」。分句之后、认时间之前先用 `ungreet` 去掉整句的称呼和问候（「各位同事：」「大家好！」，v1.28.0），所以它们不会成为标题。只有日期的截止 = 当天 `todo_work_off`；提醒取最早还没过的截止，算出来已过时退一步（只有日期的改用下班前提前量，再不行取现在到截止的一半，不足 10 分钟就不设）。只认「日」前后跟着「前 / （ / 周 / 上午 / 标点」的写法，所以「7号楼」「周文馨」不会被当成日期。卡片标记 `.todo-chip` 只给 `vis === "text"`，`looksNotice` 按文字缓存；编辑器粘贴走 `onEditorPaste`，记下粘贴位置，点「转成待办」用 `edReplace` 替换（可撤销）。用户自定义词（设置 `todo_verbs` / `todo_prefixes` / `todo_times`，每行一条）随 `opts` 传入，`useOpts` 存进模块变量 `CUR`：动作词并进 `hasVerb`，称呼在 `tidy` 里去掉，时间说法由 `parseTimes` 解析成 `{word, wd, h, mi}`（设置页也用它标出看不懂的行，所以 `settings.html` 也加载了 `notice.js`），紧跟日期时当钟点用（`timeNear` 里的 `customAt`），单独出现时取下一次到点（带星期的取下一个那天）。`looksNotice` 的缓存在这些设置变了时清空。测试：`node tools/notice_test.js`（真实群通知样本 + 边界写法，有失败会返回非 0），改规则先跑它，新的真实样本也加进去。
 - **固定绳子**（v1.22.0，`rope.rs`、`zorder.rs`，`main.rs` 的 `rollup_ex` / `stow` / `settle` / `hang_pinned` / `set_pin`，`app.js` 的「pinned line」一节）：设置 `pin_deck`（"" / clipboard / notes）+ `pin_mon`（显示器 id，见 `display::Mon::id`；v1.22.0 存的是设备名，`display::find` 两种都认；"" = 主屏）、`pin_notes_mons`（副屏便签绳的固定），只由 `set_pin` 改，`update_settings` 不接收，导出设置也不带。
   - 三种状态，窗口都是放下的：**在原位**（`rest`，不置顶，夹在普通窗口之间）→ 碰顶边或快捷键 → **浮起**（`raised`，置顶）；窗口拿去显示另一副绳、或去了别的屏 = **串门**（`home()` 为假）。鼠标移开、别的程序被点（`focused` 之后焦点到了 `Front::Other`）→ `settle` 回原位。
   - **收起有两种**：`rollup()` / 前端 `rollup_soft` = 「用完了」，固定时等于 `settle` 或什么都不做；`stow()` / 前端 `rollup_now` = 用户主动收（`Esc`、快捷键、托盘），真的收起并记 `stowed`，图钉仍亮，下次呼出这副绳时恢复固定。新加会收绳子的功能时用前者。快捷键在绳子被盖住（`covered`，盖住 15% 以上）时是浮起，不是收。
@@ -116,14 +122,16 @@ v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两
 
 v1.27.0（2026-12-28）：便签在独立窗口里编辑（仓库主人提的），加上用户报的 `Win+D` 之后设置打不开。v1.26.2 只在 main 上待过，没有发布，内容并进了 v1.27.0。
 
-### 下一轮要做
-- **通知转待办：开头的称呼被当成标题**（2026-12-28 发现，还没改）：「各位同事：」得到标题「同事」，「各位老师、同学：」得到「老师、同学」，「大家好：」得到「好」。原因在 `src/notice.js` 的 `parse`：分条之前的那段话（`pre`）经 `tidy` 去掉「各位 / 大家」和末尾冒号，剩下的字放进 `ctx`；没有「关于…的通知」时标题直接取 `ctx[0]`。做法：在 `tidy` **之前**看原句，整句只是称呼或问候（没有动作词和时间）就不放进 `ctx`，这样自然落到「通知（N 项）」；称呼后面还有正文的，只去掉称呼。开头写了【标题】的不受影响。改完在 `tools/notice_test.js` 里补上这几种开头。
+v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴、图文拼图、便签合并，加上通知标题的称呼问题。
 
 ### 还可以做
+- 多选：日期叠展开后的小卡片也能选；成批取下；把选中的几张一起拖出去。先看用户有没有需要。
 - 文字卡的编辑（双击文字卡）还是绳子上的一层，挪不动；可以同样搬进 `pinnote.html`（放大镜打开的就是它，加一个编辑状态）。先看用户有没有需要。
 - `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
 
 ## 实机要试的（Linux 上测不了）
+- 依次粘贴（v1.28.0，GitHub 的 Windows 机器上试过记事本、写字板、资源管理器）：微信、QQ、钉钉、Word、WPS、浏览器里的编辑器，图片多、图片大时会不会漏贴或乱序——漏了就在 `paste_all` 里加长 `wait`；粘贴到以管理员身份运行的程序（按键会被 Windows 拦下）。
+- 图文拼图（v1.28.0）：微软雅黑下的折行和粗体；系统调色板选字色。
 - 便签编辑窗口（v1.27.0，GitHub 的 Windows 机器上试过，100% 缩放、单屏、英文输入）：中文输入法打字时自动保存会不会打断候选；125% / 150% 缩放下就地编辑撑大再还原的大小准不准；从资源管理器、浏览器拖图进来；开着「每块屏各挂各的便签」时从副屏点编辑；第一次打开的快慢。
 - 桌面浮窗（v1.26.1）：125% / 150% 缩放下边框、图钉和阴影；从旧版升级时已经钉着的图片，下沿有没有多出一条底色；拖边缘改大小（没有系统边框后，手柄在窗口最外 4 像素左右）。
 - 内存：v1.24.1 合计 185 MB。v1.25.0 实测（2026-12-28，资源监视工具 Argus）：刚启动 136、放下绳子 145、收起 10 秒后 130、截完图一阵后（绳子放着）151 MB；绳子页面收起后 26.5 → 13.1；截图那组进程关掉后完全退出。当时有一张便签钉在桌面，约 20 MB，v1.26.0 起没有焦点 8 秒后也调低。v1.26.0 实测（2026-12-28，仓库主人口述）：刚启动、截完图后都在 100 MB 以内。
@@ -181,7 +189,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - 排查问题：在 exe 旁边放一个空的 `clipline-debug.log`，程序就会写诊断日志。
 - 截图：`使用说明.md` 用的配图在 `assets/guide-*.png`，界面改了要记得重截；README 首图是 `assets/screenshot.png`。
 - 配图用模拟的 Tauri 接口在无头 Chrome 里渲染（`playwright`，页面加 `window.__TAURI__` 假对象），所以是示例数据，不含真实桌面。
-- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`、`node tools/ocrsel_test.js`；Rust 的纯逻辑（`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`、`freeze.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
+- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`、`node tools/ocrsel_test.js`、`node tools/picks_test.js`；Rust 的纯逻辑（`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`、`freeze.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
 - 图标：全部由 `tools/make_icons.py` 从一份 SVG 模板生成（需要 `rsvg-convert` 和 Pillow）：`assets/icon.svg`、`src-tauri/icons/` 下的 png / ico、五种托盘图标（`src-tauri/icons/tray/` 和设置页预览用的 `src/img/tray-*.png`）。托盘图标和 ico 里 32 像素及以下的帧用简化画法 `svg_small`（16 像素下取景框和细线会糊成一片），48 像素起用完整画法。改图标只改脚本里的模板或颜色表，再运行一次。
 - 外观页的托盘图标按强调色的顺序排（陶土橙、薄荷绿、晴空蓝、深海蓝、徕卡红），设置里存的 id（a–e）不变。
 
@@ -203,7 +211,11 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - **便签编辑拆成独立窗口**（v1.27.0，改了 v1.16.0 的决定，见下一条）：仓库主人要能边看别的程序边写、能拖动。只让编辑框在拉长的绳子窗口里能拖没用——绳子得一直放着，下面的程序还是点不到。改成边写边存，不设「放弃修改」：以前关闭就是保存，本来也没有放弃这一步。编辑窗口和桌面便签是同一个页面，这样钉住的可以就地改，写完也能直接钉住。
 - **其余浮层不拆成独立窗口，改为临时拉长绳子窗口**（v1.16.0）：编辑器、阅读视图、收纳袋和主窗口的数据（保存、附图、提醒、撤销、粘贴转待办）绑得很紧，拆成窗口要改成跨窗口传消息；拉长窗口代码全留在原页面，只是可用高度变成整屏。代价是拉长时挡住下面的程序，所以切到别的应用时先缩回去。
 - **顶边触发范围默认避开两角**（v1.16.0）：浏览器最大化时关闭按钮、标签栏贴着顶边，整条都触发时关窗口常误呼出。只限制悬停和拖文件接住，快捷键、托盘不受影响。
-- **拼图做成单独的窗口，在页面里用 canvas 合成**（v1.15.0）：不碰截图选区界面；Rust 只收最后一张 PNG，和「标注」同一套存卡做法。多选用 `Ctrl`+单击——原来 `Ctrl`+单击和单击一样是复制，没占用；排序（夹子）、拖出（正文）、钉住（往下拉）的手势都不用动。「拼长图」是把已有的图接起来，和下面不做的「滚动截长图」不是一回事。
+- **拼图做成单独的窗口，在页面里用 canvas 合成**（v1.15.0）：不碰截图选区界面；Rust 只收最后一张 PNG，和「标注」同一套存卡做法。（多选最初只有 `Ctrl`+单击，v1.28.0 改成左下角圆圈，见下面。）「拼长图」是把已有的图接起来，和下面不做的「滚动截长图」不是一回事。
+- **多选用左下角圆圈，选中一张后单击就是加选**（v1.28.0，仓库主人定）：不用按着 `Ctrl`，也不用每次瞄准小圆圈。代价是选择期间单击不复制，所以底部栏整条换掉，让人看得出正在选。
+- **先后在底部栏里排，不拖绳上的卡片**（v1.28.0）：拖正文是拖出、拖夹子会永久改变绳上的顺序，收藏卡不能排，跨页的也拖不到一起。
+- **图文混着粘贴用「依次粘贴」，不做一份图文混合的剪贴板内容**（v1.28.0）：微信、Word、网页各认各的格式（HTML、RTF、私有格式），没有一种都认；一项一项贴，能粘贴的地方就能用。代价是要几秒，期间不能切窗口。
+- **合并便签把原来的取下、不进收纳袋**（v1.28.0，仓库主人定）：没有做完，进收纳袋会算进「已完成」的统计。
 - **二维码结果用独立小窗，不放在绳子浮层里**（v1.17.0）：截图后绳子不在眼前，小窗挂在选区旁边最顺手；结果照旧挂上绳留底，但不自动复制，复制交给「复制全部」。「打开链接」只开 http(s)，二维码里可能是任意协议（`ms-settings:`、`file:` 等），一张图不该一键打开它们。
 - **只允许运行一个实例**（v1.17.0）：两个进程会各自监听剪贴板、互相覆盖 `data.json`、抢快捷键。再次启动 = 呼出已在运行的那个。
 - **数据搬家留旧副本、不自动删**（v1.20.0）：搬过去之后还没确认新位置能正常用，自动删掉就没有退路；用户在设置里点「移到回收站」，而且进的是回收站。设置文件不搬：它得在一个固定位置，程序启动时才知道去哪找数据。浏览器缓存不复制（在用、被锁，而且能重建），代价只是拼图窗口的选项回到默认一次。
