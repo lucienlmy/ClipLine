@@ -2,6 +2,28 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.28.0 · 2026-12-29
+
+### ☑️ Several cards at once
+- Cards have a selection circle in the **lower left corner**, opposite the star. Once one card is selected, **a plain click on any other card adds it** — no need to hold `Ctrl`. `Ctrl`+click still works, now for text and file cards and notes as well as pictures.
+- While cards are selected the bar at the bottom shows them in a row. **Drag them left or right to change the order**; the order on the line stays as it is. The number in each circle is its place. `Esc` clears the selection.
+- **Several texts**: paste or copy them joined into one, with a new line or a blank line in between.
+- **Texts, pictures and files mixed**: "Paste in turn" pastes them one after the other into the app you were in. If another window comes up meanwhile it stops, so nothing lands in the wrong place.
+- **Several files**: paste or copy them together. Several pictures can be copied together as files too.
+
+### 🧩 Text in a collage
+- A collage can hold **text**: select texts and pictures and click "Collage" to join them, in order, into one long picture, or switch to a grid.
+- Size, alignment, bold, text colour and backing can be changed. Click a block to change just that one, double-click it to edit the text.
+- The collage window also has "Add text…", and takes text pasted with `Ctrl+V`.
+
+### 🗒️ Merging notes
+- Select several notes and click "Merge & edit": they become one note, opened for editing. Each note's title becomes a heading, and to-dos and pictures come along. The originals are taken down without going into the bag.
+- "Undo merge" hangs the originals back. If you have already changed the merged note, it stays as well.
+
+### 🐞 Fixed
+- Turning a notice into to-dos no longer takes a greeting at the start for the title.
+- Pictures go into a collage in the order they were selected, not the order they hang in.
+
 ## v1.27.0 · 2026-12-28
 
 ### 📝 Notes are edited in a window of their own
