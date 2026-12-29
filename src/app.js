@@ -66,8 +66,6 @@ function afterMove(item, paths, tries) {
 }
 const DRAG_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAA4CAYAAACohjseAAAABmJLR0QA/wD/AP+gvaeTAAADMklEQVRoge2azWsTQRjGf7NJbJN+6KEqQooIfvQg9mCt7aFi9aL2rv9B8T/opVI/QNCLnu3Nk2gRWpAKNgpeKsEPBCmkaAUteolF25pNm2TGy6aINDqbmY1p2N8lG9h53nl23uwDmYGQkJCQkJCKCD83z06Pn4ygxhQcA1oCmtNPIC3hdv/Z4SlTMW2D6ek7owquAI5pUV2E4GrvmeExIw2dm2anx086qJRwIk7yQA+7kl1EYttM6lakVFgn+2WeT5k0SpakkHKwd+ji82r1tFbDQV0GnOSBHvbsOxKYOYBIbBu79x4muf8ogKMc57KJnm67HQXYlewyqeWLnZ0btXpMdHQNtuI93VoRjTWVL9tMdGr2wvhfNLzBqA2R3MIcSzMT5Bc/INfXbEgCsMP7zIxcUOV8VErc7rp5TzsfjVdw6elDFsevkVuYs2puE1qAQSHUZGbkwhXdQUYrmFuYI/vkASISoXVgiER3H6I5YSJZEZXP4b57yfKzSSgVR+dHzqcO3rj/z3w0WsFvMxOgFK0DQ7QcPxWYOQDRnCDRc4K2gXMAjkJo5aORwbXFBQAS3X0mMr6Id/eXL7Xy0cigXM+D93RrhRPfqKWVjw0fE6HBrY6VoP+T5ewixbW8Fa1oUzPtHcnqx1uZxW/8yH7m6/s3VjUViu0dnVWNDVvUL9s7OhEI8u6yFb3meHt9tShAe0eS9iCEq6DhWzQ0uNUJ5Dfo5laRxZIVLScaIZ5orXq8dYNubpXvS1nbslWbDFvUL+UnXSgWrOjForH6alE8k/EghKug4Vs0NLjVqZscNM27StRdDto2GbaoX6rNQdO8q4SuwRWgrVRY19oj3HI5KOAVQPbLfOATso2WwRLcAviUSfP141uKhUB3kayiZbD/7PCUEFxVsiQ/Z9K8Tt0l/Xg8+NlZQPst2ntmeExIOQg8BVaDnZY9fL1FvfMqp8vfvZ3XuqbhczA0+A9W8LaXa4V0N2pp/bNsZLCcj+67lyYyvnDfznpXSquo2Q6vErcAlp9Nsvoihcy7JnJ/r+Xm+PkixcrzRwASqXeGzdd50c3wjnSM1vD3LEFcOnTj3nWdm38BEHbzQzZC4kIAAAAASUVORK5CYII=";
 
-/* Picture cards Ctrl+clicked for a collage (ids); see "collage" below. */
-const picks = new Set();
 /* Overlays that get the whole screen height (see refreshModal). */
 function sheetOpen() {
   return !$("ctx").hidden || !$("reader").hidden || !$("editor").hidden || !$("stackPop").hidden || !$("basketView").hidden || !$("catPop").hidden;
@@ -764,7 +762,7 @@ function renderClips() {
   $("foldBtn").classList.toggle("on", foldOn());
   $("foldBtn").hidden = false; $("freeBtn").hidden = true;
   if (stackGroupKey) refreshGroup();
-  updateTidy();
+  updateTidy(); prunePicks();
 }
 
 /* reorder by the clip, within one zone (favourites, or today's loose cards);
@@ -1376,7 +1374,7 @@ function render() {
   $("count").textContent = total ? `${from}–${to} / ${total}` : "0";
   $("prev").style.visibility = ui.page > 0 ? "visible" : "hidden";
   $("next").style.visibility = ui.page < pages - 1 ? "visible" : "hidden";
-  renderFilters();
+  renderFilters(); prunePicks();
   requestAnimationFrame(measureNotes);
 }
 
@@ -1405,7 +1403,7 @@ function fileThumb(path, px) {
 /* ---------- clipboard card ---------- */
 function buildClipCard(item) {
   const card = document.createElement("div");
-  card.className = "card" + (item.pinned ? " pinned" : "") + (picks.has(item.id) ? " picked" : "");
+  card.className = "card" + (item.pinned ? " pinned" : "");
   card.innerHTML = `<div class="peg"></div><div class="card-body"></div>`;
   const body = card.querySelector(".card-body");
 
@@ -1474,7 +1472,6 @@ function buildClipCard(item) {
   }
   body.addEventListener("click", (e) => {
     if (dragSuppressed()) return;
-    if ((e.ctrlKey || e.metaKey) && imagePathOf(item)) { togglePick(item, card); return; }
     if (isStack && e.target.closest(".fcount")) { openStack(item, card); return; }
     copyClip(item, card);
   });
@@ -1660,6 +1657,7 @@ function addCorners(card, item, isNote) {
   fav.className = "corner fav"; fav.innerHTML = ICONS.icon(item.pinned ? "starOff" : "star", 13); fav.title = item.pinned ? t("unpin") : t("pin");
   fav.addEventListener("click", (e) => { e.stopPropagation(); item.pinned = !item.pinned; save(); render(); toast(item.pinned ? t("favOn") : t("favOff")); });
   card.appendChild(fav);
+  addPick(card, item);
 }
 
 /* ---------- colour card: the same colour as #RRGGBB and rgb() ---------- */
@@ -1699,32 +1697,14 @@ async function setAccent(v, tell) {
   if (tell) toastAction(t("accentSet"), t("undo"), () => setAccent(was, false), 6000);
 }
 
-/* ---------- collage: Ctrl+click picture cards, then lay them out as one ----------
- * The selection lives only while the line is down (it holds the line down);
- * the collage window (collage.html) asks for the pictures on the line with
- * `collage:want` and gets `collage:pool`. */
-function pickedItems() { return state.clips.filter((c) => picks.has(c.id) && imagePathOf(c)); }
-function togglePick(item, card) {
-  if (picks.has(item.id)) picks.delete(item.id); else picks.add(item.id);
-  if (card) card.classList.toggle("picked", picks.has(item.id));
-  updatePickBar(); refreshModal();
-}
-function clearPicks() {
-  if (!picks.size) return;
-  picks.clear();
-  document.querySelectorAll(".card.picked").forEach((c) => c.classList.remove("picked"));
-  updatePickBar(); refreshModal();
-}
-function updatePickBar() {
-  const b = $("collageBtn"), n = pickedItems().length;
-  b.hidden = n === 0;
-  b.title = t("collageBtnTip").replace("{n}", n);
-  b.innerHTML = `${ICONS.icon("collage", 13)}<span>${escapeHtml(t("collageBtn").replace("{n}", n))}</span><span class="x" title="${escapeHtml(t("pickClear"))}">${ICONS.icon("x", 10)}</span>`;
-}
+/* ---------- collage ----------
+ * Picked cards (picks.js) or one card are handed to the collage window
+ * (collage.html): pictures by path, text cards as text. It asks for the
+ * pictures on the line with `collage:want` and gets `collage:pool`. */
 function openCollage(items) {
-  const paths = items.map(imagePathOf).filter(Boolean);
+  const list = items.map((c) => { const path = imagePathOf(c); return path ? { path } : isTextCard(c) && c.text ? { text: c.text } : null; }).filter(Boolean);
   clearPicks();
-  invoke("open_collage", { paths }).catch((e) => toast(String(e)));
+  invoke("open_collage", { items: list }).catch((e) => toast(String(e)));
 }
 function collagePool() {
   return state.clips.filter((c) => imagePathOf(c)).slice(0, 60)
@@ -2056,7 +2036,7 @@ async function floatNote(note, o) {
   }
   let last = {}; // size and "on top" as the last one was left (pinnote.html)
   try { last = JSON.parse(localStorage.getItem("clipline.edit")) || {}; } catch (e) {}
-  const spec = { kind: "note", ref: note.id, edit: true, temp: true, w: last.w || 460, h: last.h || 400, caret0: !!o.caret0, say: o.say || "", title: t("noteWin") };
+  const spec = { kind: "note", ref: note.id, edit: true, temp: true, w: last.w || 460, h: last.h || 400, caret0: !!o.caret0, merged: o.merged || null, say: o.say || "", title: t("noteWin") };
   invoke("open_pin", { spec, label, geom: null, top: last.top !== false, at: false }).catch((e) => { delete floats[label]; fail(e); });
 }
 const noteEmpty = (n) => !(n.body || "").trim() && !noteAtt(n).length;
@@ -2193,8 +2173,8 @@ function showCtx(e, item, isNote) {
   if (!isNote) {
     const imgP = imagePathOf(item);
     if (imgP) {
-      const sel = pickedItems();
-      if (sel.length > 1 && picks.has(item.id)) add("collage", t("collageN").replace("{n}", sel.length), () => openCollage(sel));
+      const sel = picks.has(item.id) ? pickList().filter((c) => imagePathOf(c) || isTextCard(c)) : [];
+      if (sel.length > 1) add("collage", t("collageN").replace("{n}", sel.length), () => openCollage(sel));
       else add("collage", t("collage"), () => openCollage([item]));
       add("annotate", t("annotate"), () => invoke("annotate_image", { path: imgP, w: item.w || null, h: item.h || null }).catch((e) => toast(String(e))));
       add("ocr", t("ocr"), () => runOcr(imgP));
@@ -2402,6 +2382,7 @@ function attachGc() {
   const keep = [];
   state.notes.concat(state.done).forEach((n) => noteAtt(n).forEach((a) => a.path && keep.push(a.path)));
   Object.values(floats).forEach((f) => f.draft && noteAtt(f.draft).forEach((a) => a.path && keep.push(a.path)));
+  merges.forEach((m) => m.olds.forEach((o) => noteAtt(o.n).forEach((a) => a.path && keep.push(a.path)))); // undo may bring them back
   state.desk.forEach((d) => { if (d.spec && d.spec.path) keep.push(d.spec.path); });
   invoke("attach_gc", { keep }).catch(() => {});
 }
@@ -2702,7 +2683,7 @@ let hitsSent = "", hitsTimer = null, hitsLate = null;
 function hitRects() {
   const k = window.devicePixelRatio || 1, pad = 11, out = [];
   // Cards lean and swing a little and their buttons stick out, hence the margin around each.
-  document.querySelectorAll("#cards .card, #cards .knot, #pill, #plus, #basket, #toast.show.act").forEach((el) => {
+  document.querySelectorAll("#cards .card, #cards .knot, #pill, #pickBar, #plus, #basket, #toast.show.act").forEach((el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
     out.push([Math.floor((r.left - pad) * k), Math.floor((r.top - pad) * k), Math.ceil((r.width + 2 * pad) * k), Math.ceil((r.height + 2 * pad) * k)]);
@@ -2742,6 +2723,7 @@ $("pinLine").addEventListener("click", togglePin);
 /* ---------- deck / drop / rollup ---------- */
 function setDeck(deck, fromRust) {
   if (!fromRust && deck !== ui.deck && !stage.classList.contains("up")) invoke("line_deck", { deck }).catch(() => {});
+  if (deck !== ui.deck) clearPicks();
   ui.deck = deck; ui.page = 0;
   stage.classList.toggle("deck-notes", deck === "notes");
   stage.classList.toggle("deck-clipboard", deck === "clipboard");
@@ -2804,7 +2786,7 @@ document.addEventListener("click", (e) => {
   // Below the rope in a stretched window (a menu was open): that click only
   // closed the menu; it isn't a click on the line's empty space.
   if (pointerBelowLine) return;
-  if (e.target.closest(".card") || e.target.closest("#pill") || e.target.closest("#plus") ||
+  if (e.target.closest(".card") || e.target.closest("#pill, #pickBar") || e.target.closest("#plus") ||
       e.target.closest("#editor") || e.target.closest("#reader") || e.target.closest("#ctx") || e.target.closest("#settings") || e.target.closest("#basket") || e.target.closest("#basketView") || e.target.closest("#catPop")) return;
   if (!stage.classList.contains("up")) invoke("rollup_soft").catch(() => {});
 });
@@ -2819,7 +2801,7 @@ document.addEventListener("pointerdown", (e) => {
   pointerBelowLine = tallOn && e.clientY > $("panel").getBoundingClientRect().bottom;
   if (stage.classList.contains("up")) { pointerInsideLine = false; return; }
   // Only real UI counts as "inside": a click on empty rope / panel space closes the line.
-  pointerInsideLine = !!(e.target.closest(".card") || e.target.closest("#pill") || e.target.closest("#plus") || e.target.closest(".knot") ||
+  pointerInsideLine = !!(e.target.closest(".card") || e.target.closest("#pill, #pickBar") || e.target.closest("#plus") || e.target.closest(".knot") ||
     e.target.closest("#editor") || e.target.closest("#reader") || e.target.closest("#ctx") || e.target.closest("#stackPop") ||
     e.target.closest("#basket") || e.target.closest("#basketView") || e.target.closest("#catPop"));
 }, true);
@@ -2836,7 +2818,7 @@ $("spSplit").addEventListener("click", () => {
 });
 $("tidy").addEventListener("click", () => (ui.deck === "notes" ? runNoteTidy() : runTidy()));
 $("shotBtn").addEventListener("click", () => invoke("start_shot").catch((e) => toast(String(e))));
-$("collageBtn").addEventListener("click", (e) => { if (e.target.closest(".x")) { clearPicks(); return; } openCollage(pickedItems()); });
+wirePickBar();
 $("foldBtn").addEventListener("click", async () => {
   cfg.fold_by_date = !foldOn(); ui.page = 0; render();
   toast(foldOn() ? t("foldOnT") : t("foldOffT"));
@@ -2880,6 +2862,7 @@ window.addEventListener("wheel", (e) => {
   if (sheetOpen() || !$("settings").hidden) return;
   // Over a note whose content doesn't fit, the wheel scrolls that note (never
   // flips the page, even at the end); everywhere else it flips as before.
+  if (e.target.closest && e.target.closest("#pkRow")) { $("pkRow").scrollLeft += e.deltaY || e.deltaX; return; }
   const nc = e.target.closest && e.target.closest(".card.note");
   const nl = nc && nc.querySelector(".note-lines.over");
   if (nl) { if (!e.target.closest(".note-lines")) nl.scrollTop += e.deltaY; return; }
@@ -2998,6 +2981,8 @@ async function wire() {
   await listen("pin:bye", (ev) => onPinBye(ev.payload));
   await listen("pin:want", (ev) => syncPins((ev.payload || {}).label || ""));
   await listen("note:patch", (ev) => onNotePatch(ev.payload));
+  await listen("notes:merge", (ev) => mergeNotes((ev.payload || {}).ids || []));
+  await listen("note:unmerge", (ev) => unmerge((ev.payload || {}).id || ""));
   await listen("note:float", (ev) => onNoteFloat(ev.payload));
   await listen("collage:want", () => emit("collage:pool", collagePool()).catch(() => {}));
 }

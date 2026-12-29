@@ -38,9 +38,11 @@
   .pi.used { outline-color: var(--clay); }
   .pi .bd { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--clay);
     color: var(--on-clay); font-size: 11px; line-height: 18px; text-align: center; }
+  .pi.txt { background: var(--chip); padding: 7px 8px; font-size: 11px; line-height: 1.4; word-break: break-all; box-sizing: border-box; }
+  .pi.txt.used .bd { box-shadow: 0 0 0 2px var(--panel); }
   #poolEmpty { grid-column: 1 / -1; color: var(--soft); font-size: 12px; line-height: 1.6; padding: 6px 2px; }
-  #add { margin: 0 10px 6px; border: 1px dashed var(--chip-h); background: transparent; border-radius: 8px; height: 32px; cursor: pointer; }
-  #add:hover { background: var(--chip); }
+  #add, #addText { margin: 0 10px 6px; border: 1px dashed var(--chip-h); background: transparent; border-radius: 8px; height: 32px; cursor: pointer; }
+  #add:hover, #addText:hover { background: var(--chip); }
   .tip { font-size: 11px; color: var(--soft); padding: 0 12px 10px; line-height: 1.5; }
   #stage { flex: 1; position: relative; overflow: auto; display: flex; min-width: 0; }
   #boardWrap { margin: auto; padding: 24px 24px 44px; }
@@ -61,6 +63,23 @@
   #ghost { position: fixed; width: 72px; height: 56px; border-radius: 6px; overflow: hidden; pointer-events: none; display: none; z-index: 30; opacity: 0.85;
     box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
   #ghost img { width: 100%; height: 100%; object-fit: cover; }
+  #ghost span { display: block; height: 100%; box-sizing: border-box; padding: 5px 6px; background: var(--panel); font-size: 10px; line-height: 1.35; word-break: break-all; }
+  #textOpts { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  #textOpts .ph b { color: var(--clay-text); font-weight: 600; }
+  .sws { display: flex; gap: 4px; padding: 0 12px; align-items: center; }
+  .sws .sw { width: 22px; height: 22px; }
+  .sws .lb { width: 26px; flex: none; font-size: 12px; color: var(--soft); }
+  .sws + .sws { margin-top: 8px; }
+  .sw.auto { background: linear-gradient(135deg, #fff 0 50%, #2b2a27 50% 100%); }
+  .sw.none { background: linear-gradient(135deg, #fff 0 46%, #d33 46% 54%, #fff 54% 100%); }
+  #right .rowseg { display: flex; gap: 6px; margin: 0 12px 10px; }
+  #right .rowseg .seg { margin: 0; }
+  #right .rowseg .seg button { padding: 0 8px; }
+  #tdlg { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 25; }
+  #tdlg > div { width: min(560px, 84vw); background: var(--panel); border-radius: 12px; padding: 14px; box-shadow: 0 16px 50px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 10px; }
+  #tdText { height: 240px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg); color: var(--ink); font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; outline: none; user-select: text; -webkit-user-select: text; }
+  #tdText:focus { border-color: var(--clay); }
+  #tdlg .ft { display: flex; justify-content: flex-end; gap: 8px; }
   #tpls { padding: 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .tp { display: flex; flex-direction: column; align-items: center; gap: 3px; border: none; background: transparent; border-radius: 8px; padding: 6px 2px 5px; cursor: pointer; font-size: 12px; }
   .tp:hover { background: var(--chip); }
@@ -72,8 +91,8 @@
   .sl { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
   .sl input { flex: 1; accent-color: var(--clay); }
   .sl output { width: 26px; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
-  #bgs { display: flex; gap: 8px; padding: 2px 12px; align-items: center; }
-  .sw { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,0.2); cursor: pointer; border: 2px solid var(--panel); }
+  #bgs { display: flex; gap: 7px; padding: 2px 12px; align-items: center; }
+  .sw { width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,0.2); cursor: pointer; border: 2px solid var(--panel); }
   .sw.on { box-shadow: 0 0 0 2px var(--clay); }
   .sw.tr { background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; }
   .sw.pick { position: relative; background: conic-gradient(#e5252a, #f0a020, #f5e663, #58b980, #5db2fc, #193584, #b45cc8, #e5252a); }
@@ -103,6 +122,7 @@
       <div class="ph" id="poolHead"></div>
       <div id="pool"></div>
       <button id="add"></button>
+      <button id="addText"></button>
       <div class="tip" id="poolTip"></div>
     </aside>
     <section id="stage">
@@ -116,6 +136,16 @@
       </div>
     </section>
     <aside id="right">
+      <div id="textOpts" hidden>
+        <div class="ph" id="textHead"></div>
+        <div class="sl" style="margin-bottom:10px"><input type="range" id="tsize" min="16" max="120" /><output id="tsizeV"></output></div>
+        <div class="rowseg">
+          <div class="seg" id="alignSeg"><button data-al="left"></button><button data-al="center"></button><button data-al="right"></button></div>
+          <div class="seg" id="boldSeg"><button></button></div>
+        </div>
+        <div class="sws" id="tcolors"></div>
+        <div class="sws" id="tbgs"></div>
+      </div>
       <div id="gridOpts">
         <div class="ph" id="tplHead"></div>
         <div id="tpls"></div>
@@ -139,13 +169,18 @@
   <div id="hint"></div>
 </div>
 <div id="dropCover"><span id="dropText"></span></div>
-<div id="ghost"><img alt=""></div>
+<div id="ghost"><img alt=""><span hidden></span></div>
+<div id="tdlg" hidden><div>
+  <textarea id="tdText" spellcheck="false"></textarea>
+  <div class="ft"><button class="act" id="tdNo"></button><button class="act primary" id="tdOk"></button></div>
+</div></div>
 <div id="toast"></div>
 <script>
 "use strict";
 /* Collage (拼图). Pictures are laid out on a canvas in output pixels; the
  * preview is the same drawing scaled down. Rust only opens this window,
- * hands over pictures (collage_init / collage:add), makes thumbnails and
+ * hands over what was picked on the line (collage_init / collage:add:
+ * `{path}` a picture, `{text}` a text card), makes thumbnails and
  * saves the result (save_collage). The pictures on the line come from the
  * line window: emit collage:want → collage:pool. */
 const T = window.__TAURI__;
@@ -157,16 +192,18 @@ const MAX_SEQ = 30;
 
 const L10N = {
   zh: { title: "拼图 — ClipLine", grid: "▦ 宫格", long: "▥ 长图", out: "输出", orig: "原图", clear: "清空", saveAs: "另存为…", pin: "钉在桌面", done: "✓ 挂上绳并复制",
-    poolHeadG: "图片 · 点一下放进下一格", poolHeadL: "图片 · 点一下接到末尾", add: "＋ 添加图片…", poolTip: "也可以把图片拖进窗口，或 Ctrl+V 粘贴",
+    poolHeadG: "素材 · 点一下放进下一格", poolHeadL: "素材 · 点一下接到末尾", add: "＋ 添加图片…", addText: "＋ 添加文字…", poolTip: "也可以把图片拖进窗口，或 Ctrl+V 粘贴图片、文字",
+    txAll: "文字", txOne: "文字 · <b>选中的这块</b>", alL: "左", alC: "中", alR: "右", bold: "加粗", txColor: "字色", txBg: "衬底", auto: "自动：按底色选深字或浅字", noBg: "不加衬底", tdPh: "写在拼图里的文字…", tdOk: "确定", tdNo: "取消", hintT: "双击文字可以改内容",
     poolEmpty: "绳上还没有图片。截图、复制图片后会出现在这里；也可以点下面添加。",
     tpl: "模板", ratio: "比例", dir: "方向", dirV: "↓ 竖着接", dirH: "→ 横着接", gap: "间距", pad: "外边距", rad: "圆角", bg: "底色", bgCustom: "自定义颜色", bgTr: "透明",
     emptyG: "从左边点图片，依次放进格子；也可以按住拖到指定的格子", emptyL: "从左边点图片，按顺序接成一张长图，适合拼聊天记录、网页截图",
     hintG: "拖动调整露出的部分 · 滚轮缩放 · 双击切换铺满 / 完整 · 拖到另一格互换 · 右键清空这一格", hintL: "拖到另一张的位置调整顺序 · 右键去掉这一张",
-    full: "格子满了：先点一下要换掉的格子", seqFull: "长图最多 {n} 张", loadFail: "读不出这张图片", nothing: "还没有放图片",
+    full: "格子满了：先点一下要换掉的格子", seqFull: "长图最多 {n} 张", loadFail: "读不出这张图片", nothing: "还没有放内容",
     saving: "正在生成…", saved: "已保存", hung: "已挂上绳并复制", fail: "保存失败：", drop: "松手添加图片", discard: "放弃这张拼图？", cells: "{n} 张",
     t_h2: "左右两张", t_v2: "上下两张", t_c3: "三张并排", t_r3: "三张竖排", t_b3: "一大两小", t_g4: "四宫格", t_g6: "六宫格", t_g9: "九宫格" },
   en: { title: "Collage — ClipLine", grid: "▦ Grid", long: "▥ Long", out: "Output", orig: "Original", clear: "Clear", saveAs: "Save as…", pin: "Pin to desktop", done: "✓ Hang & copy",
-    poolHeadG: "Pictures · click to fill the next cell", poolHeadL: "Pictures · click to add at the end", add: "＋ Add pictures…", poolTip: "You can also drop pictures on the window, or paste with Ctrl+V",
+    poolHeadG: "Pictures · click to fill the next cell", poolHeadL: "Pictures · click to add at the end", add: "＋ Add pictures…", addText: "＋ Add text…", poolTip: "You can also drop pictures on the window, or paste pictures and text with Ctrl+V",
+    txAll: "Text", txOne: "Text · <b>selected block</b>", alL: "L", alC: "C", alR: "R", bold: "Bold", txColor: "Ink", txBg: "Back", auto: "Automatic: dark or light, whichever reads better", noBg: "No backing", tdPh: "Text for the collage…", tdOk: "OK", tdNo: "Cancel", hintT: "Double-click text to edit it",
     poolEmpty: "No pictures on the line yet. Screenshots and copied pictures show up here; or add some below.",
     tpl: "Layout", ratio: "Aspect", dir: "Direction", dirV: "↓ Top to bottom", dirH: "→ Left to right", gap: "Spacing", pad: "Margin", rad: "Corners", bg: "Background", bgCustom: "Custom colour", bgTr: "Transparent",
     emptyG: "Click pictures on the left to fill the cells in turn, or drag one onto a cell", emptyL: "Click pictures on the left to join them into one long picture — handy for chat logs and web pages",
@@ -196,21 +233,31 @@ const RATIOS = ["1:1", "4:3", "3:4", "16:9", "9:16"];
 const BGS = ["#ffffff", "#f3f1ec", "#2b2a27", "#000000", "transparent"];
 
 /* ---------- state ---------- */
-const opt = { mode: "grid", tpl: "g4", ratio: "1:1", out: "2160", dir: "v", gap: 12, pad: 12, rad: 0, bg: "#ffffff" };
+const opt = { mode: "grid", tpl: "g4", ratio: "1:1", out: "2160", dir: "v", gap: 12, pad: 12, rad: 0, bg: "#ffffff",
+  tx: { size: 40, align: "left", bold: false, color: "", bg: "" } }; // tx: how a new text block looks
 try { Object.assign(opt, JSON.parse(localStorage.getItem("clipline.collage") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("clipline.collage", JSON.stringify(opt)); } catch (e) {} };
-const byKey = new Map();   // key → {key, path, src, thumb, w, h, img, loading, extra}
+const byKey = new Map();   // key → {key, path, src, thumb, w, h, img, loading, extra} | a text block: {key, text, st: like opt.tx}
 let ropeKeys = [], extraKeys = [];
 let cells = [];            // grid: [{k, fit, z, ox, oy}]
 let seq = [];              // long: [key]
 let sel = -1;              // grid: the cell the next picture goes into
+let tsel = null;           // the text block the text panel is about (key; null = all of them)
 let pasteN = 0;
 const blankCell = () => ({ k: null, fit: "cover", z: 1, ox: 0, oy: 0 });
 function setCells(n, keys) { cells = Array.from({ length: n }, (_, i) => Object.assign(blankCell(), keys && keys[i] ? { k: keys[i] } : {})); }
 setCells(tplOf(opt.tpl).cells.length);
 
 /* ---------- pictures ---------- */
+const isText = (e) => !!e && e.text !== undefined;
+const ready = (e) => !!e && (isText(e) || !!(e.w && e.h)); // its shape is known: it can be laid out
 function entry(src) {
+  if (src.text !== undefined) {
+    const same = [...byKey.values()].find((e) => e.text === src.text);
+    if (same) return same;
+    const e = { key: "t:" + (++pasteN), text: src.text, st: Object.assign({}, opt.tx) };
+    byKey.set(e.key, e); return e;
+  }
   const key = src.path ? "p:" + src.path.toLowerCase() : "x:" + (++pasteN);
   let e = byKey.get(key);
   if (!e) { e = { key, path: src.path || "", src: src.src || "", thumb: src.thumb || "", w: src.w || 0, h: src.h || 0 }; byKey.set(key, e); }
@@ -218,7 +265,7 @@ function entry(src) {
   return e;
 }
 function loadFull(e) {
-  if (e.img) return Promise.resolve(e);
+  if (e.img || isText(e)) return Promise.resolve(e);
   if (!e.loading) {
     e.loading = (e.src ? Promise.resolve(e.src) : invoke("read_image_data", { path: e.path })).then((src) => new Promise((res, rej) => {
       const im = new Image();
@@ -266,6 +313,7 @@ function renderPool() {
   keys.forEach((k) => {
     const e = byKey.get(k); if (!e) return;
     const d = document.createElement("div"); d.className = "pi"; d.dataset.key = k;
+    if (isText(e)) { d.classList.add("txt"); d.textContent = e.text.trim().slice(0, 60); wirePoolItem(d, k); poolEl.appendChild(d); return; }
     d.innerHTML = `<img alt="">`;
     if (e.thumb) d.querySelector("img").src = e.thumb;
     else if (e.path && !e.thumbReq) {
@@ -299,7 +347,7 @@ function wirePoolItem(d, key) {
     const ghost = $("ghost");
     const move = (m) => {
       if (!dragging && Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return;
-      if (!dragging) { dragging = true; ghost.querySelector("img").src = (byKey.get(key) || {}).thumb || ""; ghost.style.display = "block"; }
+      if (!dragging) { dragging = true; const e = byKey.get(key) || {}, im = ghost.querySelector("img"), tx = ghost.querySelector("span"); im.hidden = isText(e); tx.hidden = !isText(e); if (isText(e)) tx.textContent = e.text.trim().slice(0, 40); else im.src = e.thumb || ""; ghost.style.display = "block"; }
       ghost.style.left = m.clientX - 36 + "px"; ghost.style.top = m.clientY - 28 + "px";
       const hit = hitAt(m.clientX, m.clientY, true);
       showBox("hiBox", hit ? hit.r : null);
@@ -320,7 +368,7 @@ function wirePoolItem(d, key) {
 
 /* ---------- layout (output pixels) ---------- */
 function ratioWH(r) { const [a, b] = String(r).split(":").map(Number); return [a || 1, b || 1]; }
-function seqItems() { return seq.map((k) => byKey.get(k)).filter((e) => e && e.w && e.h); }
+function seqItems() { return seq.map((k) => byKey.get(k)).filter(ready); }
 function gridLayout(L) {
   const [ra, rb] = ratioWH(opt.ratio);
   const W = ra >= rb ? L : Math.round(L * ra / rb), H = ra >= rb ? Math.round(L * rb / ra) : L;
@@ -337,7 +385,7 @@ function longLayout(base) {
   const u = base / 1000, g = opt.gap * u, p = opt.pad * u, inner = Math.max(1, base - 2 * p);
   let along = p; const rects = [];
   items.forEach((e, i) => {
-    const len = v ? inner * e.h / e.w : inner * e.w / e.h;
+    const len = isText(e) ? (v ? textBlock(e, inner / u).h * u : inner * 0.8) : v ? inner * e.h / e.w : inner * e.w / e.h;
     rects.push(v ? { x: p, y: along, w: inner, h: len, i } : { x: along, y: p, w: len, h: inner, i });
     along += len + g;
   });
@@ -347,7 +395,7 @@ function longLayout(base) {
 /* "Original": big enough that no picture is shrunk (within limits). */
 function origLong() {
   if (opt.mode === "long") {
-    const items = seqItems(); if (!items.length) return 1080;
+    const items = seqItems().filter((e) => !isText(e)); if (!items.length) return 1080;
     return Math.max(320, Math.min(4096, Math.max(...items.map((e) => (opt.dir === "v" ? e.w : e.h)))));
   }
   const Lo = gridLayout(1000); let need = 0;
@@ -365,6 +413,72 @@ function layout() {
   const len = Math.max(Lo.W, Lo.H);
   if (len > 30000) Lo = longLayout(Math.floor(L * 30000 / len)); // a canvas cannot be taller than ~32k px
   return Lo;
+}
+
+/* ---------- text blocks ----------
+ * Sizes are in the same unit as spacing (a thousandth of the long edge / of a
+ * long picture's width), so a block looks the same at any output size. In a
+ * long picture the block is as tall as its text; in a grid cell (or a picture
+ * joined sideways) the text gets smaller until it fits. */
+const TFONT = '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif', LEAD = 1.5;
+const meas = document.createElement("canvas").getContext("2d");
+const NO_START = /^[，。、；：？！…·）】》〉」』”’%,.;:?!)\]}]/; // never first on a line
+function wrapText(text, width, size, bold) {
+  meas.font = `${bold ? 700 : 400} 100px ${TFONT}`;
+  const max = width / size * 100 * 0.995, wOf = (x) => meas.measureText(x).width, out = [];
+  text.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").replace(/\s+$/, "").split("\n").forEach((para) => {
+    let line = [], w = 0;
+    const push = () => { out.push(line.join("").replace(/\s+$/, "")); line = []; w = 0; };
+    (para.match(/[\u0021-\u024f]+|\s+|[\s\S]/gu) || []).forEach((tok) => {
+      // A word wider than the line (a URL) is cut wherever it has to be.
+      const bits = wOf(tok) > max ? Array.from(tok) : [tok];
+      bits.forEach((b) => {
+        const bw = wOf(b);
+        if (w + bw > max && line.length) {
+          if (/^\s+$/.test(b)) { push(); return; }
+          const carry = NO_START.test(b) && line.length > 1 ? line.pop() : "";
+          push();
+          if (carry) { line.push(carry); w = wOf(carry); }
+        }
+        line.push(b); w += bw;
+      });
+    });
+    push();
+  });
+  return out;
+}
+const PADX = 0.6, PADY = 0.45; // around the text, in font sizes
+function textBlock(e, w, maxH) {
+  const st = e.st, id = [e.text.length, w.toFixed(1), maxH ? maxH.toFixed(1) : "", st.size, st.bold].join("|");
+  if (e.lay && e.lay.id === id && e.lay.text === e.text) return e.lay;
+  let size = st.size, lines, h;
+  for (;;) {
+    lines = wrapText(e.text, Math.max(size, w - 2 * PADX * size), size, st.bold);
+    h = lines.length * size * LEAD + 2 * PADY * size;
+    if (!maxH || h <= maxH || size <= 9) break;
+    size = Math.max(9, size * Math.max(0.6, Math.min(0.96, Math.sqrt(maxH / h) * 1.02)));
+  }
+  if (maxH && h > maxH) { // even that small: what fits, and an ellipsis
+    lines = lines.slice(0, Math.max(1, Math.floor((maxH - 2 * PADY * size) / (size * LEAD))));
+    lines[lines.length - 1] = lines[lines.length - 1].slice(0, -1) + "…"; h = maxH;
+  }
+  e.lay = { id, text: e.text, size, lines, h };
+  return e.lay;
+}
+function inkFor(e) {
+  if (e.st.color) return e.st.color;
+  const bg = e.st.bg || (opt.bg === "transparent" ? "#ffffff" : opt.bg), n = parseInt(bg.slice(1), 16);
+  const l = 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
+  return l < 140 ? "#ffffff" : "#2b2a27";
+}
+function drawText(ctx, e, r, u) {
+  const st = e.st, flow = opt.mode === "long" && opt.dir === "v";
+  if (st.bg) { ctx.fillStyle = st.bg; ctx.fillRect(r.x, r.y, r.w, r.h); }
+  const b = textBlock(e, r.w / u, flow ? 0 : r.h / u), fs = b.size * u, lh = fs * LEAD, px = PADX * fs;
+  ctx.font = `${st.bold ? 700 : 400} ${fs}px ${TFONT}`; ctx.fillStyle = inkFor(e); ctx.textBaseline = "middle"; ctx.textAlign = st.align;
+  const x = st.align === "center" ? r.x + r.w / 2 : st.align === "right" ? r.x + r.w - px : r.x + px;
+  const y0 = r.y + (r.h - b.lines.length * lh) / 2;
+  b.lines.forEach((l, i) => ctx.fillText(l, x, y0 + (i + 0.5) * lh));
 }
 
 /* ---------- drawing ---------- */
@@ -386,11 +500,13 @@ function draw(ctx, Lo, k, preview) {
   if (opt.bg !== "transparent") { ctx.fillStyle = opt.bg; ctx.fillRect(0, 0, Lo.W, Lo.H); }
   ctx.imageSmoothingQuality = "high";
   const rad = opt.rad * Lo.u, css = getComputedStyle(document.documentElement);
+  const live = seqItems();
   Lo.rects.forEach((r) => {
-    const c = opt.mode === "grid" ? cells[r.i] : { k: seq.filter((q) => { const e = byKey.get(q); return e && e.w && e.h; })[r.i], fit: "cover", z: 1, ox: 0, oy: 0 };
+    const c = opt.mode === "grid" ? cells[r.i] : { k: (live[r.i] || {}).key, fit: "cover", z: 1, ox: 0, oy: 0 };
     const e = c && c.k ? byKey.get(c.k) : null;
     ctx.save(); roundPath(ctx, r, rad); ctx.clip();
-    if (e && e.img) { const p = placement(e, r, c); ctx.drawImage(e.img, p.dx, p.dy, p.dw, p.dh); }
+    if (isText(e)) drawText(ctx, e, r, Lo.u);
+    else if (e && e.img) { const p = placement(e, r, c); ctx.drawImage(e.img, p.dx, p.dy, p.dw, p.dh); }
     else if (preview) {
       ctx.fillStyle = css.getPropertyValue("--ph").trim() || "#e6e2da"; ctx.fillRect(r.x, r.y, r.w, r.h);
       ctx.fillStyle = css.getPropertyValue("--ph-ink").trim() || "#a59f94";
@@ -405,7 +521,7 @@ function draw(ctx, Lo, k, preview) {
 /* ---------- preview ---------- */
 let view = { Lo: null, k: 1 };
 let raf = 0;
-function update() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); updateBadges(); syncBar(); }
+function update() { syncText(); if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); updateBadges(); syncBar(); }
 function redraw() {
   const Lo = layout();
   const aw = Math.max(200, stageEl.clientWidth - 48), ah = Math.max(160, stageEl.clientHeight - 64);
@@ -422,8 +538,8 @@ function redraw() {
   draw(cv.getContext("2d"), Lo, k * pd, true);
   $("dims").textContent = `${Lo.W} × ${Lo.H}`;
   const has = filled() > 0;
-  showBox("selBox", opt.mode === "grid" && sel >= 0 ? Lo.rects[sel] : null);
-  $("hint").textContent = t(has ? (opt.mode === "grid" ? "hintG" : "hintL") : opt.mode === "grid" ? "emptyG" : "emptyL");
+  showBox("selBox", opt.mode === "grid" ? (sel >= 0 ? Lo.rects[sel] : null) : tsel ? Lo.rects[seqItems().findIndex((e) => e.key === tsel)] : null);
+  $("hint").textContent = t(has ? (opt.mode === "grid" ? "hintG" : "hintL") : opt.mode === "grid" ? "emptyG" : "emptyL") + (textsIn().length ? " · " + t("hintT") : "");
   $("hint").classList.toggle("lead", !has);
   $("hint").title = $("hint").textContent;
   $("cellX").style.display = "none";
@@ -490,16 +606,24 @@ const endDrag = (ev) => {
     else { const [k] = seq.splice(d.i, 1); seq.splice(d.target, 0, k); }
     update(); return;
   }
-  if (!d.moved && opt.mode === "grid") { sel = sel === d.i ? -1 : d.i; update(); }
+  if (!d.moved) {
+    const e = entryAt(d.i);
+    if (opt.mode === "grid") { sel = sel === d.i ? -1 : d.i; tsel = sel >= 0 && isText(e) ? e.key : null; }
+    else tsel = isText(e) && tsel !== e.key ? e.key : null;
+    update();
+  }
   else if (d.moved) update(); // "original" size depends on the crop
 };
 cv.addEventListener("pointerup", endDrag);
 cv.addEventListener("pointercancel", endDrag);
 let soon = 0;
 function redrawSoon() { if (!soon) soon = requestAnimationFrame(() => { soon = 0; if (view.Lo) draw(cv.getContext("2d"), view.Lo, view.k * (cv.width / Math.max(1, parseFloat(cv.style.width))), true); }); }
+const entryAt = (i) => (opt.mode === "grid" ? cells[i] && byKey.get(cells[i].k) : seqItems()[i]);
 cv.addEventListener("dblclick", (ev) => {
-  if (opt.mode !== "grid") return;
   const hit = hitAt(ev.clientX, ev.clientY); if (!hit) return;
+  const te = entryAt(hit.i);
+  if (isText(te)) { editText(te); return; }
+  if (opt.mode !== "grid") return;
   const c = cells[hit.i]; if (!c.k) return;
   Object.assign(c, { fit: c.fit === "cover" ? "contain" : "cover", z: 1, ox: 0, oy: 0 }); sel = -1; update();
 });
@@ -508,6 +632,8 @@ cv.addEventListener("wheel", (ev) => {
   const hit = hitAt(ev.clientX, ev.clientY); if (!hit) return;
   const c = cells[hit.i]; if (!c.k || c.fit !== "cover") return;
   ev.preventDefault();
+  const te = byKey.get(c.k);
+  if (isText(te)) { te.st.size = Math.max(16, Math.min(120, Math.round(te.st.size * (ev.deltaY < 0 ? 1.08 : 1 / 1.08)))); update(); return; }
   c.z = Math.max(1, Math.min(5, c.z * (ev.deltaY < 0 ? 1.1 : 1 / 1.1)));
   update();
 }, { passive: false });
@@ -518,7 +644,7 @@ cv.addEventListener("contextmenu", (ev) => {
 cv.addEventListener("pointerleave", () => { if (!drag) setTimeout(() => { if (!$("cellX").matches(":hover")) $("cellX").style.display = "none"; }, 0); });
 function clearAt(i) {
   if (opt.mode === "grid") { if (!cells[i] || !cells[i].k) return; cells[i] = blankCell(); }
-  else { const live = seq.filter((q) => { const e = byKey.get(q); return e && e.w && e.h; }); const k = live[i]; const at = seq.indexOf(k); if (at >= 0) seq.splice(at, 1); }
+  else { const e = seqItems()[i]; const at = e ? seq.indexOf(e.key) : -1; if (at >= 0) seq.splice(at, 1); }
   update();
 }
 let hoverI = -1;
@@ -583,7 +709,10 @@ function setTpl(id) {
 function setMode(m) {
   if (m === opt.mode) return;
   if (m === "long") seq = cells.filter((c) => c.k).map((c) => c.k);
-  else { const n = tplOf(opt.tpl).cells.length; setCells(n, seq.slice(0, n)); }
+  else {
+    if (seq.length > tplOf(opt.tpl).cells.length && seq.length <= 9) fitTpl(seq.length); // room for all of them
+    const n = tplOf(opt.tpl).cells.length; setCells(n, seq.slice(0, n));
+  }
   opt.mode = m; sel = -1; saveOpt(); buildPanels(); update();
 }
 document.querySelectorAll("#modeSeg button").forEach((b) => b.onclick = () => setMode(b.dataset.mode));
@@ -597,6 +726,69 @@ function syncBar() {
   const none = filled() === 0;
   ["saveAs", "pin", "done", "clear"].forEach((id) => $(id).disabled = none);
 }
+
+/* ---------- the text panel ---------- */
+const TINKS = ["", "#2b2a27", "#ffffff", "#c0392b", "#1f5fa8"], TBGS = ["", "#ffffff", "#f3e9d2", "#dfe9f3", "#2b2a27"];
+function textsIn() { return (opt.mode === "grid" ? cells.map((c) => byKey.get(c.k)) : seqItems()).filter((e, i, a) => isText(e) && a.indexOf(e) === i); }
+function syncText() {
+  const all = textsIn();
+  if (tsel && !all.some((e) => e.key === tsel)) tsel = null;
+  $("textOpts").hidden = !all.length;
+  if (!all.length) return;
+  const st = (tsel ? byKey.get(tsel) : all[0]).st;
+  $("textHead").innerHTML = t(tsel ? "txOne" : "txAll");
+  $("tsize").value = st.size; $("tsizeV").textContent = st.size;
+  document.querySelectorAll("#alignSeg button").forEach((b) => b.classList.toggle("on", b.dataset.al === st.align));
+  $("boldSeg").firstElementChild.classList.toggle("on", !!st.bold);
+  swatches($("tcolors"), "txColor", TINKS, st.color, "auto", "auto", (c) => setText({ color: c }));
+  swatches($("tbgs"), "txBg", TBGS, st.bg, "none", "noBg", (c) => setText({ bg: c }));
+}
+function swatches(box, label, list, now, blank, blankTip, pick) {
+  if (box.contains(document.activeElement)) return; // the system colour picker hangs on an input in here
+  box.innerHTML = `<span class="lb">${t(label)}</span>`;
+  list.forEach((c) => {
+    const s = document.createElement("span"); s.className = "sw" + (c ? "" : " " + blank) + (now === c ? " on" : "");
+    if (c) s.style.background = c; s.title = c || t(blankTip); s.onclick = () => pick(c); box.appendChild(s);
+  });
+  const own = !list.includes(now), lab = document.createElement("label"); lab.className = "sw pick" + (own ? " on" : ""); lab.title = t("bgCustom");
+  if (own) lab.style.background = now;
+  const pk = document.createElement("input"); pk.type = "color"; pk.value = /^#[0-9a-f]{6}$/i.test(now) ? now : "#2b2a27";
+  pk.oninput = () => { lab.style.background = pk.value; pick(pk.value); };
+  pk.onchange = () => { pick(pk.value); pk.blur(); syncText(); };
+  lab.appendChild(pk); box.appendChild(lab);
+}
+/* To the selected block, or to all of them (and to those added later). */
+function setText(ch) {
+  (tsel ? [byKey.get(tsel)] : textsIn()).forEach((e) => Object.assign(e.st, ch));
+  if (!tsel) { Object.assign(opt.tx, ch); saveOpt(); }
+  update();
+}
+$("tsize").oninput = () => setText({ size: +$("tsize").value });
+document.querySelectorAll("#alignSeg button").forEach((b) => b.onclick = () => setText({ align: b.dataset.al }));
+$("boldSeg").firstElementChild.onclick = () => setText({ bold: !(tsel ? byKey.get(tsel) : textsIn()[0]).st.bold });
+let tdFor = null; // the block being edited; null = a new one
+function editText(e) {
+  tdFor = e || null; drag = null;
+  $("tdText").value = e ? e.text : ""; $("tdlg").hidden = false;
+  setTimeout(() => { $("tdText").focus(); $("tdText").select(); }, 0);
+}
+function endText(ok) {
+  if ($("tdlg").hidden) return;
+  $("tdlg").hidden = true;
+  const v = $("tdText").value.replace(/\s+$/, "");
+  if (!ok || !v.trim()) return;
+  if (!tdFor) { takeIn([{ text: v }]); return; }
+  tdFor.text = v; renderPool(); update();
+}
+$("addText").onclick = () => editText(null);
+$("tdOk").onclick = () => endText(true);
+$("tdNo").onclick = () => endText(false);
+$("tdText").addEventListener("keydown", (e) => {
+  e.stopPropagation(); // Enter, Esc… mean something else outside
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === "Escape") endText(false);
+  else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); endText(true); }
+});
 
 /* ---------- export ---------- */
 async function finish(action) {
@@ -628,8 +820,13 @@ $("add").onclick = async () => {
   if (paths && paths.length) takeIn(paths.map((path) => ({ path })));
 };
 document.addEventListener("paste", (ev) => {
+  if (!$("tdlg").hidden) return; // into the text box
   const files = Array.from((ev.clipboardData && ev.clipboardData.items) || []).filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
-  if (!files.length) return;
+  if (!files.length) {
+    const tx = ev.clipboardData ? ev.clipboardData.getData("text/plain") : "";
+    if (tx.trim()) { ev.preventDefault(); takeIn([{ text: tx.replace(/\s+$/, "") }]); }
+    return;
+  }
   ev.preventDefault();
   Promise.all(files.map((f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(f); })))
     .then((srcs) => takeIn(srcs.filter(Boolean).map((src) => ({ src }))));
@@ -651,12 +848,13 @@ document.addEventListener("paste", (ev) => {
 
 /* ---------- keys ---------- */
 document.addEventListener("keydown", (e) => {
+  if (!$("tdlg").hidden) { if (e.key === "Escape") endText(false); return; }
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && k === "s") { e.preventDefault(); finish("line"); }
   else if (e.key === "Enter" && !mod) { e.preventDefault(); finish("line"); }
   else if ((e.key === "Delete" || e.key === "Backspace") && opt.mode === "grid" && sel >= 0) { clearAt(sel); sel = -1; update(); }
   else if (e.key === "Escape") {
-    if (sel >= 0) { sel = -1; update(); return; }
+    if (sel >= 0 || tsel) { sel = -1; tsel = null; update(); return; }
     if (filled() && !confirm(t("discard"))) return;
     closeSelf();
   }
@@ -676,17 +874,21 @@ function applyTexts() {
   document.querySelector('#dirSeg [data-dir="v"]').textContent = t("dirV");
   document.querySelector('#dirSeg [data-dir="h"]').textContent = t("dirH");
   set("outLab", "out"); set("clear", "clear"); set("saveAs", "saveAs"); set("pin", "pin"); set("done", "done");
-  set("add", "add"); set("poolTip", "poolTip"); set("tplHead", "tpl"); set("ratioHead", "ratio"); set("dirHead", "dir");
+  set("add", "add"); set("addText", "addText"); set("tdOk", "tdOk"); set("tdNo", "tdNo"); $("tdText").placeholder = t("tdPh");
+  [["left", "alL"], ["center", "alC"], ["right", "alR"]].forEach(([a, k]) => { document.querySelector(`#alignSeg [data-al="${a}"]`).textContent = t(k); });
+  $("boldSeg").firstElementChild.textContent = t("bold"); set("poolTip", "poolTip"); set("tplHead", "tpl"); set("ratioHead", "ratio"); set("dirHead", "dir");
   set("gapHead", "gap"); set("padHead", "pad"); set("radHead", "rad"); set("bgHead", "bg"); set("dropText", "drop");
 }
-/* With pictures handed over, pick a layout that fits how many there are. */
-function autoLayout(n) {
+/* With things handed over, pick a layout that fits how many there are. Text
+ * between pictures reads best from top to bottom. */
+function fitTpl(n) { opt.tpl = n === 2 ? "h2" : n === 3 ? "c3" : n === 4 ? "g4" : n <= 6 ? "g6" : "g9"; opt.ratio = tplOf(opt.tpl).r; }
+function autoLayout(list) {
+  const n = list.length;
+  if (list.some((x) => x.text !== undefined)) { opt.mode = "long"; opt.dir = "v"; return; }
   if (n < 2) return;
   if (n > 9) { opt.mode = "long"; return; }
   if (opt.mode === "long") return;
-  if (tplOf(opt.tpl).cells.length === n) return;
-  const pick = n === 2 ? "h2" : n === 3 ? "c3" : n === 4 ? "g4" : n <= 6 ? "g6" : "g9";
-  opt.tpl = pick; opt.ratio = tplOf(pick).r;
+  if (tplOf(opt.tpl).cells.length !== n) fitTpl(n);
 }
 
 (async function start() {
@@ -703,15 +905,14 @@ function autoLayout(n) {
     renderPool();
   });
   await T.event.listen("collage:add", (ev) => {
-    const paths = Array.isArray(ev.payload) ? ev.payload : [];
-    if (paths.length) takeIn(paths.map((path) => ({ path })));
+    if (Array.isArray(ev.payload) && ev.payload.length) takeIn(ev.payload);
   });
   const init = await invoke("collage_init").catch(() => []);
-  autoLayout(init.length);
+  autoLayout(init);
   setCells(tplOf(opt.tpl).cells.length);
   buildPanels(); renderPool(); update();
   T.event.emit("collage:want").catch(() => {});
-  if (init.length) takeIn(init.map((path) => ({ path })));
+  if (init.length) takeIn(init);
   window.addEventListener("focus", () => T.event.emit("collage:want").catch(() => {}));
   window.addEventListener("resize", () => update());
 })();

@@ -332,6 +332,18 @@
     return s.trim();
   }
 
+  /* "各位同事：", "各位老师、同学，大家好！": who it is addressed to says nothing
+   * about the notice, so it is neither its title nor part of a to-do. Only
+   * whole salutations go: "各位周五前交" is left alone. */
+  const WHO = "同事|同仁|老师|同学|同志|领导|家长|朋友|伙伴|家人|党员|干部|职工|员工|成员|群友|师傅|专家|代表|业主|邻居|住户|居民|女士|先生|队长|书记|经理|主任|负责人|联络员|通讯员|宣传员|管理员";
+  const GREET = new RegExp("^\\s*(?:@\\S+\\s+)*(?:" +
+    "(?:尊敬的|敬爱的|亲爱的)?\\s*(?:各位|诸位|全体|大家)(?:的|们|和|及|与|以及|、|\\s|" + WHO + ")*(?:好|早)?" +
+    "|(?:" + WHO + ")们(?:好)?|(?:您|你|你们|早上|上午|中午|下午|晚上)好)\\s*(?:[：:，,。！!～~]+\\s*|$)");
+  function ungreet(s) {
+    for (let i = 0; i < 4; i++) { const n = s.replace(GREET, ""); if (n === s) break; s = n; }
+    return s;
+  }
+
   /* ---------- public ---------- */
   function looks(text, opt) {
     useOpts(opt);
@@ -362,7 +374,7 @@
     const ctx = [];
 
     segs.forEach((seg, si) => {
-      const ss = sentences(seg);
+      const ss = sentences(seg).map(ungreet).filter((s) => s.trim());
       let main = -1;
       const info = ss.map((s) => {
         const n = norm(s);
@@ -393,7 +405,7 @@
       });
       void si;
     });
-    if (segs.length > 1) { const p = tidy(pre.replace(/[:：]\s*$/, "")); if (p) ctx.unshift(p); }
+    if (segs.length > 1) { const p = tidy(pre.split("\n").map(ungreet).filter((l) => l.trim()).join(" ").replace(/[:：]\s*$/, "")); if (p) ctx.unshift(p); }
 
     // Title: "关于…的通知" if present, else the context before the first to-do.
     let title = "";

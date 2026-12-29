@@ -1806,6 +1806,58 @@ fn paste_text(window: tauri::WebviewWindow, text: String) {
     });
 }
 
+/// Several cards at once (see "several cards at once" in app.js): paste them
+/// one after the other. `kind` = text | image | files.
+#[derive(serde::Deserialize)]
+struct PastePart {
+    kind: String,
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    paths: Vec<String>,
+}
+
+#[tauri::command]
+fn paste_parts(window: tauri::WebviewWindow, parts: Vec<PastePart>) {
+    use native::{Part, PasteErr};
+    let mut list = Vec::new();
+    for p in parts {
+        match p.kind.as_str() {
+            "text" if !p.text.is_empty() => list.push(Part::Text(p.text)),
+            "image" => list.extend(p.paths.into_iter().filter(|x| !x.is_empty()).map(Part::Image)),
+            "files" if !p.paths.is_empty() => list.push(Part::Files(p.paths)),
+            _ => {}
+        }
+    }
+    if list.is_empty() {
+        return;
+    }
+    rollup(rope_of(window.label()));
+    std::thread::spawn(move || {
+        let en = tray_is_en(&SETTINGS.lock().unwrap().clone());
+        let total = list.len();
+        if total > 2 {
+            flash::show(&if en {
+                format!("Pasting {total} items one by one — stay in this window")
+            } else {
+                format!("正在依次粘贴 {total} 项，先别切换窗口")
+            });
+        }
+        let msg = match (native::paste_seq(list), en) {
+            (Ok(_), _) => return,
+            (Err(PasteErr::Already), false) => "上一次粘贴还没完".to_string(),
+            (Err(PasteErr::Already), true) => "Still pasting the last ones".to_string(),
+            (Err(PasteErr::NoTarget), false) => "没有找到要粘贴到的窗口：先点一下要粘贴的地方".to_string(),
+            (Err(PasteErr::NoTarget), true) => "No window to paste into: click where it should go first".to_string(),
+            (Err(PasteErr::Moved(n)), false) => format!("窗口切换了，已停下：贴了 {n} / {total} 项"),
+            (Err(PasteErr::Moved(n)), true) => format!("Stopped, another window came up: {n} of {total} pasted"),
+            (Err(PasteErr::Busy(n)), false) => format!("剪贴板被别的程序占用，已停下：贴了 {n} / {total} 项"),
+            (Err(PasteErr::Busy(n)), true) => format!("Stopped, the clipboard is in use: {n} of {total} pasted"),
+        };
+        flash::show(&msg);
+    });
+}
+
 /// Drag a text card or a note out. Explorer / the desktop receive a .txt/.md
 /// file, every other drop target receives the text itself. `name` is the
 /// file name to use (a note passes its title); without it the first line is.
@@ -2712,23 +2764,24 @@ async fn save_annotated(app: AppHandle, data: String) -> Result<(), String> {
 // over the first pictures, picks files and saves the result.
 // ---------------------------------------------------------------------------
 
-/// Pictures the collage window starts with (taken once by `collage_init`).
-static COLLAGE_INIT: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
+/// What the collage window starts with (taken once by `collage_init`):
+/// `{path}` = a picture, `{text}` = a text card.
+static COLLAGE_INIT: Lazy<Mutex<Vec<serde_json::Value>>> = Lazy::new(|| Mutex::new(Vec::new()));
 
-/// Open the collage window (one at a time). `paths` = pictures to put in;
+/// Open the collage window (one at a time). `items` = what to put in;
 /// when the window is already open they are added to it (`collage:add`).
 #[tauri::command]
-async fn open_collage(app: AppHandle, paths: Option<Vec<String>>) -> Result<(), String> {
+async fn open_collage(app: AppHandle, items: Option<Vec<serde_json::Value>>) -> Result<(), String> {
     rollup_all();
-    let paths: Vec<String> = paths.unwrap_or_default().into_iter().filter(|p| !p.is_empty()).collect();
+    let items = items.unwrap_or_default();
     if let Some(w) = app.get_webview_window("collage") {
-        if !paths.is_empty() {
-            let _ = app.emit("collage:add", paths);
+        if !items.is_empty() {
+            let _ = app.emit("collage:add", items);
         }
         bring_up(&w);
         return Ok(());
     }
-    *COLLAGE_INIT.lock().unwrap() = paths;
+    *COLLAGE_INIT.lock().unwrap() = items;
     let en = tray_is_en(&SETTINGS.lock().unwrap().clone());
     tauri::WebviewWindowBuilder::new(&app, "collage", tauri::WebviewUrl::App("collage.html".into()))
         .title(if en { "Collage — ClipLine" } else { "拼图 — ClipLine" })
@@ -2742,7 +2795,7 @@ async fn open_collage(app: AppHandle, paths: Option<Vec<String>>) -> Result<(), 
 }
 
 #[tauri::command]
-fn collage_init() -> Vec<String> {
+fn collage_init() -> Vec<serde_json::Value> {
     std::mem::take(&mut *COLLAGE_INIT.lock().unwrap())
 }
 
@@ -5048,6 +5101,7 @@ fn main() {
             copy_image,
             copy_files,
             paste_text,
+            paste_parts,
             hang_clipboard,
             open_url,
             open_path,

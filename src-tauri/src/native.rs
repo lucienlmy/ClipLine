@@ -11,7 +11,7 @@ mod imp {
     use serde::Serialize;
     use std::ffi::c_void;
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
+    use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::Relaxed};
     use std::sync::Mutex;
     use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -26,13 +26,17 @@ mod imp {
         GetAsyncKeyState, VK_CONTROL, VK_MENU, VK_SHIFT,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetCursorPos, GetForegroundWindow, SetForegroundWindow,
+        GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, IsWindow, SetForegroundWindow,
     };
     use windows::Win32::Foundation::POINT;
 
     /// Setting `clip_mode` = manual: copies are not hung by themselves.
     static MANUAL: AtomicBool = AtomicBool::new(false);
     static PREV_HWND: AtomicIsize = AtomicIsize::new(0);
+    /// `paste_seq` is at work: what goes over the clipboard now is our own.
+    static PASTING: AtomicBool = AtomicBool::new(false);
+    /// The clipboard as `paste_seq` left it (its sequence number): not a copy to hang.
+    static OWN_SEQ: AtomicU32 = AtomicU32::new(0);
     static IMAGES_DIR: Lazy<Mutex<PathBuf>> = Lazy::new(|| Mutex::new(PathBuf::from(".")));
     static LAST_SET_TEXT: Lazy<Mutex<String>> = Lazy::new(|| Mutex::new(String::new()));
     static LAST_SET_FILES: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
@@ -175,6 +179,11 @@ mod imp {
     }
 
     pub fn set_image_rgba(rgba: image::RgbaImage) {
+        let _ = put_image(rgba);
+    }
+
+    /// As `set_image_rgba`; false = the clipboard could not be had.
+    fn put_image(rgba: image::RgbaImage) -> bool {
         {
             let (w, h) = (rgba.width() as usize, rgba.height() as usize);
             let raw = rgba.into_raw();
@@ -186,12 +195,141 @@ mod imp {
                 };
                 if let Ok(mut cb) = arboard::Clipboard::new() {
                     if cb.set_image(data).is_ok() {
-                        return;
+                        return true;
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_millis(40));
             }
         }
+        false
+    }
+
+    // ---- several cards pasted one after the other ----------------------------
+
+    /// One thing to paste. Texts next to each other come joined already.
+    pub enum Part {
+        Text(String),
+        /// A picture file, pasted as a picture (as a file if it can't be read).
+        Image(String),
+        Files(Vec<String>),
+    }
+    enum Ready {
+        Text(String),
+        Image(image::RgbaImage),
+        Files(Vec<String>),
+    }
+    /// Why it stopped. `Moved(n)`: another window came to the front after n
+    /// parts were pasted (the rest would have landed in there).
+    pub enum PasteErr {
+        NoTarget,
+        Moved(usize),
+        Busy(usize),
+        Already,
+    }
+
+    fn sleep_ms(ms: u64) {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+    }
+    fn pid_of(h: HWND) -> u32 {
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+        pid
+    }
+
+    /// Paste the parts into the program used before the line came down, in
+    /// order: each goes onto the clipboard and is followed by Ctrl+V. No
+    /// clipboard format for "text with pictures" is read by every program;
+    /// this works wherever pasting works.
+    pub fn paste_seq(parts: Vec<Part>) -> Result<usize, PasteErr> {
+        if PASTING.swap(true, Relaxed) {
+            return Err(PasteErr::Already);
+        }
+        let r = paste_all(parts);
+        OWN_SEQ.store(unsafe { GetClipboardSequenceNumber() }, Relaxed);
+        PASTING.store(false, Relaxed);
+        r
+    }
+
+    fn paste_all(parts: Vec<Part>) -> Result<usize, PasteErr> {
+        let prev = HWND(PREV_HWND.load(Relaxed) as *mut c_void);
+        if prev.0.is_null() || !unsafe { IsWindow(prev) }.as_bool() {
+            return Err(PasteErr::NoTarget);
+        }
+        restore_foreground();
+        // Keys still held would turn Ctrl+V into something else.
+        for _ in 0..40 {
+            if !(shift_down() || ctrl_down() || alt_down()) {
+                break;
+            }
+            sleep_ms(25);
+        }
+        // The program may come up with another window of its own (a dialog).
+        let pid = pid_of(prev);
+        let mut target = HWND::default();
+        for _ in 0..20 {
+            sleep_ms(30);
+            let now = unsafe { GetForegroundWindow() };
+            if !now.0.is_null() && pid_of(now) == pid {
+                target = now;
+                break;
+            }
+        }
+        if target.0.is_null() {
+            return Err(PasteErr::Moved(0));
+        }
+        sleep_ms(60);
+
+        let total = parts.len();
+        for (n, part) in parts.into_iter().enumerate() {
+            // Reading a big picture takes a while: do it before anything else.
+            let ready = match part {
+                Part::Text(t) => Ready::Text(t),
+                Part::Files(f) => Ready::Files(f),
+                Part::Image(p) => match image::open(&p) {
+                    Ok(i) => Ready::Image(i.to_rgba8()),
+                    Err(_) => Ready::Files(vec![p]),
+                },
+            };
+            let front = || unsafe { GetForegroundWindow() } == target;
+            if !front() {
+                return Err(PasteErr::Moved(n));
+            }
+            let before = unsafe { GetClipboardSequenceNumber() };
+            // How long the program gets to fetch it before the next one
+            // takes its place on the clipboard.
+            let wait = match ready {
+                Ready::Text(t) => {
+                    let more = (t.len() as u64 / 400).min(700);
+                    set_text(&t);
+                    260 + more
+                }
+                Ready::Image(i) => {
+                    let mpx = i.width() as u64 * i.height() as u64 / 1_000_000;
+                    if !put_image(i) {
+                        return Err(PasteErr::Busy(n));
+                    }
+                    520 + (mpx * 60).min(1500)
+                }
+                Ready::Files(f) => {
+                    set_files(&f);
+                    520
+                }
+            };
+            if unsafe { GetClipboardSequenceNumber() } == before {
+                return Err(PasteErr::Busy(n)); // never paste what was there before
+            }
+            sleep_ms(40);
+            if !front() {
+                return Err(PasteErr::Moved(n));
+            }
+            send_ctrl_v();
+            if n + 1 < total {
+                sleep_ms(wait);
+            }
+        }
+        // Leave the last one there long enough, before the watcher looks again.
+        sleep_ms(120);
+        Ok(total)
     }
 
     pub fn paste_text(s: &str) {
@@ -407,8 +545,17 @@ mod imp {
                     last_files = 0;
                     continue;
                 }
+                if PASTING.load(Relaxed) {
+                    pending = None;
+                    continue;
+                }
                 let seq = unsafe { GetClipboardSequenceNumber() };
                 if seq == seen_seq {
+                    continue;
+                }
+                if seq == OWN_SEQ.load(Relaxed) {
+                    seen_seq = seq; // left there by `paste_seq`
+                    pending = None;
                     continue;
                 }
                 match &pending {
@@ -495,6 +642,20 @@ mod imp {
     }
     pub fn set_files(_paths: &[String]) {}
     pub fn paste_text(_s: &str) {}
+    pub enum Part {
+        Text(String),
+        Image(String),
+        Files(Vec<String>),
+    }
+    pub enum PasteErr {
+        NoTarget,
+        Moved(usize),
+        Busy(usize),
+        Already,
+    }
+    pub fn paste_seq(_parts: Vec<Part>) -> Result<usize, PasteErr> {
+        Err(PasteErr::NoTarget)
+    }
     pub fn start_clipboard_watch(_app: AppHandle) {}
     pub fn save_rgba_card(_rgba: image::RgbaImage) -> Option<serde_json::Value> {
         None

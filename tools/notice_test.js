@@ -48,6 +48,23 @@ E.forEach(([t, want]) => {
   const ok = got === want; if (!ok) bad++;
   console.log((ok ? "ok  " : "BAD ") + t + " → " + got + (ok ? "" : "  (want " + want + ")") + "  | " + (r.tasks[0] ? r.tasks[0].text : "(no task)") + " looks=" + N.looks(t));
 });
+
+// Salutations are not titles (v1.28.0): [text, title, first to-do]
+[
+  ["各位同事：\n1. 请于11月27日前上报材料\n2. 请于11月30日前完成整改", "通知（2 项）", "上报材料"],
+  ["各位老师、同学：\n①请于11月27日前提交报告\n②请周五前反馈意见", "通知（2 项）", "提交报告"],
+  ["大家好：\n1、请于11月27日前上报材料\n2、请于11月30日前完成整改", "通知（2 项）", "上报材料"],
+  ["各位同事，大家好！请于11月27日前上报材料。", "", "上报材料"],
+  ["各位领导、同事：\n现将年底重点工作安排如下：\n1. 请于11月27日前上报材料\n2. 请于11月30日前完成整改", "现将年底重点工作安排如下", "上报材料"],
+  ["【年终盘点】各位同事：\n1. 请于11月27日前上报材料\n2. 请于11月30日前完成整改", null, "上报材料"],
+  ["各位周五前提交总结", "", "提交总结"],
+  ["全体党员：请于11月27日前缴纳党费", "", "缴纳党费"],
+  ["同事们，年底工作较多，请于11月27日前上报材料", null, "上报材料"],
+].forEach(([t, title, first]) => {
+  const r = N.parse(t, ref, { now: ref }), got = r.tasks[0] ? r.tasks[0].text : "";
+  const ok = (title === null ? !/^(同事|各位)/.test(r.title) : r.title === title) && got === first; if (!ok) bad++;
+  console.log((ok ? "ok  " : "BAD ") + JSON.stringify(t) + " → " + JSON.stringify([r.title, got]));
+});
 if (bad) { console.log(bad + " failing"); process.exitCode = 1; }
 
 // The user's own words (Settings → Notes → custom words).

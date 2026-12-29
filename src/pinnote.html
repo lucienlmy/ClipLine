@@ -87,6 +87,11 @@
       <textarea id="editorBody"></textarea>
       <div id="editorPreview" class="md" hidden></div>
       <div class="ed-att" id="edAtt" hidden></div>
+      <div class="paste-todo" id="mergeBar" hidden>
+        <span id="mergeText"></span>
+        <button id="mergeUndo"></button>
+        <button id="mergeX" data-ico="x" data-ico-size="12"></button>
+      </div>
       <div class="paste-todo" id="pasteTodo" hidden>
         <span id="pasteTodoText"></span>
         <button id="pasteTodoGo" class="primary"></button>
@@ -229,6 +234,20 @@
     await endEdit(); showMode();
   }
 
+  /* Opened with several notes merged into it (picks.js): the main window can
+   * take that back. A note that was not changed goes, and this window with it. */
+  function showMerge(m) {
+    $("mergeText").textContent = t("merged").replace("{n}", m.n) + (m.lost ? t("mergeRemind") : ""); $("mergeUndo").textContent = t("unmerge");
+    $("mergeBar").hidden = false;
+    $("mergeX").onclick = () => { $("mergeBar").hidden = true; };
+    $("mergeUndo").onclick = async () => {
+      $("mergeBar").hidden = true;
+      await sendNote(false);
+      await T.event.emit("note:unmerge", { id: spec.ref || "" }).catch(() => {});
+      setTimeout(() => toast(t("unmergeKept")), 500);
+    };
+  }
+
   (async () => {
     spec = await PW.spec();
     temp = !!spec.temp;
@@ -255,6 +274,7 @@
       first = false;
       if (spec.edit) startEdit({ caret0: spec.caret0 });
       if (spec.say) toast(spec.say);
+      if (spec.merged) showMerge(spec.merged);
     });
     await T.event.listen("pin:editnow", (ev) => { if ((ev.payload || {}).label === PW.label) startEdit(); });
     await T.event.listen("pin:stay", (ev) => { if ((ev.payload || {}).label === PW.label) stay(); });
