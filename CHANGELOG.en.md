@@ -23,6 +23,7 @@ Newest first. This file is built into the app and is what Settings → About →
 ### 🐞 Fixed
 - Turning a notice into to-dos no longer takes a greeting at the start for the title.
 - Pictures go into a collage in the order they were selected, not the order they hang in.
+- Collage, recognised text and Settings, opened from the line, no longer come up behind other programs.
 
 ## v1.27.0 · 2026-12-28
 
