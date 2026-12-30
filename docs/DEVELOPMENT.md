@@ -48,6 +48,19 @@
 - 截图：工具条「二维码」`Q` → `finish_shot` 的 `qr` 动作 → `qr_to_line(path, anchor)`（rqrr 离线识别，`decode_qr` 大图没找到时再缩一半试；`anchor` 是选区在桌面上的物理像素矩形，图片卡右键调用时不传，用光标位置）。识别到内容先发 `qr:done {texts}`，`app.js` 的 `onQrDone` 每段挂一张卡（**不复制、不放下绳子**），再 `open_qr_window` 开结果小窗 `qr.html`（标签 `qr`，同时只开一个，已开就发 `qr:data` 让页面重取）。数据放在 `QR_VIEW`，页面 `qr_get` 取；页面排好版量出自然高度后调 `qr_fit(h)`，Rust 按锚点水平居中、优先放下方、放不下放上方、都不行盖在中间，夹在那块屏的工作区里再显示（最高 3/4 屏，内容滚动）。小窗：复制全部 / 打开链接（`linkOf` 只认 http(s) 和 www.，QR 里别的协议不一键打开）/ 用它搜索（设置 `search_engine` = baidu | bing | google | custom，`search_url` 带 `{q}`；`ENGINES` 表在 `qr.html` 里，和 `settings.js` 的 `sectionSearch` 对应，自定义网址的校验在 `saveSettings`，无效时 `qr.html` 退回百度）；多码时每块各有按钮。打开链接 / 搜索后自动关；失去焦点（显示 500 ms 之后）也关，免得置顶窗口盖住刚打开的浏览器。截图界面按 `D` 用整张截图（`finish_shot` 传超大宽高，Rust 会夹回去）；托盘「截取整个桌面」走 `shot_desktop`，不开选区界面。
 - **拼图**（`src/collage.html`，Rust `open_collage` / `collage_init` / `collage_pick` / `image_thumb` / `save_collage`，`app.js` 的「collage」一节）：单独的窗口（标签 `collage`，同时只开一个，不置顶）。`open_collage(paths)` 窗口已开时发 `collage:add` 追加，没开就把路径放进 `COLLAGE_INIT`，页面启动时 `collage_init` 取走。左侧图片列表来自绳子窗口：页面发 `collage:want`（启动时、窗口获得焦点时），`app.js` 回 `collage:pool`（`collagePool`，最近 60 张图片卡，文件卡里的图片没有 `thumb`，页面用 `image_thumb` 要缩略图）。整张图在页面里用 canvas 按**输出像素**排版（`gridLayout` / `longLayout`），预览是同一个 `draw` 缩小画；间距、外边距、圆角的数值以长边（长图为宽 / 高）的千分之一为单位，所以预览和导出一致。格子状态 `{k, fit: cover|contain, z, ox, oy}`，`ox/oy` 是 -1～1 的裁切位置。「原图」= 让任何一格都不缩小的长边（800～6000，长图 320～4096），长图总长超过 30000 像素时整体缩小（canvas 上限）。导出走 `save_collage(data, action)`：`line` 存卡 + 复制，`pin` 再钉到桌面，`file` 弹另存为（JPEG 先铺白底）。选项存在拼图窗口自己的 `localStorage`（`clipline.collage`）。从左侧拖到格子用指针事件自己做——Windows 上 Tauri 开着拖放时，网页里的 HTML 拖放不工作。从资源管理器拖进来走 `onDragDropEvent`。
   - **文字块**（v1.28.0）：素材 `entry` 多一种 `{key: "t:N", text, st: {size, align, bold, color, bg}}`，`isText` 判断，`ready` = 已知形状、能排版。文字不先画成图片，而是排版时直接按输出像素画（`drawText`），所以什么输出尺寸都清楚。字号单位和间距一样是长边（长图为宽）的千分之一。`textBlock(e, w, maxH)` 折行并缓存：竖接长图不给 `maxH`，块高随文字；宫格和横接给 `maxH`，字号逐步缩小到放得下（最小 9），还放不下就截断加省略号。`wrapText` 自己折行（中文逐字、英文按词、网址按需切断、标点不放行首）。`tsel` = 选中的文字块，右侧「文字」一栏改它，没选就改全部并记进 `opt.tx`。带文字送进来时默认竖接长图（`autoLayout`）。`open_collage(items)` / `collage_init` / `collage:add` 传的是 `[{path} | {text}]`。
+  - **长图切页**（v1.29.0，`src/slices.js`，纯逻辑，`node tools/slices_test.js`）：只在竖接长图时有（`slicing()`，设置 `opt.slice` = "" | 1:1 | 3:4 | 9:16）。
+    - 判断：一行和上一行一样就是「静」的（`scan` 的 `v`）；两行字之间一定有一段静的行，不管旁边有没有气泡边、表格竖线，所以比「这一行是不是纯色」可靠。`pick` 在一页末尾往上 30%（`BACK`）的范围里给每一段打分：段越长越好、离页尾越近越好、横向颜色变化越少越好（气泡之间优于气泡里面），紧贴气泡边沿的留白（`rim`）重罚，否则页尾或页首会剩一个空气泡。`h` 隔一个像素比较，因为缩小后边缘会摊成两级。整段没有空隙（照片）就切满页。
+    - 每页一样高：不足的部分重复最外一行像素补齐（`flatTop` / `flatBottom`），底色、气泡边、表格线自然延续；最外一行属于照片时用底色补。中间的页上下各补一半，第一页和最后一页从顶上开始。末尾只剩边距时不另起一页。
+    - 不画整张大图：分析时一条一条画（宽度最多 1080），导出时每页直接画在自己的画布上，都用 `draw(ctx, Lo, k, preview, y0)` 的 `y0`。预览的切线（`#cuts`）停手 120 ms 后重算，导出时再算一遍，两次结果相同。
+    - Rust `save_collage_pages(pages, action)`：`line` 从最后一页开始存卡、发 `clip:add`（新卡从左边进来，这样第一页在最左、时间也最新），再把几个文件一起放进剪贴板；`file` 弹一次另存为，存成「名字-1」…，`numbered` 发现同名文件已存在就换成「名字 (2)-1」，因为弹窗只问过原来那个名字。
+- **标注**（`annotate.html` + `src/marks.js`，v1.29.0；纯逻辑部分 `node tools/marks_test.js`）：
+  - 标注是带 `id` 的普通对象，**从不就地修改**，改一处就换成同 `id` 的新对象，所以撤销只要留住旧的列表（`MARKS.history`）；方向键连续微调靠 `tag` 合成一步。序号不存数字，画的时候数它是第几个（`numberOf`）。
+  - 选中：`hit` 先找点中线条的（从上往下），没有再找鼠标在框内的最小的方框 / 椭圆 / 聚光灯。`limit` 不让标注整个拖出图外，否则再也点不到。选中时颜色、粗细按钮改的是它（`restyle`），粗细存档位 `lv`，实际像素由 `sized` 按图片大小算。
+  - 聚光灯：所有框一起算，压暗画在底图之上、其它标注之下，所以箭头和字仍是亮的；马赛克会把原图重新露出来，画完要在那一块再压暗一次（`darken(spots, only)`）。
+  - 马赛克和模糊都从同一张缩小图（`small`，一格一个像素）放大出来，模糊只是放大时做平滑，所以不会比马赛克多留信息。**别改成对原图做高斯模糊**，那样可能被还原。
+  - 荧光笔：底图亮的地方用正片叠底（黑字还是黑的），暗的地方改用半透明（正片叠底在深色上看不见），`onLight` 看笔画经过处的平均亮度。
+  - 选中的虚线框也画在画布上，导出前 `render(true)` 重画一遍不带框的。打码时「马赛克 / 模糊」占用颜色和粗细的位置，工具条宽度不变——窄窗口里它一换行画布就会跳。
+- **上次截图区域**（v1.29.0，`SHOT_LAST`、`remember_shot`、`get_shot_last`）：`display::Mon::id` → 相对那块屏左上角的物理像素矩形，存在 settings.json 旁边的 `last-shot.json`（跟这台机器的屏幕有关，不搬家、不进备份）。`finish_shot` 时记，整个桌面（`D`）不算。放不下就不返回，页面不显示按钮和提示。定格画面期间键盘焦点还在底下的程序上，所以 `freeze.rs` 把 `R` 临时注册成热键（`own_r`，只能在那扇窗口自己的线程里调）——第一版只读键不拦，实测 `r` 会同时打进记事本；交接（`taken`）、取消、撤画面时立刻注销，页面才收得到 `R`。按下记在 `Early::want_last`，交接时带 `last` 给页面；`r_up` 要求先看到 `R` 松开过，免得截图快捷键里就有 `R` 时误触发。
 - **多选**（v1.28.0，`src/picks.js`，在 `app.js` 之前加载；纯逻辑部分 `node tools/picks_test.js`）：
   - `picks`（Set，卡片 / 便签 id，**顺序就是先后**）。左下角 `.corner.pick` 由 `addPick` 加；有选择时，`addPick` 挂在卡片上的**捕获阶段**监听抢在复制、阅读、打勾、开链接之前，把单击变成加选，新加的卡片内按钮不用另外处理。双击只算一次（`lastPick`）。
   - `showPicks` 刷新圆圈里的数字和 `#pickBar`（选择期间代替 `#pill`）；`render` 末尾 `prunePicks` 去掉已经不在的。底部栏的小图拖动只改 `picks` 的顺序，不碰绳子。换绳、收起、`Esc` 清空。日期叠展开后的小卡片不参与多选。
@@ -104,7 +117,7 @@
   - `mem.rs`：绳子收起 8 秒后 `SetMemoryUsageTargetLevel(LOW)`，放下前（`w.show()` 之前）`wake` 调回 NORMAL。隐藏绳子窗口一律走 `put_away`，不要直接 `w.hide()`；`Rope.low` / `resting` 记着状态。固定着的绳子不收起，所以一直是 NORMAL。**不要用 `TrySuspend`**：会停脚本（剪贴板事件、提醒都在页面里），也不能和这个混用。诊断日志里有 `[mem]` 行。
   - 桌面钉住的窗口（v1.26.0，`pin_focus`）：失去焦点 8 秒后调低，得到焦点调回。
   - `webview2-com`、`windows-core 0.62` 必须和 wry 用的版本一致（升级 Tauri 时一起看 `Cargo.lock`），否则接口类型对不上。
-- `src/`：前端静态页。`app.js` 主界面（绳子布局：收藏区 / 今天 / 日期叠、卡片、便签、提醒、整理），`settings.*`、`pin.html`、`shot.html`（截图选区：先选后截——拖动框选或单击选窗口，选区可拖柄调整 / 移动 / 方向键微调，回车或双击才执行；浮条是图标 + 快捷键角标，颜色由 `look.js` 给，绳子选石墨时用深色；`C` 进入取色）、`annotate.html`（标注）、`remind.html`（提醒卡片）、`update.html`（更新卡片）、`news.html`（「已更新到 vX」卡片）。
+- `src/`：前端静态页。`app.js` 主界面（绳子布局：收藏区 / 今天 / 日期叠、卡片、便签、提醒、整理），`settings.*`、`pin.html`、`shot.html`（截图选区：先选后截——拖动框选或单击选窗口，选区可拖柄调整 / 移动 / 方向键微调，回车或双击才执行；浮条是图标 + 快捷键角标，颜色由 `look.js` 给，绳子选石墨时用深色；`C` 进入取色）、`annotate.html`（标注，见上文）、`remind.html`（提醒卡片）、`update.html`（更新卡片）、`news.html`（「已更新到 vX」卡片）。
   - 便签分类：分类就是「有名字的底色」，存在 `data.json` 的 `state.cats`（`[{tint, name}]`，`name` 为空时用默认名 `cat_<tint>` 翻译）；便签仍然只存 `tint`，`catOf(tint)` 查分类，不在 `cats` 里的算未分类。`TINTS` 共 12 色（含无色），所以最多 11 个分类。删除分类时把绳上和收纳袋里对应 `tint` 的便签改成 `null`。底部筛选用 `ui.cat`（`""` 全部 / tint / `"none"`），分类不到两种时不显示。
   - **自由摆放**（v1.21.0，设置 `notes_free`，默认关；`app.js` 的「free placement of notes」一节，Rust 只多一个设置项）：`note.x` = 便签中心在可用绳长里的比例（0～1，`freeTrack`：左边距 20 到收纳袋左侧），换屏按比例还原。`freeOn()` 只在便签绳、没有搜索 / 分类 / 只看收藏时为真，否则走原来的居中格子 + `attachReorder`。`freeCentres` 算一页的位置：全都没有 `x` → 用居中的位置并存下；没有 `x` 的（新便签）→ `widestGap` 最大空档；翻页补进来、和已有的重叠一半以上的 → 本次显示临时放空档，不改 `x`；最后 `spread` 按最小间距 `FREE_GAP` 推开（只影响显示，不写回）。`attachFreeSlide` 拖动：`spread(..., hold)` 让手里这张优先，越过邻居的原位换序（12px 迟滞，两端直接取端点），松手写回自己和被推动的 `x`，并把 `state.notes` 里这一页的顺序改成眼前的顺序（关掉自由摆放后顺序一致）。每页张数和居中时相同。取下进收纳袋时删掉 `x`。
   - **晃动**（v1.21.0，「sway」一节）：每张卡一个阻尼弹簧，按卡片 id 存在 `sways`（松手会重建卡片，`swayRebind` 接到新元素上）。写的是独立的 CSS `rotate` 属性，不碰 `transform`（那是 drop-in 动画和悬停用的）。`swayMove` 手里的卡、`swayKick` 让位的卡、`swayDrop` 松手；全停了 rAF 循环就停。`settle` 让松手的卡滑到最终位置。系统关了动画（`prefers-reduced-motion`）时都不做。
@@ -122,17 +135,16 @@ v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两
 
 v1.27.0（2026-12-28）：便签在独立窗口里编辑（仓库主人提的），加上用户报的 `Win+D` 之后设置打不开。v1.26.2 只在 main 上待过，没有发布，内容并进了 v1.27.0。
 
+v1.29.0（2026-12-30）：标注补强、长图切页、回到上次截图区域。
+
 v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴、图文拼图、便签合并，加上通知标题的称呼问题。
 
 ### PastePlus 对比（2026-12-30 评估，仓库主人已定：分两轮做，主打离线、轻量）
 看的是 [PastePlus](https://github.com/k7airos/PastePlus) Windows v0.25.1（C# / WinUI 3）。它是 **GPL-3.0**，ClipLine 是 Apache-2.0：只借鉴思路，**不能照抄或改写它的代码、图形、文案**。它也有一种「晾衣架」形态（木夹加弹簧），我们的夹子和绳子保持自己的样子。
 
-要做的，分两轮：
-- 图片这一侧（v1.29.0，先做）：
-  - 标注（`annotate.html`）：画完的标注能选中、移动、删除（现在只能撤销）；加荧光笔、聚光灯（框外压暗）、直线；模糊作为马赛克的另一种。整个页面只有中文，英文界面下也是，顺手补上英文。
-  - 长图切页：拼图里把长图按 3:4 / 9:16 等切成几张，切线避开文字行（找附近最平的一行像素）。图文拼图的长图发小红书正好用。
-  - 截图选区时一键回到上一次的区域（按屏记，屏不在或放不下就不用）。
-- 查找这一侧（v1.30.0）：
+分两轮：
+- 图片这一侧：v1.29.0 已做完（2026-12-30），做法见上文「标注」「长图切页」「上次区域」。
+- 查找这一侧（v1.30.0，**下一轮做这个**）：
   - 搜得到图片里的字：空闲时一张一张识别新图片卡，文字存进卡片并设上限，搜索一起查；设置里能关。留意内存和 data.json 大小。
   - 记下来源程序，搜「微信」能找到从微信复制的。`privacy::source` 已经取到了，现在用完就丢。
   - 文字卡右键「整理文字」：合并换行（PDF 复制出来的断行）、去掉链接的追踪参数。
@@ -149,11 +161,16 @@ v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴
 不做：滚动长截图（它的核心和窗口两个文件就约 2000 行，v0.25.1 还在修漏行、重复行）、录屏、跨设备同步、AI 助手 / MCP、在线翻译、按序号的全局快捷粘贴、接管 `Win+V`（要装键盘钩子）、毛玻璃和面板背景图、操作音效。
 
 ### 还可以做
+- 标注：选中后拖角改大小、改箭头端点。
+- 长图切页：拖动预览里的切线自己调；横接长图也能切。
 - 多选：日期叠展开后的小卡片也能选；成批取下；把选中的几张一起拖出去。先看用户有没有需要。
 - 文字卡的编辑（双击文字卡）还是绳子上的一层，挪不动；可以同样搬进 `pinnote.html`（放大镜打开的就是它，加一个编辑状态）。先看用户有没有需要。
 - `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
 
 ## 实机要试的（Linux 上测不了）
+- 标注（v1.29.0）：中文输入法在文字框里打字、按 `Enter` 选字时不会提前确定；大图（4K 截图）上拖动标注跟不跟手；125% / 150% 缩放下编辑文字时的位置和画出来的差多少。
+- 长图切页（v1.29.0）：真实的微信聊天记录、网页长截图切得对不对，切坏了的留一张样图；几张一起粘贴到微信、小红书网页版的先后。
+- 上次区域（v1.29.0）：两块屏各记各的、改分辨率后按钮消失、拔掉再插回来还在（仓库主人没有双屏）。
 - 依次粘贴（v1.28.0，GitHub 的 Windows 机器上试过记事本、写字板、资源管理器）：微信、QQ、钉钉、Word、WPS、浏览器里的编辑器，图片多、图片大时会不会漏贴或乱序——漏了就在 `paste_all` 里加长 `wait`；粘贴到以管理员身份运行的程序（按键会被 Windows 拦下）。
 - 图文拼图（v1.28.0）：微软雅黑下的折行和粗体；系统调色板选字色。
 - 便签编辑窗口（v1.27.0，GitHub 的 Windows 机器上试过，100% 缩放、单屏、英文输入）：中文输入法打字时自动保存会不会打断候选；125% / 150% 缩放下就地编辑撑大再还原的大小准不准；从资源管理器、浏览器拖图进来；开着「每块屏各挂各的便签」时从副屏点编辑；第一次打开的快慢。
@@ -203,6 +220,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 2026-12-28 `Win+D` 实测（v1.27.0，`keybd_event` 发 Win+D）：设置窗口会被最小化，v1.26.1 再开仍是缩着的，v1.27.0 还原到原位（最大化的恢复最大化）；置顶的更新卡片、桌面浮窗不受 `Win+D` 影响；没固定的绳子在 `Win+D` 之后碰顶边照常放下。要触发页面动作，可以在临时分支里让 `clip:add` 认特定文字（如 `T:settings`），PowerShell 用 `Set-Clipboard` 发，比固定时间的 `setTimeout` 可靠。
 2026-12-28 便签编辑窗口实测（v1.27.0，100% 缩放）：新建、打字、顶部拖动、右边缘拉宽、Win+D 两次后 `Esc`、大小记住、打完字立刻 `Alt+F4` 不丢；260×200 的桌面便签双击撑到 450×350，`Esc` 回到原位原大小；「钉在桌面」后重启还在。截图里有长行（base64）时 `gh run view --log` 会丢掉后面的输出，用 `gh api repos/…/actions/jobs/<id>/logs` 取原始日志。
 2026-12-29 多选实测（v1.28.0，`windows-2022`，有写字板；100% 缩放、英文界面）：真实鼠标点圆圈、点卡片加选；三段文字合并贴进记事本；文字 / 图片交替五项依次贴进写字板，顺序对，没有重复挂卡；贴到一半切到记事本，停下并提示「2 of 4」，记事本里没有内容；两个文件贴进资源管理器；便签合并、撤销，合并后打字进编辑窗口；拼图、设置从绳上打开都在最前。`Where` 在 PowerShell 里是别名，自己的函数别用这个名字。
+2026-12-30 图片这一侧实测（v1.29.0，`windows-2022`，100% 缩放、单屏、英文界面，16 项全过）：框选后 `last-shot.json` 记对；加载完和定格期间按 `R` 都选中上次区域，底下的记事本没有多出字母，之后 `R` 能照常打字；重启后还在，`D` 不改记录；标注画、移、保存；长图切 5 张，挂绳顺序、剪贴板里文件的顺序对，另存为避开已有的同名文件。写脚本的坑：同一块地方截两次内容相同，绳上会去重、旧图被删，图片张数不变，要看文件名；`SendKeys` 里的 `~` 是回车，路径别用 `%TEMP%`（`RUNNER~1`）；工作流产物下载不了（blob 域名不通），截图要转 base64 打进日志。
 页面之间的消息往来可以先在 Linux 上测：`playwright` 开两个页面（`index.html`、`pinnote.html`），假的 `window.__TAURI__` 用 `BroadcastChannel` 互传事件，`open_pin` 就是再开一页。
 
 ## 发布
@@ -215,7 +233,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - 排查问题：在 exe 旁边放一个空的 `clipline-debug.log`，程序就会写诊断日志。
 - 截图：`使用说明.md` 用的配图在 `assets/guide-*.png`，界面改了要记得重截；README 首图是 `assets/screenshot.png`。
 - 配图用模拟的 Tauri 接口在无头 Chrome 里渲染（`playwright`，页面加 `window.__TAURI__` 假对象），所以是示例数据，不含真实桌面。
-- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`、`node tools/ocrsel_test.js`、`node tools/picks_test.js`；Rust 的纯逻辑（`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`、`freeze.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
+- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`、`node tools/ocrsel_test.js`、`node tools/picks_test.js`、`node tools/marks_test.js`、`node tools/slices_test.js`；Rust 的纯逻辑（`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`、`freeze.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
 - 图标：全部由 `tools/make_icons.py` 从一份 SVG 模板生成（需要 `rsvg-convert` 和 Pillow）：`assets/icon.svg`、`src-tauri/icons/` 下的 png / ico、五种托盘图标（`src-tauri/icons/tray/` 和设置页预览用的 `src/img/tray-*.png`）。托盘图标和 ico 里 32 像素及以下的帧用简化画法 `svg_small`（16 像素下取景框和细线会糊成一片），48 像素起用完整画法。改图标只改脚本里的模板或颜色表，再运行一次。
 - 外观页的托盘图标按强调色的顺序排（陶土橙、薄荷绿、晴空蓝、深海蓝、徕卡红），设置里存的 id（a–e）不变。
 

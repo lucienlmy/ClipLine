@@ -2,6 +2,25 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.29.0 · 2026-12-30
+
+### ✏️ Marks can be changed
+- Marks on a picture can be **selected, moved and deleted**: take the "Select" tool (`V`), click a mark, drag it, nudge it with the arrow keys, or press `Delete`. Colour and size then apply to that mark; double-click text to edit it.
+- New tools: **highlighter** (`H`, visible on dark windows too), **line** (`L`) and **spotlight** (`S`: darkens everything outside the box; use as many boxes as you like).
+- **Blur** (`B`) as another way to hide something; switch between it and mosaic (`M`) at any time.
+- Hold `Shift` for a straight line, arrow or highlight. There is a yellow now.
+- Deleting a number closes the gap. Moving, deleting and recolouring can all be undone.
+- The annotation window is in English when the app is.
+
+### ✂️ A long picture in pages
+- A long collage joined from top to bottom can be cut into pages of **1:1, 3:4 or 9:16**, all the same size, ready to post.
+- It is **never cut through a line of text** where there is a gap nearby, and rather between paragraphs or chat bubbles. The preview shows where the cuts are and how many pages there will be.
+- "Hang & copy" hangs the pages in order and copies them together, to paste into a folder or a chat. "Save as" saves them as name-1, name-2…
+
+### 🎯 Back to the last region
+- Press `R` while taking a screenshot to select **the region you captured last**, then Enter; or adjust it first as usual. There is a button on the bar too.
+- Remembered for each screen, also after a restart. It isn't offered when it no longer fits the screen.
+
 ## v1.28.0 · 2026-12-29
 
 ### ☑️ Several cards at once
