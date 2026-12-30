@@ -139,10 +139,10 @@ v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴
 
   - 带格式复制（仓库主人要）：现在只存纯文字，从 Word / 网页复制的格式挂上绳就没了。单击仍是纯文字，右键多一项「带格式复制」；另存 HTML / RTF（和图片一样放文件里，不进 data.json，限大小，跟着卡片一起清理，搬家和备份也要带上）。要逐个试 Word、WPS、Excel、浏览器、微信。
 
-离线翻译（仓库主人定：能离线就做，不能离线就不加），放在上面两轮之后，先做个小样再决定：
+离线翻译（2026-12-30 仓库主人定：**搁置，不做小样**，以后有成熟的离线方案再考虑；在线翻译不做）。查到的情况留在这里备用：
 - 不用 Edge 自带的 `Translator` 接口：2026-12-30 在 GitHub 的 `windows-2022` / `windows-2025` 上试过，WebView2 158 里接口在，但中英互译、英西都返回 `unavailable`；同一台机器上的 Edge 159 也一样，所以可能是机器条件不够，不能断定 WebView2 不行。有一台的 WebView2 是 131，根本没有这个接口。总之不能保证每个用户都能用。
-- 可以试 Firefox 用的 Bergamot 引擎（有 WASM 版，能在页面里跑）加它的中英模型：[firefox-translations-models](https://github.com/mozilla/firefox-translations-models) 里（MPL-2.0，仓库已停止维护，新模型在它 README 写的 Google Cloud Storage 上）base-memory 一档，英译中、中译英压缩后各约 36 MB。做成可选下载，不进安装包，下载后核对 SHA-256，用完释放内存。
-- 小样要看：译文质量（通知、技术文字）、占多少内存、第一次出结果要多久、国内能不能下载到模型、新模型的授权。有一条不行就不加。
+- 以后可以看 Firefox 用的 Bergamot 引擎（有 WASM 版，能在页面里跑）加它的中英模型：[firefox-translations-models](https://github.com/mozilla/firefox-translations-models) 里（MPL-2.0，仓库已停止维护，新模型在它 README 写的 Google Cloud Storage 上）base-memory 一档，英译中、中译英压缩后各约 36 MB。做成可选下载，不进安装包，下载后核对 SHA-256，用完释放内存。
+- 重新考虑时要看：译文质量（通知、技术文字）、占多少内存、第一次出结果要多久、国内能不能下载到模型、新模型的授权。有一条不行就不加。
 
 先不做，等有人要：钉图鼠标穿透（要有托盘里的退路，否则点不到也关不掉）、截图带上鼠标指针。
 
