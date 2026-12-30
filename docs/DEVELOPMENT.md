@@ -104,6 +104,24 @@
   - `ocrsel.js` 是纯逻辑（`node tools/ocrsel_test.js`）：识别出的每个字有编号，`src[i]` = 右边现在第 i 个字来自几号（-1 = 新加的）。每次输入用 `carry(旧文, src, 新文, 光标)` 带过去，所以改过、合并过段落之后，图上的选区仍能找到右边对应的文字（`locate`）；撤销时按文字取回当时的 `src`（`known`）。复制的永远是右边文本框里的内容。
   - Windows 对中文是一个字一个「词」，双击选词用浏览器的 `Intl.Segmenter` 分词。`join` 合并段落看版面（上一行没到最右、下一行缩进、居中标题）和分条序号。
 - `ocrtext.rs`（v1.25.0）：识别结果的标点整理和词的位置，纯逻辑、带单元测试。引擎选择在 `shot.rs` 的 `pick_engine`：用户语言是英文（或没有可用引擎）时优先用简体中文引擎，其它语言不动。
+- **搜索**（v1.30.0，`src/find.js`，纯逻辑，`node tools/find_test.js`）：只管剪贴板绳，便签的搜索没变。
+  - `hit(c, q)` 说明为什么找到：`text`（文字、链接备注）/ `ocr`（图里的字）/ `src`（来源）。`search` 按这个先后排，所以搜索结果的次序不是绳上的次序，`applyReorder` 在有后两种结果时不存拖动。
+  - 来源只从词的开头匹配，中文要两个字起，否则搜 `me` 会把 Chrome 的卡片全带出来。别名表 `ALIAS`（按进程名）让「微信」也能找到叫 WeChat、WeChatAppEx 的；有人说某个程序搜不到，就往这里加。
+  - 图里的字比对时去掉空白、全角转半角（`squeeze`），识别结果的断行和空格每次都不一样。`snippet` 给图片卡下沿那一行。
+- **来源程序**（v1.30.0）：卡片的 `src`（显示名）、`app`（进程名，小写无 .exe），由 `privacy::origin` 从 `source()` 的结果里挑：剪贴板所有者优先于前台窗口（截图工具盖在别的窗口上），`HELPERS` 里替别人拿着剪贴板的进程跳过，商店应用取标题末段。手动挂的只看所有者（`privacy::owner`），因为前台早就换了。文件卡来自资源管理器的不记。
+- **图片里的字**（v1.30.0，`pictext.rs`，`app.js` 的 `readPictures` / `onPicText`，设置 `pic_text`）：
+  - 图片卡（含单张图片的文件卡）的 `ocr`：没有 = 还没认，空串 = 没有字，最多 2000 字。启动 15 秒后把没认过的全部交给 Rust，新图片插到最前；`picAsked` 保证认不了的一次运行只试一遍。
+  - 循环放在 Rust 线程里，不用页面定时器：页面隐藏超过 5 分钟，Chromium 把定时器降到一分钟一次。线程有活才在，最低优先级，鼠标键盘停 1.5 秒以上、没在截图才动手，一次一张。
+  - 认出来的字攒 8 秒存一次盘。关掉设置会删掉所有 `ocr`。
+  - 内存（`windows-2022`，10 张 1920×1080，英文模型）：不认时主进程工作集 30 MB，认完 42 MB，多出来的主要是识别引擎的数据，私有内存只多 3 MB。**不能靠 `RoUninitialize` 卸掉**：`windows` crate 会缓存工厂指针，卸了再用就崩；所以做完调 `SetProcessWorkingSetSize` 还给系统。
+- **整理文字**（v1.30.0，`src/tidytext.js`，纯逻辑，`node tools/tidytext_test.js`）：右键里只在「做了会有变化」时才出现（`TIDY_UP`）。直接改卡片并复制，撤销恢复原文和格式文件。
+  - 合并断行：先估出折行宽度（`wrapAt`，不到 24 个半角宽就当名单，不动），一行明显短于它、或以句末标点结尾又偏短，就认为段落到此为止；下一行是分条、缩进、「姓名：」、链接时也不接。
+  - 追踪参数：`ANY` 是到处都能删的，`SITES` 按网站列；**宁可漏删，不能删坏**——小红书的 `xsec_token`、公众号的 `__biz / mid / idx / sn` 必须留，带签名的链接不动。网址只剪不重拼。
+- **带格式复制**（v1.30.0，`rich.rs`，`native.rs` 的 `keep_rich` / `set_rich`，设置 `clip_rich`）：
+  - 文字上绳时把 `HTML Format` 原样（字节不动，里面的偏移量才对）存成 `<数据>/rich/<卡片 id>.html`；没有 HTML、或 HTML 来自 Word 时再要 RTF（Word 的 HTML 引用临时文件夹里的图，RTF 自带图）。卡片的 `rich` = 文件路径。只有段落、没有格式的 HTML 不存。
+  - 向剪贴板要格式时，对方程序才现做，所以超过 10 万字不要，Word 以外有 HTML 就不要 RTF。现做会让剪贴板序号变，`keep_rich` 把做完之后的序号带回来当作已看过，否则会重复挂卡。
+  - 上限 HTML 2 MB、RTF 8 MB。放回去的顺序是 RTF、HTML、纯文字。
+  - 清理：取下时直接删，过期的靠 `rich_gc`（和 `attachGc` 同时跑，10 分钟内的不删）。文字被编辑、整理过就不再带格式。同样的文字再复制一次、这次没有格式时，沿用原来的（`takeOver`）。`datadir::ITEMS`、备份、恢复都带上了 `rich`。
 - `src/md.js`：小型 Markdown 渲染器（先整体转义再生成标记，链接只给 `data-href`，由页面自己 `invoke("open_url")`）。便签卡片、阅读视图、编辑器预览、提醒卡片、更新历史共用；`MD.releases` 把 CHANGELOG 按 `## v1.2.3 · 日期` 切成各个版本；按行渲染，待办方框带 `data-idx`（源文本行号），打勾用 `MD.toggle`。待办写法兼容 `- [ ]` / `[ ]` / `[]`。提醒卡片收到整篇便签和正文起始行号 `from`（`MD.render(body, {from})`），方框的 `data-idx` 就是便签里的行号；打勾时卡片自己 `emit("remind:toggle", {id, idx, line})`，主窗口核对该行原文没变再 `toggleCheck`。提醒卡片和「已更新」卡片里各有一份同样的 Markdown 样式（`remind.html`、`news.html` 不加载 `styles.css`），改样式时几处一起改。
 - 设置窗口（`settings.html` / `settings.js`）：左侧分类栏 + 右侧单页，`PAGES` 列出七页（general / invoke / clip / notes / look / about / donate；打赏页的收款码在 `src/img/donate-*.png`，是 `assets/` 里同名文件的副本），每页一个 `pageXxx(body)` 函数，`goPage` 切页后整页重绘。所有页共用一份 `draft`，「保存」一次提交；错误提示统一写在底部的 `#setErr`（`setErr()`）。打开「更新历史」时会先切到「关于」页。新增设置项时放进对应的页函数，别再加新的长区块。窗口尺寸在 `create_settings_window`（720×540，最小 600×420）。
 - **颜色都在 `src/look.js`**（v1.25.0，全局 `LOOK`，每个页面在 `<head>` 里最先加载）：绳子 `ROPES`、夹子 `PEGS`、强调色 `ACCENTS` 三张表只此一份，页面里不写死颜色，也不留默认值（加载时先涂陶土橙）。`LOOK.paint(设置, {dark})` 把 `--clay…` `--rope…` `--peg-grad…` `--pin-base…` 写到 `<html>` 上；小窗口一句 `LOOK.follow()` 就够，设置改了（`settings:changed`）会自己重涂。
@@ -135,6 +153,8 @@ v1.25.0、v1.26.0 已按计划做完，v1.26.1 是仓库主人试用后提的两
 
 v1.27.0（2026-12-28）：便签在独立窗口里编辑（仓库主人提的），加上用户报的 `Win+D` 之后设置打不开。v1.26.2 只在 main 上待过，没有发布，内容并进了 v1.27.0。
 
+v1.30.0（2026-12-30）：来源程序、整理文字、图片里的字、带格式复制，四项都做完了，没有留到 v1.31.0。
+
 v1.29.0（2026-12-30）：标注补强、长图切页、回到上次截图区域。
 
 v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴、图文拼图、便签合并，加上通知标题的称呼问题。
@@ -144,12 +164,7 @@ v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴
 
 分两轮：
 - 图片这一侧：v1.29.0 已做完（2026-12-30），做法见上文「标注」「长图切页」「上次区域」。
-- 查找这一侧（v1.30.0，**下一轮做这个**）：
-  - 搜得到图片里的字：空闲时一张一张识别新图片卡，文字存进卡片并设上限，搜索一起查；设置里能关。留意内存和 data.json 大小。
-  - 记下来源程序，搜「微信」能找到从微信复制的。`privacy::source` 已经取到了，现在用完就丢。
-  - 文字卡右键「整理文字」：合并换行（PDF 复制出来的断行）、去掉链接的追踪参数。
-
-  - 带格式复制（仓库主人要）：现在只存纯文字，从 Word / 网页复制的格式挂上绳就没了。单击仍是纯文字，右键多一项「带格式复制」；另存 HTML / RTF（和图片一样放文件里，不进 data.json，限大小，跟着卡片一起清理，搬家和备份也要带上）。要逐个试 Word、WPS、Excel、浏览器、微信。
+- 查找这一侧：v1.30.0 已做完（2026-12-30），做法见上文「搜索」「来源程序」「图片里的字」「整理文字」「带格式复制」。
 
 离线翻译（2026-12-30 仓库主人定：**搁置，不做小样**，以后有成熟的离线方案再考虑；在线翻译不做）。查到的情况留在这里备用：
 - 不用 Edge 自带的 `Translator` 接口：2026-12-30 在 GitHub 的 `windows-2022` / `windows-2025` 上试过，WebView2 158 里接口在，但中英互译、英西都返回 `unavailable`；同一台机器上的 Edge 159 也一样，所以可能是机器条件不够，不能断定 WebView2 不行。有一台的 WebView2 是 131，根本没有这个接口。总之不能保证每个用户都能用。
@@ -161,6 +176,8 @@ v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴
 不做：滚动长截图（它的核心和窗口两个文件就约 2000 行，v0.25.1 还在修漏行、重复行）、录屏、跨设备同步、AI 助手 / MCP、在线翻译、按序号的全局快捷粘贴、接管 `Win+V`（要装键盘钩子）、毛玻璃和面板背景图、操作音效。
 
 ### 还可以做
+- **过期图片卡的文件没有删**（v1.30.0 时发现，一直如此）：手动取下会删 `images/` 里的文件，但 `cleanup()` 按天数、按 300 张清掉的卡片只去掉记录，图片文件一直留着，数据文件夹会越来越大。可以像 `attachGc` 那样定期清，要保留桌面钉图、拼图窗口在用的，也要留意用户自己从 `images/` 里复制出去挂成文件卡的。会删到老用户积下的图片，先问仓库主人。
+- 带格式粘贴：现在只有「带格式复制」，可以再加「带格式粘贴到当前应用」。
 - 标注：选中后拖角改大小、改箭头端点。
 - 长图切页：拖动预览里的切线自己调；横接长图也能切。
 - 多选：日期叠展开后的小卡片也能选；成批取下；把选中的几张一起拖出去。先看用户有没有需要。
@@ -168,6 +185,10 @@ v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴
 - `app.js` 里有一套早就不用的旧设置面板（`openSettings` / `renderSettings` / `closeSettings`，没有地方会打开它；`index.html` 的 `#settings` 同理），可以删掉。
 
 ## 实机要试的（Linux 上测不了）
+- 带格式复制（v1.30.0，GitHub 的 Windows 机器上试过写字板、Edge）：Word、WPS、Excel、微信、钉钉、Outlook 之间互相贴；Word 里选很长一段带图的内容复制，Word 会不会卡一下（日志里有 `formatting kept … ms`），卡就把 `MAX_TEXT` 调小；会不会挂出两张卡。
+- 图片里的字（v1.30.0）：中文截图认得准不准、认一张多久（日志 `[pic]`）；中文模型占多少内存；升级后第一次运行补认几百张旧图时有没有感觉。
+- 来源程序（v1.30.0）：微信、QQ、WPS、商店应用、远程桌面里复制，悬停显示的「来自 …」对不对；不对的看日志里的进程名，改 `HELPERS` 或 `ALIAS`。
+- 合并断行（v1.30.0）：真实的公文 PDF、双栏论文，接错的留样本加进测试。
 - 标注（v1.29.0）：中文输入法在文字框里打字、按 `Enter` 选字时不会提前确定；大图（4K 截图）上拖动标注跟不跟手；125% / 150% 缩放下编辑文字时的位置和画出来的差多少。
 - 长图切页（v1.29.0）：真实的微信聊天记录、网页长截图切得对不对，切坏了的留一张样图；几张一起粘贴到微信、小红书网页版的先后。
 - 上次区域（v1.29.0）：两块屏各记各的、改分辨率后按钮消失、拔掉再插回来还在（仓库主人没有双屏）。
@@ -210,6 +231,8 @@ v1.28.0（2026-12-29）：仓库主人提的多选卡片、合并 / 依次粘贴
 # 一次性：把 rust 标准库源码放进 sysroot（rustup 下载不了时，从 GitHub 拉对应版本的 library/）
 RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-windows-msvc
 ```
+编译资源文件那一步会用系统的 C 编译器做预处理并带上 `-m64`；在 ARM 机器上会报错，写个去掉 `-m64` 再转给 `cc` 的小脚本，用 `CC_x86_64_pc_windows_msvc` 指过去。
+
 拉源码的做法：`git clone --depth 1 --branch <rustc 版本号> --filter=blob:none --sparse https://github.com/rust-lang/rust.git`，`git sparse-checkout set library`；`library/backtrace` 是子模块，要按 `git ls-tree HEAD library/backtrace` 给出的提交号从 `rust-lang/backtrace-rs` 单独拉下来放进去；最后把 `library` 链接到 `$(rustc --print sysroot)/lib/rustlib/src/rust/library`。
 
 ## 在 GitHub 的 Windows 机器上实跑
@@ -221,6 +244,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 2026-12-28 便签编辑窗口实测（v1.27.0，100% 缩放）：新建、打字、顶部拖动、右边缘拉宽、Win+D 两次后 `Esc`、大小记住、打完字立刻 `Alt+F4` 不丢；260×200 的桌面便签双击撑到 450×350，`Esc` 回到原位原大小；「钉在桌面」后重启还在。截图里有长行（base64）时 `gh run view --log` 会丢掉后面的输出，用 `gh api repos/…/actions/jobs/<id>/logs` 取原始日志。
 2026-12-29 多选实测（v1.28.0，`windows-2022`，有写字板；100% 缩放、英文界面）：真实鼠标点圆圈、点卡片加选；三段文字合并贴进记事本；文字 / 图片交替五项依次贴进写字板，顺序对，没有重复挂卡；贴到一半切到记事本，停下并提示「2 of 4」，记事本里没有内容；两个文件贴进资源管理器；便签合并、撤销，合并后打字进编辑窗口；拼图、设置从绳上打开都在最前。`Where` 在 PowerShell 里是别名，自己的函数别用这个名字。
 2026-12-30 图片这一侧实测（v1.29.0，`windows-2022`，100% 缩放、单屏、英文界面，16 项全过）：框选后 `last-shot.json` 记对；加载完和定格期间按 `R` 都选中上次区域，底下的记事本没有多出字母，之后 `R` 能照常打字；重启后还在，`D` 不改记录；标注画、移、保存；长图切 5 张，挂绳顺序、剪贴板里文件的顺序对，另存为避开已有的同名文件。写脚本的坑：同一块地方截两次内容相同，绳上会去重、旧图被删，图片张数不变，要看文件名；`SendKeys` 里的 `~` 是回车，路径别用 `%TEMP%`（`RUNNER~1`）；工作流产物下载不了（blob 域名不通），截图要转 base64 打进日志。
+2026-12-30 查找这一侧实测（v1.30.0，`windows-2022`，100% 缩放、英文界面，15 项全过）：PowerShell 放的 HTML 逐字节存下、再放回剪贴板不会重复挂；写字板（只有 RTF）复制、带格式复制、贴回去粗斜体都在；Edge 复制记下来源和 HTML；合并断行；图片里的字约 140 毫秒一张（1920×1080），鼠标在动时不认；认完主进程工作集从 22 MB 到 6 MB 左右（`SetProcessWorkingSetSize` 之后），私有内存 6 → 18 MB，其中约 8 MB 是挂图片本身就有的；没人用的格式文件重启后清掉，在用的留着。
 页面之间的消息往来可以先在 Linux 上测：`playwright` 开两个页面（`index.html`、`pinnote.html`），假的 `window.__TAURI__` 用 `BroadcastChannel` 互传事件，`open_pin` 就是再开一页。
 
 ## 发布
@@ -233,7 +257,7 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - 排查问题：在 exe 旁边放一个空的 `clipline-debug.log`，程序就会写诊断日志。
 - 截图：`使用说明.md` 用的配图在 `assets/guide-*.png`，界面改了要记得重截；README 首图是 `assets/screenshot.png`。
 - 配图用模拟的 Tauri 接口在无头 Chrome 里渲染（`playwright`，页面加 `window.__TAURI__` 假对象），所以是示例数据，不含真实桌面。
-- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`、`node tools/ocrsel_test.js`、`node tools/picks_test.js`、`node tools/marks_test.js`、`node tools/slices_test.js`；Rust 的纯逻辑（`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`、`freeze.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
+- 发布前跑：`node tools/look_test.js`、`node tools/notice_test.js`、`node tools/sync_test.js`、`node tools/ocrsel_test.js`、`node tools/picks_test.js`、`node tools/marks_test.js`、`node tools/slices_test.js`、`node tools/find_test.js`、`node tools/tidytext_test.js`；Rust 的纯逻辑（`rich.rs`、`pictext.rs`、`privacy.rs`、`datadir.rs`、`thumbs.rs`、`ocrtext.rs`、`update.rs`、`rope.rs`、`freeze.rs`）用 `#[path]` 引进一个临时 crate，在 Linux 上 `cargo test`。
 - 图标：全部由 `tools/make_icons.py` 从一份 SVG 模板生成（需要 `rsvg-convert` 和 Pillow）：`assets/icon.svg`、`src-tauri/icons/` 下的 png / ico、五种托盘图标（`src-tauri/icons/tray/` 和设置页预览用的 `src/img/tray-*.png`）。托盘图标和 ico 里 32 像素及以下的帧用简化画法 `svg_small`（16 像素下取景框和细线会糊成一片），48 像素起用完整画法。改图标只改脚本里的模板或颜色表，再运行一次。
 - 外观页的托盘图标按强调色的顺序排（陶土橙、薄荷绿、晴空蓝、深海蓝、徕卡红），设置里存的 id（a–e）不变。
 
@@ -292,6 +316,9 @@ RUSTC_BOOTSTRAP=1 cargo check -Zbuild-std=std,panic_abort --target x86_64-pc-win
 - **放大镜 = 打开一扇桌面浮窗，不另做一种「预览窗」**（v1.26.1）：图片一直是这样，文字以前是绳子里的一层，挪不动。两种窗口长得一样、行为却不同（一个重启还在、一个不在）更难懂，所以预览和钉住完全相同。文字要能选中，所以不能像图片那样按哪里都拖。
 - **拉下夹子钉住，不用另一种拖法**：按住正文拖已经是「拖出到别的程序 / 存成文件」，夹子原来只做左右排序，往下拉正好空着，也最像把卡片从绳上摘下来。
 - **更新卡片里的说明来自 GitHub 发布页，「已更新」卡片的说明来自程序自带的 CHANGELOG**：前者是还没装上的新版本，只能联网取；后者是已经装上的版本，用自带的。
+- **单击仍复制纯文字，带格式放右键**（v1.30.0，仓库主人定）：剪贴板工具最常见的用途就是「去掉格式再贴」。
+- **图里的字在后台认，不等到搜索时才认**（v1.30.0）：几百张现认要等很久；空闲时一张一百多毫秒，感觉不到。
+- **整理文字直接改这张卡片**（v1.30.0）：不另挂一张，免得绳上两份差不多的；有撤销。
 - **不调用 Windows 11 截图工具的识别引擎（oneocr.dll）**（2026-12-28 评估）：没有公开接口，用法是别人逆向出来的，还要内置模型密钥、复制微软的文件，有授权风险，截图工具一更新也可能失效。以后要提高准确率，考虑把开源的 PP-OCRv5（Apache-2.0，约 20 MB，另需运行库）做成可选下载。
 - **不走第三方加速线路下载更新**（2026-12-28 评估后暂缓）：校验值和安装包从同一条线路来，线路改包就查不出。要做得先有签名：私钥放仓库 Secrets，公钥编进程序。
 - **不做屏幕右侧小把手、Snipaste 联动**（2026-12-28 评估）：呼出已有停留、滑行、快捷键、固定绳子；Snipaste 复制出来的图本来就会上绳。

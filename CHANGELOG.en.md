@@ -2,6 +2,25 @@
 
 Newest first. This file is built into the app and is what Settings → About → "Update history" shows; the Chinese version is `CHANGELOG.md` — keep the two in step.
 
+## v1.30.0 · 2026-12-30
+
+### 🔍 Search finds more
+- **Words in pictures**: the text on screenshots and picture cards is read one at a time while the computer rests, on this computer, nothing goes online. A picture that was found shows the matching words along its lower edge. Pictures already on the line are read bit by bit after the update. It can be turned off in Settings → Clipboard.
+- **By source**: search for "Chrome" or "Word" to get everything copied from there. Rest the mouse on a card to see "From …". Cards hung before this version have no source.
+- Cards with the word itself come first, then pictures, then matching sources.
+
+### 🧹 Tidy up text
+- Right-click a text card, "**Tidy: join broken lines**": text copied from a PDF, broken at the end of every line, becomes paragraphs again. Empty lines, lists and headings stay.
+- "**Tidy: remove link tracking**" takes `utm_…`, `spm`, `fbclid` and the like out of links; what the page needs to open stays.
+- Only offered when there is something to do. The result is copied, ready to paste, and can be undone.
+
+### 🅰️ Copy with formatting
+- Text copied from Word, WPS or a web page is **also kept with its bold, colours, tables and links**: right-click, "Copy with formatting", and paste it as it was. A click still copies plain text.
+- The formatting goes when the card goes, and comes along when the data is moved or backed up. It can be turned off in Settings → Clipboard.
+
+### Other
+- The temporary picture used for recognising text is deleted right away instead of staying in the system's temp folder.
+
 ## v1.29.0 · 2026-12-30
 
 ### ✏️ Marks can be changed
